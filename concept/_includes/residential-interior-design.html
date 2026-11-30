@@ -1,0 +1,224 @@
+{% assign copy = site.data.residential_interiors[page.lang] %}
+{% assign home_url = '/' %}
+{% assign portfolio_url = '/portfolio/' %}
+{% if page.lang == 'en' %}
+  {% assign home_url = '/en/' %}
+  {% assign portfolio_url = '/en/portfolio/' %}
+{% endif %}
+{% assign image_sizes = '(max-width: 700px) calc(100vw - 48px), (min-width: 1956px) calc((100vw - 204px) / 2), calc((91vw - 28px) / 2)' %}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16232a">
+  <link rel="preload" href="/assets/roboto-light.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/roboto-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/portfolio.css">
+  <link rel="stylesheet" href="/residential-interior-design.css">
+  {% include seo.html %}
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/assets/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+</head>
+<body class="project-page interior-page">
+  <a class="skip" href="#main">{{ copy.navigation.skip | escape }}</a>
+  <header class="header">
+    <a class="logo" href="{{ home_url }}"><img src="/assets/piskor-logo.png" width="420" height="80" alt="PISKOR Architect"></a>
+    <nav class="project-nav" aria-label="{{ copy.navigation.navigation | escape }}">
+      <a href="{{ portfolio_url }}">{{ copy.navigation.portfolio | escape }}</a>
+      <a href="#contact">{{ copy.navigation.contact | escape }}</a>
+    </nav>
+    <div class="language">
+      <a href="{{ page.uk_url }}" lang="uk" hreflang="uk" aria-label="Українська"{% if page.lang == 'uk' %} aria-current="page"{% endif %}>UA</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ page.en_url }}" lang="en" hreflang="en" aria-label="English"{% if page.lang == 'en' %} aria-current="page"{% endif %}>EN</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="interior-hero" aria-labelledby="interior-title">
+      <nav class="project-breadcrumb" aria-label="{{ copy.navigation.breadcrumb | escape }}">
+        <a href="{{ home_url }}">{{ copy.navigation.home | escape }}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{{ page.service_type | escape }}</span>
+      </nav>
+
+      <div class="interior-grid interior-hero-layout">
+        <div class="interior-hero-copy">
+          <h1 id="interior-title">{{ copy.hero.title | escape }}</h1>
+          <p>{{ copy.hero.intro | escape }}</p>
+          <a class="interior-action" href="#contact">{{ copy.hero.action | escape }}<span aria-hidden="true">↗</span></a>
+        </div>
+        <figure class="interior-hero-image">
+          <img src="{{ page.cover }}" srcset="/assets/portfolio/vienna-classic-apartment/view-16-640.webp 640w, /assets/portfolio/vienna-classic-apartment/view-16-1440.webp 1440w, /assets/portfolio/vienna-classic-apartment/view-16-2200.webp 1968w"
+               sizes="{{ image_sizes }}" width="1440" height="2160" loading="eager" fetchpriority="high" data-interior-hero alt="{{ copy.navigation.alts[0] | escape }}">
+          <figcaption>{{ copy.hero.caption | escape }}</figcaption>
+        </figure>
+      </div>
+      <nav class="interior-section-links" aria-label="{{ copy.navigation.page_sections | escape }}">
+        <a href="#lviv-and-europe" class="text-link">{{ copy.navigation.europe | escape }}</a>
+        <a href="#design-scope" class="text-link">{{ copy.navigation.scope | escape }}</a>
+      </nav>
+    </section>
+
+    <section class="interior-section interior-paper interior-vienna" id="vienna-apartment" aria-labelledby="vienna-title">
+      <div class="interior-grid interior-vienna-copy">
+        <div>
+          <p class="eyebrow">{{ copy.vienna.facts | escape }}</p>
+          <h2 id="vienna-title">{{ copy.vienna.title | escape }}</h2>
+        </div>
+        <div>
+          {% for paragraph in copy.vienna.paragraphs %}
+          <p>{{ paragraph | escape }}</p>
+          {% endfor %}
+          <a class="text-link" href="{{ copy.vienna.link.url }}">{{ copy.vienna.link.label | escape }}<span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="interior-grid interior-vienna-media">
+        <figure>
+          <img src="/assets/portfolio/vienna-classic-apartment/view-00-1440.webp"
+               srcset="/assets/portfolio/vienna-classic-apartment/view-00-640.webp 640w, /assets/portfolio/vienna-classic-apartment/view-00-1440.webp 1440w, /assets/portfolio/vienna-classic-apartment/view-00-2200.webp 1968w"
+               sizes="{{ image_sizes }}" width="1440" height="2160" loading="lazy" fetchpriority="low" decoding="async" alt="{{ copy.navigation.alts[1] | escape }}">
+          <figcaption>{{ copy.vienna.captions[0] | escape }}</figcaption>
+        </figure>
+        <figure>
+          <img src="/assets/portfolio/vienna-classic-apartment/view-28-1440.webp"
+               srcset="/assets/portfolio/vienna-classic-apartment/view-28-640.webp 640w, /assets/portfolio/vienna-classic-apartment/view-28-1440.webp 1440w"
+               sizes="{{ image_sizes }}" width="1440" height="2560" loading="lazy" fetchpriority="low" decoding="async" alt="{{ copy.navigation.alts[2] | escape }}">
+          <figcaption>{{ copy.vienna.captions[1] | escape }}</figcaption>
+        </figure>
+      </div>
+      <div class="interior-followup">
+        <a class="interior-action" href="#contact">{{ copy.hero.action | escape }}<span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="interior-section interior-grid" id="lviv-and-europe" aria-labelledby="geography-title">
+      <h2 id="geography-title">{{ copy.geography.title | escape }}</h2>
+      <div class="interior-prose">
+        {% for paragraph in copy.geography.paragraphs %}
+        <p>{{ paragraph | escape }}</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="interior-section interior-grid" id="design-scope" aria-labelledby="scope-title">
+      <h2 id="scope-title">{{ copy.scope.title | escape }}</h2>
+      <ul class="interior-rows">
+        {% for item in copy.scope.items %}
+        <li>
+          <h3>{{ item.title | escape }}</h3>
+          <p>{{ item.text | escape }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="interior-section interior-grid" id="design-process" aria-labelledby="process-title">
+      <h2 id="process-title">{{ copy.process.title | escape }}</h2>
+      <div class="interior-rows">
+        {% for step in copy.process.items %}
+        <div>
+          <h3>{{ step.title | escape }}</h3>
+          <p>{{ step.text | escape }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="interior-section" id="lviv-projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">{{ copy.projects.title | escape }}</h2>
+      <div class="interior-grid interior-projects">
+        {% for project in copy.projects.items %}
+        <article>
+          <h3>{{ project.title | escape }}</h3>
+          <p>{{ project.text | escape }}</p>
+          <a href="{{ project.url }}" class="text-link">{{ project.label | escape }}<span aria-hidden="true">↗</span></a>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="interior-section interior-paper" id="residential-design-decisions" aria-labelledby="features-title">
+      <div class="interior-grid">
+        <h2 id="features-title">{{ copy.features.title | escape }}</h2>
+        <p>{{ copy.features.intro | escape }}</p>
+      </div>
+      {% for feature in copy.features.items %}
+      {% assign gallery = site.data.residential_interiors.design_feature_images[feature.id] %}
+      <article class="interior-feature" id="{{ feature.id }}" aria-labelledby="{{ feature.id }}-title">
+        <div class="interior-grid">
+          <div>
+            <p class="eyebrow">{{ feature.label | escape }}</p>
+            <h3 id="{{ feature.id }}-title">{{ feature.title | escape }}</h3>
+          </div>
+          <div>
+            {% for paragraph in feature.paragraphs %}
+            <p>{{ paragraph | escape }}</p>
+            {% endfor %}
+            <a class="text-link" href="{{ feature.url }}">{{ feature.link | escape }}<span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="interior-grid interior-feature-media">
+          {% for image in feature.images %}
+          {% assign base = '/assets/portfolio/' | append: gallery.project | append: '/' | append: gallery.files[forloop.index0] %}
+          <figure>
+            <img src="{{ base }}-1440.webp"
+                 srcset="{{ base }}-640.webp 640w, {{ base }}-1440.webp 1440w, {{ base }}-2200.webp {{ gallery.largest_width }}w"
+                 sizes="{{ image_sizes }}" width="{{ gallery.width }}" height="{{ gallery.height }}"
+                 loading="lazy" fetchpriority="low" decoding="async" alt="{{ image.alt | escape }}">
+            <figcaption>{{ image.caption | escape }}</figcaption>
+          </figure>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+      <div class="interior-followup">
+        <a class="interior-action" href="#contact">{{ copy.hero.action | escape }}<span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="interior-section interior-grid" id="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">{{ copy.faq.title | escape }}</h2>
+      <div class="interior-rows">
+        {% for item in copy.faq.items %}
+        <details>
+          <summary>{{ item.title | escape }}</summary>
+          <p>{{ item.text | escape }}</p>
+        </details>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="interior-section interior-grid interior-contact" id="contact" aria-labelledby="contact-title" tabindex="-1">
+      <h2 id="contact-title">{{ copy.contact.title | escape }}</h2>
+      {% capture contact_phone %}<div>{{ copy.contact.phone | escape }} <small>+380 97 478 10 05</small></div><span aria-hidden="true">↗</span>{% endcapture %}
+      {% capture contact_email %}<div>{{ copy.contact.email | escape }} <small>info@piskor.com.ua</small></div><span aria-hidden="true">↗</span>{% endcapture %}
+      <div>
+        <p>{{ copy.contact.intro | escape }}</p>
+        {% if page.lang == 'en' %}
+        <a href="mailto:info@piskor.com.ua" class="interior-action">{{ contact_email }}</a>
+        <div class="interior-channels">
+          <a class="text-link" href="https://wa.me/380974781005">{{ copy.contact.whatsapp | escape }}<span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="viber://chat?number=%2B380974781005">Viber<span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="tel:+380974781005">{{ contact_phone }}</a>
+        </div>
+        {% else %}
+        <a href="tel:+380974781005" class="interior-action">{{ contact_phone }}</a>
+        <div class="interior-channels">
+          <a class="text-link" href="https://wa.me/380974781005">{{ copy.contact.whatsapp | escape }}<span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="viber://chat?number=%2B380974781005">Viber<span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="mailto:info@piskor.com.ua">{{ contact_email }}</a>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-top">
+      <a class="logo" href="{{ home_url }}"><img src="/assets/piskor-logo.png" width="420" height="80" loading="lazy" alt="PISKOR Architect"></a>
+      <a class="text-link" href="{{ portfolio_url }}">{{ copy.navigation.portfolio | escape }}<span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>

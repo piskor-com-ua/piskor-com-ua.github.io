@@ -84,6 +84,13 @@ for path in Path('_site').rglob('*.html'):
     if path.parent.name == 'engineering-automation':
         assert {'Service', 'BreadcrumbList'} <= types, path
         assert 'id="automation-areas"' in text and 'id="contact"' in text, path
+    if path.parent.name in {'private-house-architecture', 'interior-design'}:
+        service, = (node for node in graphs[0]['@graph'] if node['@type'] == 'Service')
+        breadcrumbs, = (node for node in graphs[0]['@graph'] if node['@type'] == 'BreadcrumbList')
+        canonical, = (a['href'] for tag, a in parsed.tags if tag == 'link' and a.get('rel') == 'canonical')
+        assert service['url'] == canonical == breadcrumbs['itemListElement'][-1]['item'], path
+        assert service['serviceType'] not in {'Building and smart-home automation planning',
+                                              'Проєктування інженерної та розумної автоматизації'}, path
     if 'CollectionPage' in types:
         assert {'CollectionPage', 'BreadcrumbList'} <= types, path
     elif 'portfolio' in path.parts:

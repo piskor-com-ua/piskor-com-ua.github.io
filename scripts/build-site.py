@@ -22,6 +22,8 @@ from mobile_lcp_cover_delivery import (prepare_mobile_catalog_delivery_profiles,
 from mobile_image_delivery import prepare_mobile_image_delivery
 from case_minification import minify_reviewed_cases
 from engineering_minification import minify_engineering_pages
+from interior_first_paint import optimize_interior_landings
+from private_house_first_paint import inline_private_house_assets
 from cache_policy import write_report as write_cache_report
 
 parser = argparse.ArgumentParser()
@@ -39,6 +41,7 @@ subprocess.run(['node', 'scripts/prerender-home.cjs', str(out)], check=True)
 print(f'Early consent: {inline_consent(out)} pages')
 print(f'Font subsets: {subset_fonts(out)}')
 print(f'Prepared images: {prepare_public_assets(out)}')
+print(f'Private house first-paint assets: {inline_private_house_assets(out)} pages')
 print(f'Mobile PSI image-delivery candidates: {prepare_mobile_image_delivery(out)}')
 bundle_catalog_styles(out)
 generate_agent_catalog(out)
@@ -52,6 +55,7 @@ print(f'Versioned {fingerprint_resources(out)} media/font resources')
 print(f'Inline critical scripts: {inline_critical_scripts(out)}')
 print(f'Inline catalog styles: {inline_catalog_styles(out)} pages')
 print(f'Inline page styles: {inline_page_styles(out)} stylesheets')
+print(f'Interior landing critical assets: {optimize_interior_landings(out)} pages')
 print(f'Zabava EN near-viewport gallery: {defer_zabava_gallery(out)}')
 print(f'Zabava EN critical assets: {optimize_zabava_en(out)}')
 print(f'Compiled reviewed cases: {minify_reviewed_cases(out)}')

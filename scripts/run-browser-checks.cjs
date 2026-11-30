@@ -8,19 +8,30 @@ const checkHomeRendering = require('./check-home-rendering.cjs');
 const checkCompatibilityPages = require('./check-compatibility-pages.cjs');
 const checkNativeFonts = require('./check-native-fonts.cjs');
 const checkEngineeringRendering = require('./check-engineering-rendering.cjs');
+const checkInteriorLandings = require('./check-interior-landings.cjs');
 
 (async () => {
-  const origin = 'http://127.0.0.1:4176';
-  const server = spawn('python3', ['scripts/serve-benchmark.py', '_site', '--port', '4176'], { stdio: 'ignore' });
+  const server = spawn('python3', ['scripts/serve-benchmark.py', '_site', '--port', '0'],
+    { stdio: ['ignore', 'pipe', 'inherit'] });
   let browser, page;
   mkdirSync('output/browser', { recursive: true });
   try {
-    for (let attempt = 0; attempt < 30; attempt++) {
-      try { await fetch(origin); break; } catch {
-        if (attempt === 29) throw Error('Preview server did not start.');
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-    }
+    const port = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(Error('Preview server did not start.')), 10000);
+      const settle = (callback, value) => { clearTimeout(timer); callback(value); };
+      server.once('error', error => settle(reject, error));
+      server.once('exit', code => settle(reject, Error('Preview server exited: ' + code)));
+      let announced = '';
+      server.stdout.on('data', chunk => {
+        announced += chunk;
+        if (announced.includes('\n')) {
+          const parsed = announced.trim();
+          if (!/^\d+$/.test(parsed)) settle(reject, Error('Unexpected preview server port.'));
+          else settle(resolve, parsed);
+        }
+      });
+    });
+    const origin = 'http://127.0.0.1:' + port;
     for (const route of ['/portfolio/2026/bedroom-lighting-automation/',
       '/en/portfolio/2026/bedroom-lighting-automation/', '/dyzajn-interyeru/', '/feed/']) {
       const response = await fetch(origin + route, { redirect: 'manual' });
@@ -29,6 +40,7 @@ const checkEngineeringRendering = require('./check-engineering-rendering.cjs');
     browser = await chromium.launch({ headless: true });
     await checkEngineeringRendering(browser, origin);
     const nativeFonts = await checkNativeFonts(browser, origin);
+    const interiorLandings = await checkInteriorLandings(browser, origin);
     const homeRendering = await checkHomeRendering(browser, origin);
     const catalogRendering = await checkCatalogRendering(browser, origin);
     const compatibilityPages = await checkCompatibilityPages(browser, origin);
@@ -343,7 +355,7 @@ const checkEngineeringRendering = require('./check-engineering-rendering.cjs');
     await consentContext.close();
     assert.deepEqual(errors, []);
     mkdirSync('output/browser', { recursive: true });
-    writeFileSync('output/browser/matrix.json', JSON.stringify({ matrix, homeRendering, catalogRendering, compatibilityPages, nativeFonts, preloadChecks, mobileLcpChecks, releaseSample, deferredMediaChecks, notFoundConsent, errors }, null, 2));
+    writeFileSync('output/browser/matrix.json', JSON.stringify({ matrix, homeRendering, interiorLandings, catalogRendering, compatibilityPages, nativeFonts, preloadChecks, mobileLcpChecks, releaseSample, deferredMediaChecks, notFoundConsent, errors }, null, 2));
     console.log('Browser validation: ' + matrix.length + ' project/viewport checks; bilingual gallery, focus, language, consent and contacts passed.');
     await browser.close();
     browser = null;

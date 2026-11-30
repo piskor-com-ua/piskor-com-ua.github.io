@@ -98,4 +98,7 @@ class Preview(SimpleHTTPRequestHandler):
         pass
 
 
-ThreadingHTTPServer(('127.0.0.1', args.port), Preview).serve_forever()
+with ThreadingHTTPServer(('127.0.0.1', args.port), Preview) as server:
+    if args.port == 0:
+        print(server.server_port, flush=True)
+    server.serve_forever()

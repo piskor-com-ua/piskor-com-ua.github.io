@@ -1,0 +1,218 @@
+uk:
+  home: Головна
+  portfolio: Портфоліо
+  contact: Контакти
+  skip: Перейти до вмісту
+  nav: Головна навігація
+  bread: Навігаційний шлях
+  eyebrow: Архітектура приватних будинків
+  title: Архітектура приватних будинків
+  intro: Проєктуємо будинки у Львові й області, враховуючи ділянку та ваш спосіб життя.
+  action: Обговорити будинок
+  caption: Дім із садовими двориками, Підрясне
+  geography_title: Львів, Україна та європейський напрям
+  geography:
+    - Працюємо з приватними замовниками у Львові та Львівській області. У проєкті враховуємо ділянку, під’їзд, орієнтацію будинку та природне світло. З’ясовуємо, як родина користуватиметься кімнатами й подвір’ям у різні пори року.
+    - Обговорюємо також запити з інших країн Європи. Формат співпраці, склад документації та участь місцевих фахівців визначаємо для конкретного об’єкта з урахуванням його розташування та місцевих вимог.
+  approach_title: Архітектура, що працює щодня
+  approach:
+    - Хороший будинок починається з розуміння того, як ви живете. Де збирається родина, як зустрічають гостей, скільки потрібно приватності та які зв’язки між кімнатами справді зручні. Ці відповіді допомагають сформувати планування ще до вибору оздоблення фасадів.
+    - Архітектурне рішення пов’язує будинок із ділянкою. Продумуємо підхід і паркування, розташування вікон і тераси, перехід до саду та місця, захищені від сторонніх поглядів. Пропорції, матеріали й освітлення надають цій логіці цілісного вигляду.
+    - Для реконструкції важливо почати з обмірів і перевірки наявних конструкцій. Ці дані допомагають оцінити, які частини будинку можна зберегти, а які рішення потребують додаткової роботи з профільними фахівцями.
+  cases_title: Будинки з нашого портфоліо
+  cases_intro: Кожен проєкт відповідає своїй ділянці та способу життя. Перегляньте планувальні й архітектурні рішення детальніше.
+  case_link: Переглянути проєкт
+  after_cases: Розкажіть нам про свою ділянку
+  projects:
+    - title: Дім із садовими двориками
+      label: Підрясне · 227 м²
+      text: Високе скління пов’язує будинок із зеленими двориками. Крита тераса й заглиблена зона біля вогню створюють різні місця для відпочинку надворі.
+      url: /portfolio/2022/shingle-house-pidriasne/
+      image: /assets/portfolio/shingle-house-pidriasne/garden-courts-day
+      sizes: "(max-width: 700px) calc(137.931vw - 55.172px), 63.449vw"
+      width: 2000
+      height: 720
+      alt: Будинок у Підрясному з високим склінням і садовими двориками
+    - title: Дім серед сосен
+      label: Солуки · приватний будинок
+      text: Широкі звиси даху захищають підхід і терасу. Деревні фасади та кам’яні опори поєднують будинок із сосновим оточенням.
+      url: /portfolio/2021/pine-house-soluky/
+      image: /assets/portfolio/pine-house-soluky/arrival-facade
+      sizes: "(max-width: 700px) calc(103.449vw - 41.38px), 47.587vw"
+      width: 1536
+      height: 960
+      alt: Будинок у Солуках серед сосен із широкими звисами даху
+    - title: Нове життя дому в Бартатові
+      label: Бартатів · реконструкція · 178 м²
+      text: Проєкт реконструкції переосмислює наявний будинок через нове планування, вітальню з другим світлом, терасу та оновлені фасади.
+      url: /portfolio/2020/bartativ-house-reconstruction/
+      image: /assets/portfolio/bartativ-house-reconstruction/entrance-facade
+      sizes: "(max-width: 700px) calc(122.606vw - 49.042px), 56.399vw"
+      width: 1920
+      height: 810
+      alt: Проєкт оновлення фасаду будинку в Бартатові
+  gallery_label: Архітектурні деталі проєктів
+  details:
+    - image: /assets/portfolio/shingle-house-pidriasne/sunken-lounge-day
+      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      width: 1500
+      height: 427
+      alt: Заглиблена зона відпочинку у дворі будинку в Підрясному
+      caption: Простір біля вогню у дворі, Підрясне
+    - image: /assets/portfolio/pine-house-soluky/terrace-lounge
+      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      width: 1536
+      height: 427
+      alt: Крита тераса будинку серед сосен у Солуках
+      caption: Тераса під широким дахом, Солуки
+    - image: /assets/portfolio/bartativ-house-reconstruction/garden-facade
+      sizes: "(max-width: 700px) calc(131.688vw - 52.676px), 40.824vw"
+      width: 1920
+      height: 360
+      alt: Проєкт садового фасаду будинку в Бартатові
+      caption: Садовий фасад після проєктної реконструкції, Бартатів
+  scope_title: Що охоплює робота над будинком
+  scope:
+    - title: Ділянка та завдання
+      text: Починаємо з потреб родини, наявної інформації про ділянку та очікувань щодо будинку. Узгоджуємо основні приміщення, зв’язок із подвір’ям і пріоритети проєкту.
+    - title: Планування й архітектурний образ
+      text: Формуємо розташування приміщень, входів і терас. Опрацьовуємо об’єм будинку, фасади, вікна та матеріали, щоб зовнішній образ відповідав внутрішній організації.
+    - title: Документація та узгодження рішень
+      text: Склад проєктної документації визначаємо відповідно до завдання та місця розташування об’єкта. Архітектурні, конструктивні й інженерні рішення мають бути узгоджені між собою до реалізації.
+    - title: Інтер’єр та інженерія
+      text: Дизайн інтер’єру, освітлення й системи керування варто враховувати під час роботи над архітектурою. Це допомагає завчасно визначити місця для обладнання, меблів та інженерних мереж.
+  process_title: Як починається співпраця
+  process:
+    - title: Знайомство
+      text: Розкажіть, де розташована ділянка, хто житиме в будинку та на якому етапі перебуває ваш задум. Якщо маєте план ділянки чи приклади просторів, які вам подобаються, поділіться ними.
+    - title: Завдання і формат роботи
+      text: Обговорюємо побажання, орієнтовну площу, склад приміщень і послуги. Після знайомства визначаємо склад матеріалів, обсяг робіт і наступні кроки для конкретного проєкту.
+    - title: Розроблення рішення
+      text: Поступово уточнюємо планування, архітектурний образ і пов’язані рішення. Узгоджені матеріали стають основою для наступних етапів проєктування.
+  related_title: Пов’язані послуги та проєкти
+  related_intro: Будинок можна розглядати як єдину систему — від архітектури до повсякденних сценаріїв усередині.
+  engineering: Інженерна автоматизація
+  portfolio_link: Усе портфоліо
+  vienna: Дизайн квартири у Відні
+  faq_title: Поширені запитання про проєктування будинку
+  faq:
+    - q: Чи можна звернутися, якщо ділянку ще обирають?
+      a: Так. Розкажіть, які ділянки розглядаєте та яким бачите будинок. На першій розмові визначимо, яка інформація потрібна для подальшої роботи.
+    - q: Чи працюєте з реконструкцією будинків?
+      a: Так, у портфоліо є проєкт реконструкції будинку в Бартатові. Можливості змін і склад робіт залежать від стану конкретного будинку та завдання.
+    - q: Чи можна поєднати архітектуру з дизайном інтер’єру?
+      a: Так. Узгодження планування, меблів, освітлення та інженерії на ранніх етапах допомагає розглядати будинок як цілісний проєкт. Склад послуг обговорюємо індивідуально.
+    - q: Скільки коштує архітектурний проєкт?
+      a: Вартість залежить від площі, завдання, розташування та складу робіт. Після обговорення об’єкта можна визначити формат співпраці й підготувати пропозицію.
+  contact_title: Розкажіть про майбутній дім
+  contact_text: Поділіться місцем розташування ділянки, приблизною площею та вашими побажаннями. Обговоримо завдання і визначимо наступний крок.
+  whatsapp: Написати у WhatsApp
+en:
+  home: Home
+  portfolio: Portfolio
+  contact: Contact
+  skip: Skip to content
+  nav: Main navigation
+  bread: Breadcrumb
+  eyebrow: Private house architecture
+  title: Private house architecture
+  intro: We design private houses in Lviv and the surrounding region, bringing together the layout, architecture and character of the site. From the first conversation to a considered design.
+  action: Discuss your house
+  caption: House with garden courtyards, Pidriasne
+  geography_title: Lviv projects and enquiries from across Europe
+  geography:
+    - We work with private clients in Lviv and the surrounding region. Each design considers the site, access, orientation and daylight. We ask how the family will use its rooms and garden throughout the year.
+    - We also discuss enquiries from other European countries. The collaboration, scope of documentation and involvement of local professionals are agreed for each property, taking its location and local requirements into account.
+  approach_title: Architecture for everyday life
+  approach:
+    - A good home starts with an understanding of how you live. Where does the family gather? How do you welcome guests? How much privacy do you need, and which connections between rooms make daily life easier? These answers shape the plan before the façade finishes are chosen.
+    - Architecture connects a house to its site. We consider the approach and parking, the position of windows and terraces, the transition to the garden and spaces sheltered from view. Proportions, materials and lighting bring that thinking into a coherent whole.
+    - For a reconstruction, measured drawings and an assessment of the existing structure are a starting point. They help identify what can be retained and where the design needs input from specialist professionals.
+  cases_title: Houses from our portfolio
+  cases_intro: Each project responds to its setting and way of life. Explore the architectural and planning decisions in more detail.
+  case_link: Explore the project
+  after_cases: Tell us about your site
+  projects:
+    - title: House with garden courtyards
+      label: Pidriasne · 227 m²
+      text: Tall glazing connects the house to planted courtyards. A covered terrace and a sunken lounge around a fire offer different ways to spend time outdoors.
+      url: /en/portfolio/2022/shingle-house-pidriasne/
+      image: /assets/portfolio/shingle-house-pidriasne/garden-courts-day
+      sizes: "(max-width: 700px) calc(137.931vw - 55.172px), 63.449vw"
+      width: 2000
+      height: 720
+      alt: House in Pidriasne with tall glazing and garden courtyards
+    - title: House among the pines
+      label: Soluky · private house
+      text: Broad eaves shelter the approach and terrace. Timber elevations and stone-faced supports connect the house to its setting among the pines.
+      url: /en/portfolio/2021/pine-house-soluky/
+      image: /assets/portfolio/pine-house-soluky/arrival-facade
+      sizes: "(max-width: 700px) calc(103.449vw - 41.38px), 47.587vw"
+      width: 1536
+      height: 960
+      alt: House among pines in Soluky with broad roof overhangs
+    - title: A new life for a house in Bartativ
+      label: Bartativ · reconstruction · 178 m²
+      text: The reconstruction project rethinks an existing house through a new layout, a double-height living room, a terrace and renewed façades.
+      url: /en/portfolio/2020/bartativ-house-reconstruction/
+      image: /assets/portfolio/bartativ-house-reconstruction/entrance-facade
+      sizes: "(max-width: 700px) calc(122.606vw - 49.042px), 56.399vw"
+      width: 1920
+      height: 810
+      alt: Proposed renewed façade of a house in Bartativ
+  gallery_label: Architectural details from the projects
+  details:
+    - image: /assets/portfolio/shingle-house-pidriasne/sunken-lounge-day
+      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      width: 1500
+      height: 427
+      alt: Sunken outdoor seating at the house in Pidriasne
+      caption: A place by the fire in the courtyard, Pidriasne
+    - image: /assets/portfolio/pine-house-soluky/terrace-lounge
+      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      width: 1536
+      height: 427
+      alt: Covered terrace of the house among pines in Soluky
+      caption: Terrace beneath the broad roof, Soluky
+    - image: /assets/portfolio/bartativ-house-reconstruction/garden-facade
+      sizes: "(max-width: 700px) calc(131.688vw - 52.676px), 40.824vw"
+      width: 1920
+      height: 360
+      alt: Proposed garden façade of the house in Bartativ
+      caption: Garden façade in the reconstruction design, Bartativ
+  scope_title: What the house design covers
+  scope:
+    - title: Site and brief
+      text: We begin with your family’s needs, the information available about the site and your expectations for the house. We discuss the main rooms, their relationship to the garden and the priorities of the project.
+    - title: Layout and architectural expression
+      text: We develop the arrangement of rooms, entrances and terraces, then consider the building’s form, façades, windows and materials so its outward character supports the way it works inside.
+    - title: Documentation and coordination
+      text: The scope of documentation is agreed according to the brief and location. Architectural, structural and building-services decisions need to be coordinated before construction.
+    - title: Interiors and building systems
+      text: Considering interior design, lighting and controls during architectural design helps establish space for equipment, furniture and building services at an early stage.
+  process_title: How we begin working together
+  process:
+    - title: First conversation
+      text: Tell us where the site is, who will live in the house and how far your plans have progressed. If you have a site plan or examples of spaces you like, share them with us.
+    - title: Brief and scope
+      text: We discuss your priorities, approximate floor area, rooms and the services you need. We then define the materials, scope of work and next steps for your particular project.
+    - title: Developing the design
+      text: The layout, architectural expression and related decisions are refined in stages. Agreed design materials provide a basis for the next phases of the project.
+  related_title: Related services and projects
+  related_intro: A house can be considered as one whole, from its architecture to the everyday routines inside.
+  engineering: Building systems and automation
+  portfolio_link: Explore the full portfolio
+  vienna: Apartment interior in Vienna
+  faq_title: Questions about designing a house
+  faq:
+    - q: Can I contact you before choosing a site?
+      a: Yes. Tell us about the sites you are considering and the house you have in mind. In the first conversation we can establish what information is needed to move forward.
+    - q: Do you work on house reconstructions?
+      a: Yes. Our portfolio includes a house reconstruction project in Bartativ. The possibilities and scope depend on the condition of the existing building and the brief.
+    - q: Can architecture and interior design be developed together?
+      a: Yes. Coordinating the layout, furniture, lighting and building services early helps treat the house as a whole. The scope of services is discussed for each project.
+    - q: How much does a house design cost?
+      a: The cost depends on the floor area, brief, location and scope. Once we have discussed the property, we can define the collaboration and prepare a proposal.
+  contact_title: Tell us about your future home
+  contact_text: Share the site location, an approximate floor area and your priorities. We can discuss the brief and agree on the next step.
+  whatsapp: Write on WhatsApp

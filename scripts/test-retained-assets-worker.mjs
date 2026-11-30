@@ -32,6 +32,17 @@ test('exact historical bytes are cached with separate path and query keys', asyn
   assert.equal(cache.items.size, 3);
 });
 
+test('purging a retained path prefix leaves a neighboring path intact', async () => {
+  const cache = new Cache();
+  const neighbor = route.replace('/a.', '/b.');
+  for (const url of [route, route + '&width=2', neighbor]) await handle(request(url), index, env, cache);
+  const prefix = 'https://piskor.com.ua/.well-known/retained-asset-cache/assets/a.avif/';
+  for (const key of cache.items.keys()) if (key.startsWith(prefix)) cache.items.delete(key);
+  assert.equal((await handle(request(route), index, env, cache)).headers.get('X-Retained-Cache'), 'MISS');
+  assert.equal((await handle(request(route + '&width=2'), index, env, cache)).headers.get('X-Retained-Cache'), 'MISS');
+  assert.equal((await handle(request(neighbor), index, env, cache)).headers.get('X-Retained-Cache'), 'HIT');
+});
+
 test('HEAD, conditional requests, missing data and cache errors are safe', async () => {
   const cache = new Cache();
   const head = await handle(request(route, {method:'HEAD'}), index, env, cache);

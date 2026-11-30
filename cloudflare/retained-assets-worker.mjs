@@ -5,7 +5,7 @@ export async function handle(request,index,env,cache,fetcher=fetch) {
   const lookup=url.pathname+'?v='+vals[0];
   if (!Object.hasOwn(index, lookup)) return fetcher(request);
   const object=index[lookup];
-  if (typeof object !== 'string' || !/^[a-f0-9]{64}\.(?:avif|woff2|js|css)$/.test(object)) return new Response('Retained asset unavailable',{status:503,headers:{'Cache-Control':'no-store'}});
+  if (typeof object !== 'string' || !/^[a-f0-9]{64}\.(?:avif|webp|png|svg|ico|woff2|js|css)$/.test(object)) return new Response('Retained asset unavailable',{status:503,headers:{'Cache-Control':'no-store'}});
   const key=new Request('https://piskor.com.ua/.well-known/retained-asset-cache'+url.pathname+'/'+object+url.search);
   const headers={'Cache-Control':'public, max-age=2678400, immutable','X-Retained-SHA256':object.slice(0,64),'ETag':'"'+object.slice(0,64)+'"'};
   let response, hit=false, failed=false;

@@ -139,11 +139,31 @@ def purge_plan(current, previous=None):
         prefixes.update(urlsplit(current['origin']).netloc + path for path in
                         ('/.well-known/mcp/server-card.json', '/agent-api/mcp.md', '/.well-known/api-catalog'))
     policy = json.loads(POLICY.read_text())
+    # Retire only versions whose underlying bytes changed or disappeared.
+    # Query strings remain part of the key; don't purge an unchanged version.
+    obsolete = set()
+    if previous:
+        versioned = dict(previous.get('versioned_urls', {}))
+        for relative, record in old.items():
+            if relative in changed and Path(relative).suffix.lower() in {'.css','.js','.webp','.avif','.png','.svg','.woff2','.ttf','.mp4','.ico'}:
+                for path in record['urls']:
+                    versioned.setdefault(path + '?v=' + record['sha256'][:12], relative)
+        for url, relative in versioned.items():
+            old_record = old.get(relative)
+            if not old_record:
+                raise ValueError('Previous version references a missing file')
+            new_record = now.get(relative)
+            if new_record and old_record['sha256'] != new_record['sha256'] and old_record['sha256'][:12] == new_record['sha256'][:12]:
+                raise ValueError('Content-version hash collision: ' + relative)
+            if not new_record or old_record['sha256'] != new_record['sha256']:
+                obsolete.add(current['origin'] + url)
+        urls.update(obsolete)
     size = policy['purge_batch_size']
     ordered = sorted(urls)
     return {'mode': 'policy-change-stable-documents' if policy_changed else 'changed-and-dependent' if previous else 'bootstrap-stable-documents',
             'revision': current['revision'], 'previous_revision': previous and previous.get('revision'),
             'changed_files': sorted(changed), 'affected_files': sorted(affected),
+            'obsolete_versioned_urls': sorted(obsolete),
             'url_batches': [ordered[i:i + size] for i in range(0, len(ordered), size)],
             'cache_tag_batches': [sorted(tags)[i:i + size] for i in range(0, len(tags), size)],
             'markdown_prefixes': sorted(prefixes), 'purge_everything': False,

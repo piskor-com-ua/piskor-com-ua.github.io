@@ -1,6 +1,7 @@
 """Offline compatibility-copy and fragment behavior; no browser or encoding."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import json
 import hashlib
 import subprocess
@@ -15,6 +16,13 @@ from first_paint import inline_page_critical_scripts
 
 class CompatibilityPagesTests(unittest.TestCase):
     def setUp(self):
+        mapping = {
+            '/portfolio/2026/bedroom-lighting-automation/': '/portfolio/2021/two-level-loft-lviv/',
+            '/en/portfolio/2026/bedroom-lighting-automation/': '/en/portfolio/2021/two-level-loft-lviv/',
+        }
+        fixture = patch.dict(COMPATIBILITY_ROUTES, mapping, clear=True)
+        fixture.start()
+        self.addCleanup(fixture.stop)
         self.temp = TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)

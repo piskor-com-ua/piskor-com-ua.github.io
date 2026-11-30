@@ -41,7 +41,7 @@ class DeferredMobileMediaTests(unittest.TestCase):
             '/en/portfolio/2024/markosoli-store/',
             '/en/portfolio/2025/vesteros-house/',
         }))
-        self.assertEqual(len(target_routes()), 56)
+        self.assertEqual(len(target_routes()), 54)
         self.assertTrue(followup.issubset(target_routes()))
 
     def test_high_speed_index_routes_are_exactly_scoped_and_use_zero_margin(self):

@@ -21,6 +21,11 @@ const checkEngineeringRendering = require('./check-engineering-rendering.cjs');
         await new Promise(resolve => setTimeout(resolve, 100));
       }
     }
+    for (const route of ['/portfolio/2026/bedroom-lighting-automation/',
+      '/en/portfolio/2026/bedroom-lighting-automation/', '/dyzajn-interyeru/', '/feed/']) {
+      const response = await fetch(origin + route, { redirect: 'manual' });
+      assert.equal(response.status, 404, route + ': retired route must remain unavailable');
+    }
     browser = await chromium.launch({ headless: true });
     await checkEngineeringRendering(browser, origin);
     const nativeFonts = await checkNativeFonts(browser, origin);
@@ -50,7 +55,7 @@ const checkEngineeringRendering = require('./check-engineering-rendering.cjs');
     }
     const mobileLcpChecks = [];
     const lcpRoutes = JSON.parse(readFileSync('scripts/mobile-si-target-routes.json'))
-      .lcp_media_routes;
+      .lcp_media_routes.filter(route => !['/portfolio/2026/bedroom-lighting-automation/', '/en/portfolio/2026/bedroom-lighting-automation/'].includes(route));
     for (const route of lcpRoutes) {
       const probeContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
       try {

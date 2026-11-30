@@ -18,6 +18,10 @@ FOLLOWUP_TARGETS_FILE = Path(__file__).with_name('mobile-si-followup-routes.json
 TOP10_TARGETS_FILE = Path(__file__).with_name('mobile-si-top10-routes.json')
 HIGH_SI_TARGETS_FILE = Path(__file__).with_name('mobile-si-high-routes.json')
 CURRENT_SI_TARGETS_FILE = Path(__file__).with_name('mobile-si-2s-routes.json')
+RETIRED_ROUTES = frozenset({
+    '/portfolio/2026/bedroom-lighting-automation/',
+    '/en/portfolio/2026/bedroom-lighting-automation/',
+})
 ENGINEERING_ROUTES = frozenset({'/engineering-automation/', '/en/engineering-automation/'})
 CONTROLLER = Path(__file__).with_name('deferred-mobile-media-controller.js')
 SCRIPT_MARKER = 'data-piskor-deferred-media-controller'
@@ -168,13 +172,13 @@ def target_routes():
     media_top10 = top10_target_routes() - {'/', '/en/'}
     current_media = current_si_target_routes() - {'/', '/en/'}
     return (_base_target_routes() | followup_target_routes() | media_top10 |
-            high_si_target_routes() | current_media | ENGINEERING_ROUTES)
+            high_si_target_routes() | current_media | ENGINEERING_ROUTES) - RETIRED_ROUTES
 
 
 def lcp_target_routes():
     target_routes()
     manifest = json.loads(TARGETS_FILE.read_text())
-    return frozenset(manifest['lcp_media_routes'])
+    return frozenset(manifest['lcp_media_routes']) - RETIRED_ROUTES
 
 
 def critical_image_delivery_routes():

@@ -5,8 +5,6 @@ from html.parser import HTMLParser
 from io import BytesIO
 import re
 
-from interior_consent import interior_consent
-
 from fontTools import subset, varLib
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, SourceDescriptor
 from fontTools.pens.recordingPen import DecomposingRecordingPen
@@ -40,7 +38,7 @@ class _VisibleText(HTMLParser):
             self.css.append(data)
 
 
-def critical_characters(html, controller, language='en'):
+def critical_characters(html, controller, language='en', *, has_notice=True):
     """Unknown consent syntax fails before writes; other glyphs keep global coverage.
 
     The reviewed gallery controller constructs only numeric positions, slash,
@@ -59,7 +57,9 @@ def critical_characters(html, controller, language='en'):
         raise ValueError('Unrecognized local consent copy')
     copy = match[1 if language == 'en' else 2]
     fields = re.findall(r"(\w+)\s*:\s*('(?:\\.|[^'\\])*')\s*(?:,|$)", copy.strip())
-    expected = {'title', 'description', 'notice', 'accept', 'reject', 'settings', 'learn', 'label'}
+    expected = {'title', 'description', 'accept', 'reject', 'settings', 'learn', 'label'}
+    if has_notice:
+        expected.add('notice')
     if len(fields) != len(expected) or {key for key, _ in fields} != expected:
         raise ValueError('Unrecognized local consent fields')
     # Reject expressions, comments and unparsed object members rather than
@@ -154,8 +154,7 @@ def asset_data_uri(kind, data):
     return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
 
 
-def inline_critical_roboto(output, html, language='en'):
-    critical_text = critical_characters(html, interior_consent((output / 'analytics-consent.js').read_text()), language)
+def inline_critical_roboto(output, html, critical_text):
     font, critical, remaining = _variable_font(output, critical_text)
     if not remaining:
         raise ValueError('Expected complementary global Roboto coverage')

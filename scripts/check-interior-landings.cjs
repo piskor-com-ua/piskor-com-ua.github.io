@@ -11,6 +11,13 @@ module.exports = async function checkInteriorLandings(browser, origin) {
         assert.equal((await page.goto(origin + route)).status(), 200, label);
         const banner = page.locator('.analytics-consent');
         await banner.waitFor({ state: 'visible' });
+        const earlyBanner = await banner.evaluate(section => {
+          const controller = document.querySelector('.interior-hero-copy script[data-consent-inline]');
+          const cover = document.querySelector('[data-interior-hero]');
+          return controller?.parentElement === section.parentElement &&
+            Boolean(controller.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING);
+        });
+        assert.ok(earlyBanner, label + ': consent must be initialized before loading the hero');
         await page.evaluate(() => document.fonts.ready);
         if (deviceScaleFactor) {
           const hero = await page.locator('[data-interior-hero]').evaluate(async image => {

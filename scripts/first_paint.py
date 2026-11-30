@@ -8,7 +8,7 @@ import re
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
-from interior_consent import INTERIOR_LANDING_PAGES, interior_consent
+from interior_consent import HERO_CONSENT_SLOT, INTERIOR_LANDING_PAGES, interior_consent
 from private_house_first_paint import ROUTES as HOUSE_LANDING_PAGES
 from catalog_css import catalog_classes, prune_catalog_css
 
@@ -145,7 +145,7 @@ def generated_root(output):
 
 
 def inline_consent(output):
-    """Run consent setup after page content has been parsed, before deferred scripts."""
+    """Run consent before deferred scripts, at the interior hero for its in-flow banner."""
     output = generated_root(output)
     controller = (output / 'analytics-consent.js').read_text()
     if '</script' in controller.lower():
@@ -159,11 +159,16 @@ def inline_consent(output):
         measurement = re.search(r'data-measurement-id=["\']([^"\']*)["\']', match[0])
         if not measurement or not BODY.search(html) or not BODY_END.search(html):
             raise ValueError(f'Missing consent configuration or body: {page}')
-        page_controller = (interior_consent(controller)
-                           if page.relative_to(output).as_posix() in INTERIOR_LANDING_PAGES else controller)
+        interior = page.relative_to(output).as_posix() in INTERIOR_LANDING_PAGES
+        page_controller = interior_consent(controller) if interior else controller
         script = '<script data-consent-inline data-measurement-id="' + escape(measurement[1], quote=True) + '">' + page_controller + '</script>'
         html = html[:match.start()] + html[match.end():]
-        html = BODY_END.sub(lambda body: script + body[0], html, count=1)
+        if interior:
+            if html.count(HERO_CONSENT_SLOT) != 1:
+                raise ValueError(f'Missing or duplicated interior hero consent slot: {page}')
+            html = html.replace(HERO_CONSENT_SLOT, script, 1)
+        else:
+            html = BODY_END.sub(lambda body: script + body[0], html, count=1)
         page.write_text(html)
         count += 1
     return count

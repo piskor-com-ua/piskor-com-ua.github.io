@@ -9,7 +9,7 @@ from prepare_public_assets import prepare_public_assets, bundle_catalog_styles
 from fingerprint_resources import fingerprint_resources
 from agent_catalog import generate_agent_catalog
 from agent_discovery import generate_agent_discovery, SKILL_PATH, MANIFEST_PATHS
-from optimize_assets import optimize_assets
+from optimize_assets import optimize_assets, RETAINED_PUBLISHED_ASSETS
 from first_paint import inline_consent, subset_fonts, inline_catalog_styles, inline_page_styles, inline_critical_scripts
 from agent_content import generate_agent_content, MARKDOWN_ROOT, POPPY_PATH
 from agent_api import generate_agent_api, API_PATHS, API_CATALOG_PATH, API_DOC_PATH
@@ -60,6 +60,9 @@ print(f'Canonical compatibility copies: {prepare_compatibility_pages(out)} pages
 print(f'Mobile LCP cover profiles: {prepare_mobile_lcp_covers(out)}')
 print(f'Mobile critical catalog image profiles: {prepare_mobile_catalog_delivery_profiles(out)}')
 delivery_optimization = optimize_assets(out)
+for retained_path in RETAINED_PUBLISHED_ASSETS:
+    if not (out / retained_path).is_file():
+        raise ValueError('Missing retained published asset: ' + retained_path)
 print(f'Optimized route-scoped LCP media: {delivery_optimization["unused"]} unused files, '
       f'{delivery_optimization["duplicates"]} exact duplicates removed; '
       f'{delivery_optimization["saved_bytes"]:,} bytes saved')

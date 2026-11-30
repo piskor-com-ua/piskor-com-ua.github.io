@@ -5,6 +5,11 @@ import re
 
 TEXT_SUFFIXES = {'.html', '.css', '.js', '.json'}
 MEDIA_SUFFIXES = {'.webp', '.avif', '.png', '.svg', '.ttf', '.woff2', '.mp4'}
+# Immutable published bytes still referenced by cached HTML from retired routes.
+RETAINED_PUBLISHED_ASSETS = {
+    'assets/responsive/case-cover/portfolio/bedroom-lighting-automation/dining-table-832.avif':
+        'd4a451a91f5279410801648d27c244fd5925b2c142c0c36da5c73cf65e3fdec4',
+}
 # Includes srcset, data-full, posters, JSON-LD and literal JS/CSS asset URLs.
 ASSET_URL = re.compile(
     r'(?P<prefix>(?:\.\./)*|\./|/)?'
@@ -42,6 +47,17 @@ def optimize_assets(output):
         if path.is_symlink() or not path.resolve().is_relative_to(assets):
             raise ValueError(f'Unsafe generated asset: {path}')
 
+    # Retain exact previously published bytes for cached HTML, even if no current
+    # page references them. Verify before pruning; never deduplicate these URLs.
+    retained = set()
+    for reference, expected_hash in RETAINED_PUBLISHED_ASSETS.items():
+        asset = output / reference
+        # Fixture builds need not contain every production legacy asset.
+        if asset.exists():
+            if hashlib.sha256(asset.read_bytes()).hexdigest() != expected_hash:
+                raise ValueError('Retained published asset has changed: ' + reference)
+            retained.add(asset)
+
     # A first catalog card can switch to a compact profile while month-cached
     # HTML still requests its original AVIF. Keep the generated legacy family,
     # even when unreferenced or byte-identical to another current image. Do not
@@ -53,7 +69,7 @@ def optimize_assets(output):
                        'assets/responsive/case-media/', 'assets/responsive/home-media/',
                        'assets/responsive/case-cover/'))}
     unused = [p for p in candidates if p.relative_to(output).as_posix() not in referenced
-              and p not in legacy_avif
+              and p not in legacy_avif and p not in retained
               and p.name not in {'roboto-light.ttf', 'roboto-regular.ttf',
                                  'roboto-light.woff2', 'roboto-regular.woff2'}]
     aliases, fingerprints = {}, {}
@@ -73,7 +89,7 @@ def optimize_assets(output):
         if rewritten != text:
             path.write_text(rewritten)
 
-    removed_aliases = [output / reference for reference in aliases if output / reference not in legacy_avif]
+    removed_aliases = [output / reference for reference in aliases if output / reference not in legacy_avif and output / reference not in retained]
     removed = unused + removed_aliases
     saved_bytes = sum(p.stat().st_size for p in removed)
     for path in removed:

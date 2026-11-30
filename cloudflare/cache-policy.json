@@ -11,24 +11,33 @@
     "id": "942b1ff9db244530aa0af5fd81c34ae1",
     "previous_name": "Portfolio HTML — respect origin TTL",
     "description": "Public resources — month edge, browser revalidation",
-    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\" \"PURGE\"} and http.request.uri.query eq \"\" and not has_key(http.request.headers, \"authorization\") and not (starts_with(http.request.uri.path, \"/agent-markdown/\") and ends_with(http.request.uri.path, \".md\")) and http.request.uri.path ne \"/mcp\" and not starts_with(http.request.uri.path, \"/mcp/\"))",
+    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\" \"PURGE\"} and not has_key(http.request.headers, \"authorization\") and not (starts_with(http.request.uri.path, \"/agent-markdown/\") and ends_with(http.request.uri.path, \".md\")) and http.request.uri.path ne \"/mcp\" and not starts_with(http.request.uri.path, \"/mcp/\") and not (http.request.uri.path.extension in {\"css\" \"js\" \"webp\" \"png\" \"jpg\" \"jpeg\" \"avif\" \"gif\" \"svg\" \"ico\" \"woff2\" \"woff\" \"ttf\" \"mp4\"} and (starts_with(http.request.uri.query, \"v=\") or http.request.uri.query contains \"&v=\")))",
     "patch_action_parameters": {
       "cache": true,
       "edge_ttl": {
         "mode": "override_origin",
         "default": 2678400,
         "status_code_ttl": [
-          {"status_code_range": {"from": 300}, "value": -1}
+          {
+            "status_code_range": {
+              "from": 300
+            },
+            "value": -1
+          }
         ]
       },
-      "browser_ttl": {"mode": "bypass"}
+      "browser_ttl": {
+        "mode": "bypass"
+      }
     }
   },
   "markdown_origin_rule": {
     "id": "43c0a00053924fde965e504847bcd87b",
     "description": "PISKOR agent Markdown: bypass edge cache",
     "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and starts_with(http.request.uri.path, \"/agent-markdown/\") and ends_with(http.request.uri.path, \".md\"))",
-    "patch_action_parameters": {"cache": false},
+    "patch_action_parameters": {
+      "cache": false
+    },
     "scope": "Only origin Markdown files; public routes.json uses the monthly public-resource rule"
   },
   "preserve": {
@@ -45,5 +54,16 @@
     "headers": "rebuild current revision and language after every validated hit",
     "purge": "global prefix purge of the document path, not unsupported single-URL custom-key purge",
     "browser_cache_control": "no-store"
+  },
+  "query_cache_tag_rule": {
+    "phase": "http_response_cache_settings",
+    "description": "Tag public response variants by exact request path",
+    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.response.code ge 200 and http.response.code le 299 and not has_key(http.request.headers, \"authorization\") and not (http.request.uri.path.extension in {\"css\" \"js\" \"webp\" \"png\" \"jpg\" \"jpeg\" \"avif\" \"gif\" \"svg\" \"ico\" \"woff2\" \"woff\" \"ttf\" \"mp4\"} and (starts_with(http.request.uri.query, \"v=\") or http.request.uri.query contains \"&v=\")))",
+    "action": "set_cache_tags",
+    "action_parameters": {
+      "operation": "add",
+      "expression": "split(concat(\"piskor-path:\", lower(http.request.uri.path)), \",\", 1)"
+    },
+    "rollout": "Deploy before query caching; confirm tags, purge isolation and rollback in production before acceptance"
   }
 }

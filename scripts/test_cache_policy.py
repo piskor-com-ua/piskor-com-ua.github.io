@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from cache_policy import inventory, purge_plan, public_urls, write_report, POLICY
+from cache_policy import inventory, purge_plan, public_urls, path_cache_tag, write_report, POLICY
 
 
 class CachePolicyTest(unittest.TestCase):
@@ -52,6 +52,11 @@ class CachePolicyTest(unittest.TestCase):
         self.assertIn('https://piskor.com.ua/index.html', urls)
         self.assertIn('https://piskor.com.ua/assets/photo.webp', urls)
         self.assertIn('https://piskor.com.ua/new.html', urls)
+        tags = {tag for batch in plan['cache_tag_batches'] for tag in batch}
+        self.assertIn('piskor-path:/', tags)
+        self.assertIn('piskor-path:/index.html', tags)
+        self.assertIn('piskor-path:/assets/photo.webp', tags)
+        self.assertNotIn('piskor-path:/other.html', tags)
         self.assertNotIn('app.js', plan['affected_files'])
         (self.site / 'new.html').unlink()
         deleted = purge_plan(inventory(self.site), after)
@@ -131,6 +136,20 @@ class CachePolicyTest(unittest.TestCase):
         self.assertEqual(bypass['id'], policy['preserve']['markdown_origin_bypass_rule'])
         self.assertEqual(bypass['patch_action_parameters'], {'cache': False})
         self.assertNotIn('routes.json', bypass['expression'])
+
+    def test_query_variants_keep_distinct_keys_and_have_exact_path_purge_tags(self):
+        policy = json.loads(POLICY.read_text())
+        self.assertNotIn('http.request.uri.query eq ""', policy['public_rule']['expression'])
+        self.assertIn('not (http.request.uri.path.extension', policy['public_rule']['expression'])
+        self.assertTrue(policy['preserve']['full_query_cache_key'])
+        rule = policy['query_cache_tag_rule']
+        self.assertEqual(rule['action'], 'set_cache_tags')
+        self.assertIn('lower(http.request.uri.path)', rule['action_parameters']['expression'])
+        self.assertEqual(path_cache_tag('/'), 'piskor-path:/')
+        self.assertNotEqual(path_cache_tag('/'), path_cache_tag('/en/'))
+        for invalid in ['/bad path', '/comma,path', '/x?y=1', '/україна']:
+            with self.assertRaises(ValueError):
+                path_cache_tag(invalid)
 
     def test_report_does_not_leak_into_the_public_artifact_and_rejects_wrong_previous_origin(self):
         with self.assertRaisesRegex(ValueError, 'outside'):

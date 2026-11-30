@@ -29,6 +29,16 @@ def public_urls(relative):
     return [direct[:-10], direct] if relative.endswith('/index.html') else ['/', '/index.html'] if relative == 'index.html' else [direct]
 
 
+def path_cache_tag(path):
+    # Mirror the response rule: tags distinguish the root from its descendants
+    # while covering every query-string variant of this exact request path.
+    if (not path.startswith('/') or len(path.encode('ascii', errors='ignore')) != len(path)
+            or any(ord(c) < 33 or ord(c) > 126 or c in ',?#' for c in path)
+            or len('piskor-path:' + path) > 1024):
+        raise ValueError('Path cannot be represented safely as a cache tag: ' + repr(path))
+    return 'piskor-path:' + path.lower()
+
+
 def inventory(site, revision='local'):
     site = Path(site).resolve()
     if not (site / '.nojekyll').is_file():
@@ -114,11 +124,13 @@ def purge_plan(current, previous=None):
         # and not thousands of unchanged, already version-cached image variants.
         affected = set(current['stable_documents'])
     urls = set()
+    tags = set()
     prefixes = set()
     for name in affected:
         for records in (now, old):
             if name in records:
                 urls.update(current['origin'] + url for url in records[name]['urls'])
+                tags.update(path_cache_tag(url) for url in records[name]['urls'])
         if name.startswith('agent-markdown/') and name.endswith('.md'):
             prefixes.add(urlsplit(current['origin']).netloc + '/' + name)
     # These Worker-generated public documents don't equal the origin files.
@@ -133,6 +145,7 @@ def purge_plan(current, previous=None):
             'revision': current['revision'], 'previous_revision': previous and previous.get('revision'),
             'changed_files': sorted(changed), 'affected_files': sorted(affected),
             'url_batches': [ordered[i:i + size] for i in range(0, len(ordered), size)],
+            'cache_tag_batches': [sorted(tags)[i:i + size] for i in range(0, len(tags), size)],
             'markdown_prefixes': sorted(prefixes), 'purge_everything': False,
             'note': 'Cache API custom keys require global prefix purge; single-URL purge is not proof of their invalidation.'}
 

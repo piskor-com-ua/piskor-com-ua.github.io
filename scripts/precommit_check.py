@@ -33,7 +33,8 @@ with tempfile.TemporaryDirectory(prefix='piskor-precommit-') as directory:
     for path in sorted((stage / 'concept').glob('*.js')):
         run(['node', '--check', str(path.relative_to(stage))], stage, env)
     run(['node', '--test', 'scripts/test-agent-tools.js', 'scripts/test-prerender-home.cjs',
-         'scripts/test-zabava-gallery-delivery.mjs', 'scripts/test-deferred-mobile-media.mjs'], stage, env)
+         'scripts/test-zabava-gallery-delivery.mjs', 'scripts/test-deferred-mobile-media.mjs',
+         'scripts/test-retained-assets-worker.mjs'], stage, env)
     run(['python3', 'scripts/build-site.py'], stage, env)
     run(['python3', 'scripts/check_agent_api.py', '--site', '_site', '--revision', revision,
          '--out', 'output/agent-api-gate'], stage, env)

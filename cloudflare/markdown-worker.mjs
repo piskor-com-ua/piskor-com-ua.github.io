@@ -2,6 +2,11 @@ import {handleMcp} from './mcp-server.mjs';
 // PUBLIC_PAGE_DATA is prepended by the artifact-only deterministic generator.
 const DISCOVERY = '</.well-known/ard.json>; rel="ard"; type="application/ard+json", </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </llms.txt>; rel="describedby"; type="text/plain"';
 const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
+const STATIC_MARKDOWN_PAGES = new Set([
+  '/', '/en/',
+  '/private-house-architecture/', '/en/private-house-architecture/',
+  '/interior-design/', '/en/interior-design/',
+]);
 const decodedHtml = new WeakMap();
 export const PUBLIC_EDGE_TTL = 2678400;
 
@@ -157,10 +162,11 @@ export async function handle(request, env, context, data, dependencies = {}) {
     // Headers combines duplicate fields. Only this exact resulting value is accepted.
     if (request.headers.get('Accept') === 'text/markdown') {
       let page = data.pages[url.pathname + url.search];
-      // Home's only query-dependent behavior is the decoded `lang` parameter.
-      // Other home queries leave public content unchanged; use its canonical MD.
-      if (!page && (url.pathname === '/' || url.pathname === '/en/') &&
-          !url.searchParams.has('lang')) page = data.pages[url.pathname];
+      // These routes have the same public content with or without tracking queries.
+      // Preserve language-dependent HTML behavior for every decoded `lang` query.
+      if (!page && STATIC_MARKDOWN_PAGES.has(url.pathname) && !url.searchParams.has('lang')) {
+        page = data.pages[url.pathname];
+      }
       if (page) markdown = page.markdown;
     }
     // Direct alternatives retain their ordinary any-Accept behavior, no query aliases.

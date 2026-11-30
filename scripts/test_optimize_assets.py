@@ -1,6 +1,4 @@
 import tempfile
-import hashlib
-from unittest.mock import patch
 import unittest
 from pathlib import Path
 
@@ -46,17 +44,11 @@ class OptimizeAssetsTest(unittest.TestCase):
         self.assertTrue((self.output / 'assets/video.mp4').exists())
         self.assertEqual(optimize_assets(self.output)['duplicates'], 0)
 
-    def test_retained_published_asset_keeps_exact_bytes_without_reference(self):
-        route = 'assets/responsive/case-cover/legacy.avif'
-        asset = self.write(route, b'published-original')
+    def test_unreferenced_old_avif_is_removed(self):
+        asset = self.write('assets/responsive/case-cover/legacy.avif', b'old bytes')
         self.write('index.html', '<p>No current image reference.</p>')
-        with patch('optimize_assets.RETAINED_PUBLISHED_ASSETS',
-                   {route: hashlib.sha256(b'published-original').hexdigest()}):
-            optimize_assets(self.output)
-            self.assertEqual(asset.read_bytes(), b'published-original')
-            asset.write_bytes(b'changed')
-            with self.assertRaisesRegex(ValueError, 'Retained published asset has changed'):
-                optimize_assets(self.output)
+        optimize_assets(self.output)
+        self.assertFalse(asset.exists())
 
     def test_different_images_are_not_merged(self):
         self.write('assets/a.webp', b'a')
@@ -122,30 +114,31 @@ class OptimizeAssetsTest(unittest.TestCase):
             self.assertFalse((self.output / fresh).exists())
             self.assertEqual(html.read_text().count('/' + old), 2)
 
-    def test_compact_first_card_preserves_unreferenced_published_avif_bytes(self):
+    def test_compact_first_card_removes_unreferenced_published_avif(self):
         old = self.write('assets/responsive/portfolio/rok/cover-480.avif', b'published q60')
         compact = self.write('assets/responsive/case-cover/compact-full/catalog/rok-448.avif', b'new q45')
         # The new HTML no longer references its formerly eager card source.
         html = self.write('index.html', '<source srcset="/' + compact.relative_to(self.output).as_posix() + ' 448w">')
         unused_new = self.write('assets/responsive/case-cover/unused.avif', b'unused new profile')
         optimize_assets(self.output)
-        self.assertEqual(old.read_bytes(), b'published q60')
+        self.assertFalse(old.exists())
         self.assertEqual(compact.read_bytes(), b'new q45')
         self.assertNotIn('/' + old.relative_to(self.output).as_posix(), html.read_text())
         self.assertFalse(unused_new.exists())
 
-    def test_legacy_retention_does_not_promote_unused_names_or_remove_old_aliases(self):
+    def test_unused_names_are_not_promoted_and_unneeded_aliases_are_removed(self):
         unused = self.write('assets/responsive/aaa-unused.avif', b'same bytes')
         first = self.write('assets/responsive/portfolio/b-first.avif', b'same bytes')
         second = self.write('assets/responsive/portfolio/c-second.avif', b'same bytes')
         fresh = self.write('assets/responsive/case-cover/new.avif', b'same bytes')
         urls = [p.relative_to(self.output).as_posix() for p in (first, second, fresh)]
         html = self.write('index.html', ''.join('<source srcset="/' + url + ' 480w">' for url in urls))
-        self.assertEqual(optimize_assets(self.output)['duplicates'], 1)
+        self.assertEqual(optimize_assets(self.output)['duplicates'], 2)
         self.assertNotIn('aaa-unused', html.read_text())
         self.assertEqual(html.read_text().count('/' + urls[0]), 3)
-        for old in (unused, first, second):
-            self.assertEqual(old.read_bytes(), b'same bytes')
+        self.assertFalse(unused.exists())
+        self.assertEqual(first.read_bytes(), b'same bytes')
+        self.assertFalse(second.exists())
         self.assertFalse(fresh.exists())
         self.assertEqual(optimize_assets(self.output)['duplicates'], 0)
 

@@ -51,6 +51,9 @@ class CachePolicyTest(unittest.TestCase):
         self.assertIn('https://piskor.com.ua/', urls)
         self.assertIn('https://piskor.com.ua/index.html', urls)
         self.assertIn('https://piskor.com.ua/assets/photo.webp', urls)
+        self.assertIn('https://piskor.com.ua/assets/photo.webp?v=' + self.media_hash, urls)
+        self.assertNotIn('https://piskor.com.ua/assets/photo.webp?v=' + media_hash, urls)
+        self.assertEqual(plan['obsolete_versioned_urls'], ['https://piskor.com.ua/assets/photo.webp?v=' + self.media_hash])
         self.assertIn('https://piskor.com.ua/new.html', urls)
         tags = {tag for batch in plan['cache_tag_batches'] for tag in batch}
         self.assertIn('piskor-path:/', tags)

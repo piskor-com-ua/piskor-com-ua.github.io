@@ -1,5 +1,6 @@
 """Build with locked Jekyll, fingerprint resources and validate the public artifact."""
 from pathlib import Path
+import argparse
 import os
 import re
 import subprocess
@@ -23,10 +24,14 @@ from case_minification import minify_reviewed_cases
 from engineering_minification import minify_engineering_pages
 from cache_policy import write_report as write_cache_report
 
+parser = argparse.ArgumentParser()
+parser.add_argument('--build-only', action='store_true', help='Build for deployment; run validation locally before committing')
+args = parser.parse_args()
 source = Path('concept')
 out = Path('_site')
-subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'scripts',
-                '-p', 'test_*.py'], check=True)
+if not args.build_only:
+    subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'scripts',
+                    '-p', 'test_*.py'], check=True)
 subprocess.run(['bundle', 'exec', 'jekyll', 'build', '--trace'], check=True)
 subprocess.run(['node', 'scripts/prerender-home.cjs', str(out)], check=True)
 # Pages receives an already generated artifact; it must not build it a second time.
@@ -62,35 +67,36 @@ print(f'Re-versioned {fingerprint_resources(out)} media/font resources')
 print(f'Mobile SI cohort offscreen media: {defer_mobile_media(out)}')
 agent_pages = generate_agent_content(out)
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')
-for path in out.rglob('*'):
-    if path.suffix not in {'.html', '.css', '.js', '.json'}:
-        continue
-    text = path.read_text()
-    references = re.findall(r'''(?:src|href)=["']([^"']+)["']''', text) if path.suffix == '.html' else []
-    references += re.findall(r'''["'(](/?assets/[^"')\s]+)["')]''', text)
-    for reference in references:
-        if reference.startswith(('http:', 'https:', '#', 'tel:', 'mailto:', 'viber:', 'data:')):
+if not args.build_only:
+    for path in out.rglob('*'):
+        if path.suffix not in {'.html', '.css', '.js', '.json'}:
             continue
-        clean = reference.split('#')[0].split('?')[0]
-        resource = out / clean.lstrip('/') if clean.startswith('/') else path.parent / clean
-        if resource.is_dir():
-            resource = resource / 'index.html'
-        assert resource.is_file(), f'Missing resource in {path}: {reference}'
-assert 'name="robots" content="index,follow,max-image-preview:large"' in (out / 'index.html').read_text(), 'Public site must allow indexing'
-assert 'name="robots" content="noindex,nofollow"' in (out / '404.html').read_text(), 'Not-found page must stay out of the index'
-expected_markdown = {SKILL_PATH, API_DOC_PATH, *(item['markdown'].lstrip('/') for item in agent_pages)}
-assert {p.relative_to(out).as_posix() for p in out.rglob('*.md')} == expected_markdown
-hidden_files = {p.relative_to(out).as_posix() for p in out.rglob('*')
-                if p.is_file() and any(part.startswith('.') for part in p.relative_to(out).parts)}
-from agent_discovery import SKILLS_INDEX_PATH
-assert hidden_files == {'.nojekyll', *MANIFEST_PATHS, SKILLS_INDEX_PATH, POPPY_PATH, API_CATALOG_PATH}, f'Unexpected hidden public files: {hidden_files}'
-for path in out.rglob('*'):
-    if path.is_file():
-        assert path.relative_to(out).as_posix() in {*MANIFEST_PATHS, *API_PATHS, SKILLS_INDEX_PATH, POPPY_PATH, *expected_markdown, MARKDOWN_ROOT + '/routes.json'} or path.suffix in {'.html', '.css', '.js', '.webp', '.avif', '.ttf', '.woff2', '.mp4'} or path.name in {'piskor-logo.png', 'favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'Roboto-LICENSE.txt', '.nojekyll', 'sitemap.xml', 'robots.txt', 'llms.txt', 'project-catalog.json', 'whatsapp.svg', 'viber.svg'}, f'Non-public file: {path}'
-print(f'Validated {len(list(out.rglob("*")))} artifact entries')
+        text = path.read_text()
+        references = re.findall(r'''(?:src|href)=["']([^"']+)["']''', text) if path.suffix == '.html' else []
+        references += re.findall(r'''["'(](/?assets/[^"')\s]+)["')]''', text)
+        for reference in references:
+            if reference.startswith(('http:', 'https:', '#', 'tel:', 'mailto:', 'viber:', 'data:')):
+                continue
+            clean = reference.split('#')[0].split('?')[0]
+            resource = out / clean.lstrip('/') if clean.startswith('/') else path.parent / clean
+            if resource.is_dir():
+                resource = resource / 'index.html'
+            assert resource.is_file(), f'Missing resource in {path}: {reference}'
+    assert 'name="robots" content="index,follow,max-image-preview:large"' in (out / 'index.html').read_text(), 'Public site must allow indexing'
+    assert 'name="robots" content="noindex,nofollow"' in (out / '404.html').read_text(), 'Not-found page must stay out of the index'
+    expected_markdown = {SKILL_PATH, API_DOC_PATH, *(item['markdown'].lstrip('/') for item in agent_pages)}
+    assert {p.relative_to(out).as_posix() for p in out.rglob('*.md')} == expected_markdown
+    hidden_files = {p.relative_to(out).as_posix() for p in out.rglob('*')
+                    if p.is_file() and any(part.startswith('.') for part in p.relative_to(out).parts)}
+    from agent_discovery import SKILLS_INDEX_PATH
+    assert hidden_files == {'.nojekyll', *MANIFEST_PATHS, SKILLS_INDEX_PATH, POPPY_PATH, API_CATALOG_PATH}, f'Unexpected hidden public files: {hidden_files}'
+    for path in out.rglob('*'):
+        if path.is_file():
+            assert path.relative_to(out).as_posix() in {*MANIFEST_PATHS, *API_PATHS, SKILLS_INDEX_PATH, POPPY_PATH, *expected_markdown, MARKDOWN_ROOT + '/routes.json'} or path.suffix in {'.html', '.css', '.js', '.webp', '.avif', '.ttf', '.woff2', '.mp4'} or path.name in {'piskor-logo.png', 'favicon.ico', 'favicon-32.png', 'apple-touch-icon.png', 'Roboto-LICENSE.txt', '.nojekyll', 'sitemap.xml', 'robots.txt', 'llms.txt', 'project-catalog.json', 'whatsapp.svg', 'viber.svg'}, f'Non-public file: {path}'
+    print(f'Validated {len(list(out.rglob("*")))} artifact entries')
 print(f'Publication contains {sum(p.is_file() for p in out.rglob("*"))} files')
-subprocess.run([sys.executable, 'scripts/check-seo.py'], check=True)
-
-subprocess.run([sys.executable, 'scripts/check-performance.py'], check=True)
+if not args.build_only:
+    subprocess.run([sys.executable, 'scripts/check-seo.py'], check=True)
+    subprocess.run([sys.executable, 'scripts/check-performance.py'], check=True)
 print('Cache coverage and exact purge plan: ' + str(write_cache_report(
     out, Path('output/cache-policy'), os.environ.get('GITHUB_SHA', 'local'))))

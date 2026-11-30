@@ -6,7 +6,7 @@
 
 На доручення замовника від 19.10.2026 цей самий bundle також містить [публічний read-only HTTP MCP](public-http-mcp.md). Точний `/mcp` і три runtime discovery resources обробляються перед Markdown negotiation; решта правил Markdown/HTML/assets залишаються такими самими. MCP-дані, Server Card і runtime API catalog вбудовуються з matching Pages artifact. Discovery активується атомарно з сервером, а не як окрема статична реклама у Pages.
 
-Binding `MCP_RATE_LIMITER` із `cloudflare/wrangler.jsonc` потрібен тільки для tools/call; outage повертає503, перевищення429. Plaintext `PUBLIC_EDGE_CACHE_ENABLED=true` окремо вмикає погоджений 24.10.2026 місячний кеш публічних документів за [політикою кешу](cloudflare-cache-policy.md). Немає KV/R2, нових секретів або платного upgrade. Після merge/Pages у versions upload передавати перевірений CI entrypoint і повну конфігурацію; не запускати triggers deploy. Перед activation перевірити bundle/configuration hashes і точні binding values, після — версію, реальні виклики та cache hit/purge. Саме `--keep-vars` не замінює конфігурацію.
+Binding `MCP_RATE_LIMITER` із `cloudflare/wrangler.jsonc` потрібен тільки для tools/call; outage повертає503, перевищення429. Plaintext `PUBLIC_EDGE_CACHE_ENABLED=true` окремо вмикає погоджений 24.10.2026 місячний кеш публічних документів за [політикою кешу](cloudflare-cache-policy.md). Немає KV/R2, нових секретів або платного upgrade. Після merge/Pages у versions upload передавати перевірений entrypoint, локально зібраний із matching Pages-артефакту, і повну конфігурацію; не запускати triggers deploy. Перед activation перевірити bundle/configuration hashes і точні binding values, після — версію, реальні виклики та cache hit/purge. Саме `--keep-vars` не замінює конфігурацію.
 
 ## Зміст і контракт
 
@@ -48,7 +48,7 @@ node --test scripts/test-markdown-worker.mjs
 git diff --check
 ```
 
-CI виконує той самий порядок, перевіряє parity всіх Markdown/HEAD, негативні запити й passthrough та зберігає **окремий** artifact `markdown-worker` після перевірок сайту. `manifest.json` зв'язує revision, routes, Markdown і bundle з фактичними SHA-256. Не вкладати Worker у `_site`. `cloudflare/wrangler.jsonc` навмисно не має активних routes, workers.dev, preview URLs або observability. Немає автоматичної зміни Cloudflare чи нових secrets.
+Pre-commit локально виконує перевірки parity всіх Markdown/HEAD, негативних запитів і passthrough. Після Pages локально зібрати та перевірити окремий bundle з точного артефакту фактичного main deployment; окремий CI artifact Worker більше не створюється. `manifest.json` зв'язує revision, routes, Markdown і bundle з фактичними SHA-256. Не вкладати Worker у `_site`. `cloudflare/wrangler.jsonc` навмисно не має активних routes, workers.dev, preview URLs або observability. Немає автоматичної зміни Cloudflare чи нових secrets.
 
 ## Застосування після мерджу
 
@@ -80,7 +80,7 @@ Content-Type залишається правдивим HTML з тимчасов�
 
 ## Свіжість наступних публікацій
 
-**Кожне оновлення контенту, HTML або Markdown потребує відповідного Worker bundle з того самого main CI run.** Після Pages виконати перевірене завантаження нового Worker, потім звірити його `X-Piskor-Markdown-Version` та байти всіх Markdown із новим Pages artifact. До цього реліз не завершений. Не залишати старі факти в embedding і не називати наявність CI artifact автоматичним Cloudflare deploy.
+**Кожне оновлення контенту, HTML або Markdown потребує відповідного Worker bundle, локально зібраного з точного Pages-артефакту того самого main deployment.** Після Pages виконати перевірене завантаження нового Worker, потім звірити його `X-Piskor-Markdown-Version` та байти всіх Markdown із новим Pages artifact. До цього реліз не завершений. Не залишати старі факти в embedding і не називати наявність CI artifact автоматичним Cloudflare deploy.
 
 Якщо синхронний paired rollout неможливий, спочатку вимкнути route і повернути перевірений baseline rewrite, який читає актуальний Markdown з Pages. Зберігати справжню причину fallback та повторно перевіряти delivery; попередній scanner PASS не переноситься на fallback автоматично.
 

@@ -2,8 +2,9 @@
 import re
 from urllib.parse import urlsplit
 
-from critical_roboto import asset_data_uri, inline_critical_roboto
-from first_paint import INTERIOR_LANDING_PAGES, generated_root
+from critical_roboto import asset_data_uri, critical_characters, inline_critical_roboto
+from first_paint import generated_root
+from interior_consent import INTERIOR_LANDING_PAGES, interior_consent
 
 
 def _embed_url(html, tag, attribute, path, mime, output, expected_count):
@@ -37,13 +38,14 @@ def _embed_mobile_hero(output, html):
 def optimize_interior_landings(output):
     output = generated_root(output)
     pages = []
+    controller = interior_consent((output / 'analytics-consent.js').read_text())
     for relative in sorted(INTERIOR_LANDING_PAGES):
         page = output / relative
         if not page.is_file():
             continue
         html = page.read_text()
         lang = 'en' if relative.startswith('en/') else 'uk'
-        html, _, _, _ = inline_critical_roboto(output, html, lang)
+        html, _, _, _ = inline_critical_roboto(output, html, critical_characters(html, controller, lang))
         html = _embed_url(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
                           'image/webp', output, 2)
         html = _embed_url(html, 'link', 'href', 'assets/favicon.ico',

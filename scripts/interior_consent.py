@@ -5,6 +5,8 @@ INTERIOR_LANDING_PAGES = frozenset({
     'en/interior-design/index.html',
 })
 
+HERO_CONSENT_SLOT = '<!-- interior-hero-consent -->'
+
 EXPLANATION = """      <p>${copy.description}</p>
       <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">${copy.learn} ↗</a>"""
 FULL_COPY = '      <h2>${copy.title}</h2>\n' + EXPLANATION
@@ -34,7 +36,8 @@ def interior_consent(controller):
         ('  controls.innerHTML = `', LAYOUT),
         (FULL_COPY, '      ${landingIntro ? landingCopy : fullCopy}'),
         ('  document.body.append(controls, reopen);',
-         '  (landingIntro || document.body).append(controls);\n  document.body.append(reopen);'),
+         '  (landingIntro || document.body).append(controls);\n'
+         "  document.addEventListener('DOMContentLoaded', () => document.body.append(reopen), { once: true });"),
     )
     for original, scoped in replacements:
         if controller.count(original) != 1:

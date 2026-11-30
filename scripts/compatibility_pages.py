@@ -13,10 +13,7 @@ from mobile_lcp_cover_delivery import restore_mobile_lcp_cover
 ORIGIN = 'https://piskor.com.ua'
 INDEXABLE_ROBOTS = b'name="robots" content="index,follow,max-image-preview:large"'
 NONINDEXABLE_ROBOTS = b'name="robots" content="noindex,nofollow"'
-COMPATIBILITY_ROUTES = {
-    '/portfolio/2026/bedroom-lighting-automation/': '/portfolio/2021/two-level-loft-lviv/',
-    '/en/portfolio/2026/bedroom-lighting-automation/': '/en/portfolio/2021/two-level-loft-lviv/',
-}
+COMPATIBILITY_ROUTES = {}
 
 
 def _alias_copy(content, route):

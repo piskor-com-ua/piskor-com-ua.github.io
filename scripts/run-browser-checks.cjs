@@ -50,7 +50,7 @@ const checkEngineeringRendering = require('./check-engineering-rendering.cjs');
     }
     const mobileLcpChecks = [];
     const lcpRoutes = JSON.parse(readFileSync('scripts/mobile-si-target-routes.json'))
-      .lcp_media_routes;
+      .lcp_media_routes.filter(route => !['/portfolio/2026/bedroom-lighting-automation/', '/en/portfolio/2026/bedroom-lighting-automation/'].includes(route));
     for (const route of lcpRoutes) {
       const probeContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
       try {

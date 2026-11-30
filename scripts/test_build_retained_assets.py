@@ -39,7 +39,7 @@ class BuildRetainedAssetsTest(unittest.TestCase):
 
     def test_validated_archive_produces_exact_content_and_worker(self):
         result = self.run_build()
-        self.assertEqual((self.site / 'retained-asset-objects' / self.name).read_bytes(), self.body)
+        self.assertEqual((self.root / 'worker/assets' / self.name).read_bytes(), self.body)
         self.assertEqual(result['urls'], 1)
         self.assertEqual(result['objects'], 1)
         self.assertEqual(hashlib.sha256((self.root / 'worker/worker.mjs').read_bytes()).hexdigest(), result['worker_sha256'])
@@ -48,13 +48,13 @@ class BuildRetainedAssetsTest(unittest.TestCase):
         self.archive.write_bytes(self.archive.read_bytes() + b'corruption')
         with self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
             self.run_build()
-        self.assertFalse((self.site / 'retained-asset-objects').exists())
+        self.assertFalse((self.root / 'worker/assets').exists())
 
     def test_archive_metadata_mismatch_cleans_partial_objects(self):
         self.index.write_text(json.dumps({self.url: '0' * 64 + '.avif'}))
         with self.assertRaisesRegex(ValueError, 'metadata mismatch'):
             self.run_build()
-        self.assertFalse((self.site / 'retained-asset-objects').exists())
+        self.assertFalse((self.root / 'worker/assets').exists())
 
 
 if __name__ == '__main__':

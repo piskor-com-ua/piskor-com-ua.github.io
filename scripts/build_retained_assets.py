@@ -33,10 +33,10 @@ def build(site, archive, out, *, expected_archive_sha=ARCHIVE_SHA256, index_path
     for key, name in index.items():
         if not isinstance(key, str) or not key.startswith('/') or not isinstance(name, str) or not OBJECT.fullmatch(name):
             raise ValueError('Invalid historical asset index entry')
-    destination = site / 'retained-asset-objects'
+    destination = out / 'assets'
     if destination.exists():
         raise ValueError('Refusing to overwrite an existing retained object directory')
-    destination.mkdir()
+    destination.mkdir(parents=True)
     written = {}
     try:
         with tarfile.open(archive, 'r:gz') as tar:

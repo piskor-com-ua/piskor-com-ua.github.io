@@ -8,7 +8,6 @@ import hashlib
 from html import unescape
 import json
 import os
-import re
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
 
@@ -57,11 +56,7 @@ def inventory(site, revision='local'):
         relative = path.relative_to(site).as_posix()
         body = path.read_bytes()
         files[relative] = {'sha256': digest(body), 'bytes': len(body), 'urls': public_urls(relative), 'dependencies': []}
-        if relative.startswith('retained-asset-objects/'):
-            expected = re.fullmatch(r'retained-asset-objects/([0-9a-f]{64})\.(?:avif|woff2|js|css)', relative)
-            if not expected or expected.group(1) != digest(body):
-                raise ValueError('Invalid retained content-addressed object: ' + relative)
-        elif path.suffix in TEXT_SUFFIXES | {'.md'}:
+        if path.suffix in TEXT_SUFFIXES | {'.md'}:
             texts[relative] = body.decode('utf-8')
 
     def reference(owner, value, require_version=True):

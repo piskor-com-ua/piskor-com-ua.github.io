@@ -30,18 +30,6 @@ class CachePolicyTest(unittest.TestCase):
         self.assertEqual(report['files']['index.html']['dependencies'], ['app.js', 'assets/photo.webp'])
         self.assertEqual(original, {p.relative_to(self.site).as_posix(): p.read_bytes() for p in self.site.rglob('*') if p.is_file()})
 
-    def test_retained_css_keeps_its_historical_dependencies_and_is_content_addressed(self):
-        folder = self.site / 'retained-asset-objects'
-        folder.mkdir()
-        data = b'body{background:url(/assets/photo.webp?v=older-bytes)}'
-        sha = hashlib.sha256(data).hexdigest()
-        (folder / (sha + '.css')).write_bytes(data)
-        report = inventory(self.site)
-        self.assertEqual(report['files']['retained-asset-objects/' + sha + '.css']['sha256'], sha)
-        (folder / ('0' * 64 + '.css')).write_bytes(data)
-        with self.assertRaisesRegex(ValueError, 'Invalid retained content-addressed'):
-            inventory(self.site)
-
     def test_missing_or_stale_content_versions_fail_before_a_release_plan(self):
         for reference in ['/assets/photo.webp', '/assets/photo.webp?v=old', '/assets/photo.webp?v=' + self.media_hash + '&v=duplicate']:
             (self.site / 'index.html').write_text('<img src="' + reference + '">')

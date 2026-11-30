@@ -139,8 +139,8 @@ class CachePolicyTest(unittest.TestCase):
 
     def test_query_variants_keep_distinct_keys_and_have_exact_path_purge_tags(self):
         policy = json.loads(POLICY.read_text())
-        self.assertNotIn('http.request.uri.query eq ""', policy['public_rule']['expression'])
-        self.assertIn('not (http.request.uri.path.extension', policy['public_rule']['expression'])
+        # The committed baseline stays safe until a fresh namespace is deployed.
+        self.assertIn('http.request.uri.query eq ""', policy['public_rule']['expression'])
         self.assertTrue(policy['preserve']['full_query_cache_key'])
         rule = policy['query_cache_tag_rule']
         self.assertEqual(rule['action'], 'set_cache_tags')

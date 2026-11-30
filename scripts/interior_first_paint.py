@@ -1,0 +1,54 @@
+"""Embed existing critical media on the two residential landing pages."""
+import re
+from urllib.parse import urlsplit
+
+from critical_roboto import asset_data_uri, inline_critical_roboto
+from first_paint import INTERIOR_LANDING_PAGES, generated_root
+
+
+def _embed_url(html, tag, attribute, path, mime, output, expected_count):
+    pattern = (r'(<'+ tag + r'\b[^>]*?\b' + attribute + r'=")/'
+               + re.escape(path) + r'(?:\?v=[0-9a-f]+)?"')
+    uri = asset_data_uri(mime, (output / path).read_bytes())
+    amended, count = re.subn(pattern, lambda match: match[1] + uri + '"', html)
+    if count != expected_count:
+        raise ValueError('Unexpected interior critical resource count: ' + path)
+    return amended
+
+
+def _embed_mobile_hero(output, html):
+    preload, = re.finditer(r'<link\b[^>]*\bdata-interior-hero-preload\b[^>]*>', html)
+    srcset_match = re.search(r'\bimagesrcset="([^"]+)"', preload[0])
+    if not srcset_match:
+        raise ValueError('Missing interior mobile preload candidates')
+    srcset = srcset_match[1]
+    candidate, = re.findall(r'(?:^|, )(/assets/responsive/case-cover/interior-hero/[^, ]+) 768w(?:,|$)', srcset)
+    picture, = re.finditer(r'<picture>\s*<source\b[^>]*>\s*<img\b[^>]*\bdata-interior-hero\b[^>]*>\s*</picture>',
+                           html)
+    if f'srcset="{srcset}"' not in picture[0] or 'fetchpriority="high"' not in picture[0]:
+        raise ValueError('Interior hero no longer matches its priority and responsive sources')
+    asset = (output / urlsplit(candidate).path.lstrip('/')).read_bytes()
+    embedded = picture[0].replace(candidate, asset_data_uri('image/avif', asset), 1)
+    # The 768w candidate arrives in the document. Keep the wider candidates
+    # and the original eagerly loaded img fallback in the picture.
+    return html.replace(picture[0], embedded, 1).replace(preload[0], '', 1)
+
+
+def optimize_interior_landings(output):
+    output = generated_root(output)
+    pages = []
+    for relative in sorted(INTERIOR_LANDING_PAGES):
+        page = output / relative
+        if not page.is_file():
+            continue
+        html = page.read_text()
+        lang = 'en' if relative.startswith('en/') else 'uk'
+        html, _, _, _ = inline_critical_roboto(output, html, lang)
+        html = _embed_url(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
+                          'image/webp', output, 2)
+        html = _embed_url(html, 'link', 'href', 'assets/favicon.ico',
+                          'image/x-icon', output, 1)
+        pages.append((page, _embed_mobile_hero(output, html)))
+    for page, html in pages:
+        page.write_text(html)
+    return len(pages)

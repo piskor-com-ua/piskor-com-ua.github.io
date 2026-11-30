@@ -1,0 +1,424 @@
+{
+  "uk": {
+    "navigation": {
+      "skip": "До змісту",
+      "navigation": "Навігація",
+      "breadcrumb": "Навігаційний шлях",
+      "home": "Головна",
+      "portfolio": "Портфоліо",
+      "contact": "Контакт",
+      "page_sections": "Розділи сторінки",
+      "europe": "Як працюємо в Європі",
+      "scope": "Що входить у проєкт",
+      "alts": [
+        "Вітальня й їдальня з каміном у віденській квартирі",
+        "Кухня з кам’яним островом і високими шафами",
+        "Спальня з приліжковими світильниками й центральною люстрою"
+      ]
+    },
+    "hero": {
+      "title": "Дизайн житлових інтер’єрів у Львові",
+      "intro": "Проєктуємо інтер’єри квартир і будинків в Україні та інших країнах Європи. Узгоджуємо планування, меблі й освітлення, щоб ви могли прийняти ці рішення ще до ремонту.",
+      "action": "Обговорити проєкт",
+      "caption": "Візуалізація дизайн-проєкту квартири у Відні"
+    },
+    "vienna": {
+      "title": "Віденська класика",
+      "facts": "Відень, Австрія · 159 м² · Дизайн-проєкт",
+      "paragraphs": [
+        "У дизайн-проєкті квартири у Відні ми об’єднали кухню, їдальню й вітальню. Кухонний острів додає робочу поверхню, а обідній стіл стоїть між кухнею та зоною відпочинку. Дві спальні й кабінет розташовані окремо від спільної зони.",
+        "Розташування світильників, вимикачів і розеток узгодили з меблями. Проєкт поєднує візуалізації цієї квартири з робочими кресленнями, потрібними для підготовки до ремонту."
+      ],
+      "link": {
+        "label": "Переглянути дизайн-проєкт квартири у Відні",
+        "url": "/portfolio/2026/vienna-classic-apartment/"
+      },
+      "captions": [
+        "Кам’яний острів додає робочу поверхню в кухні-вітальні.",
+        "Приліжкові світильники доповнюють загальне світло у спальні."
+      ]
+    },
+    "scope": {
+      "title": "Що входить у дизайн-проєкт",
+      "items": [
+        {
+          "title": "Планування",
+          "text": "Узгоджуємо призначення кімнат, розстановку меблів і місця для зберігання."
+        },
+        {
+          "title": "Матеріали та візуалізації",
+          "text": "Добираємо оздоблення й показуємо, як воно поєднується з меблями та світлом."
+        },
+        {
+          "title": "Освітлення й інженерні прив’язки",
+          "text": "Визначаємо місця світильників, вимикачів і розеток разом із розстановкою меблів. Потрібні інженерні рішення узгоджуємо за завданням."
+        },
+        {
+          "title": "Робочі креслення",
+          "text": "Готуємо плани, розгортки стін і креслення індивідуальних меблів у погодженому обсязі."
+        }
+      ]
+    },
+    "process": {
+      "title": "Як відбувається робота",
+      "items": [
+        {
+          "title": "Знайомимося з об’єктом",
+          "text": "Обговорюємо, хто житиме в будинку чи квартирі, що ви хочете змінити й на якому етапі ремонт. Переглядаємо наявний план і визначаємо, які обміри потрібні."
+        },
+        {
+          "title": "Погоджуємо планування та вигляд",
+          "text": "Спершу визначаємо, де готуватимете, працюватимете й відпочиватимете. Потім на візуалізаціях погоджуємо матеріали, меблі та світло."
+        },
+        {
+          "title": "Готуємо документацію",
+          "text": "Після погодження рішень готуємо креслення для робіт. На цьому етапі можна узгодити, як студія долучатиметься до реалізації."
+        }
+      ]
+    },
+    "geography": {
+      "title": "Проєкти у Львові та в інших країнах Європи",
+      "paragraphs": [
+        "У Львові можемо супроводжувати проєкт особисто. За потреби обговоримо авторський супровід, добір і закупівлю матеріалів або реалізацію з майстрами.",
+        "Для житла в іншій країні концепцію та проєктні рішення можемо погоджувати дистанційно. На початку домовляємося, хто проводить обміри й координує роботи на місці. Виїзди та участь місцевих фахівців узгоджуємо для конкретного об’єкта."
+      ]
+    },
+    "projects": {
+      "title": "Житлові проєкти у Львові",
+      "items": [
+        {
+          "title": "Квартира, 98 м²",
+          "text": "Перепланування відокремлює кабінет і спальню від спільної зони. Індивідуальні меблі дають місце для зберігання від передпокою до кабінету.",
+          "label": "Квартира у Львові",
+          "url": "/portfolio/2025/lviv-apartment/"
+        },
+        {
+          "title": "Дворівневий лофт",
+          "text": "Відкриті сходи є частиною їдальні. Для однієї зі спалень розробили сценарій акцентного світла з підсвічуванням ніші й полиць.",
+          "label": "Дворівневий лофт у Львові",
+          "url": "/portfolio/2021/two-level-loft-lviv/"
+        }
+      ]
+    },
+    "faq": {
+      "title": "Запитання перед початком",
+      "items": [
+        {
+          "title": "Коли краще звернутися до студії?",
+          "text": "До початку ремонту, поки можна узгодити планування, електрику й розміри меблів. Якщо роботи вже тривають, розкажіть, які рішення прийняті та що ще можна змінити."
+        },
+        {
+          "title": "Чи можна почати з плану, який у мене вже є?",
+          "text": "Так. Надішліть план квартири чи будинку, якщо він у вас є. Ми переглянемо його та обговоримо, де потрібні додаткові обміри."
+        },
+        {
+          "title": "Як визначаються вартість і строки?",
+          "text": "Вони залежать від площі, обсягу креслень і формату супроводу. Після першої розмови зможемо визначити склад робіт і підготувати пропозицію для вашого об’єкта."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Обговорімо ваш проєкт",
+      "intro": "Розкажіть, де розташоване житло, яка його площа і коли плануєте ремонт. План можна додати до повідомлення. Після першої розмови визначимо склад робіт і підготуємо пропозицію.",
+      "phone": "Зателефонувати",
+      "whatsapp": "Написати у WhatsApp",
+      "email": "Написати на email"
+    },
+    "features": {
+      "title": "Рішення для щоденного життя",
+      "intro": "На початку проєкту обговорюємо, як ви користуєтеся домом: хто готує вечерю, де накопичуються речі та які кімнати залишаються в ходу після заходу сонця. Три дизайн-проєкти показують, як ці звички впливають на планування, меблі та освітлення.",
+      "items": [
+        {
+          "id": "shared-space-planning",
+          "label": "Сімейний будинок у Солонці · 156 м²",
+          "title": "Кухня, їдальня й вітальня в одній кімнаті",
+          "paragraphs": [
+            "У будинку в Солонці кухня, стіл і диванна група займають один поверх. Півострів зі стільцями відділяє місце приготування від їдальні. За ним хтось може пити каву або розмовляти з тим, хто готує. Диван і крісла біля каміна утворюють окреме місце для відпочинку.",
+            "Ще на плані перевіряємо, чи зручно пройти від кухні до столу, коли за ним сидять люди, і як відчинятимуться дверцята техніки. На візуалізаціях видно, де змінюється покриття підлоги й де підвіс над столом позначає їдальню."
+          ],
+          "url": "/portfolio/2020/family-house-solonka/",
+          "link": "Переглянути сімейний будинок у Солонці",
+          "images": [
+            {
+              "alt": "Світла кухня з півостровом, барними стільцями та геометричною плиткою",
+              "caption": "Півострів утворює межу кухні й додає місця для сніданку."
+            },
+            {
+              "alt": "Відкрита кімната з м’якою групою, обіднім столом і рослинним панно",
+              "caption": "Окремі меблеві групи залишають їдальню та вітальню в одному просторі."
+            }
+          ]
+        },
+        {
+          "id": "built-in-storage",
+          "label": "Квартира на Замарстинівській у Львові · 78 м²",
+          "title": "Вбудоване зберігання у спальні",
+          "paragraphs": [
+            "У львівській квартирі спальня відокремлена від відкритої вітальні. Темне дерево обрамляє м’яке узголів’я, а вбудовані полиці й шафи продовжують лінії кімнати. Два ракурси показують композицію біля ліжка та місце полиць відносно вікна.",
+            "Коли плануємо вбудовані меблі, уточнюємо, що ви хочете тримати під рукою, а що краще сховати за фасадами. Розмір меблів звіряємо з проходами, відкриванням дверей і розташуванням розеток. Узгоджені рішення фіксуємо на розгортках і кресленнях меблів."
+          ],
+          "url": "/portfolio/2023/zamartynivska-40-apartment/",
+          "link": "Переглянути квартиру на Замарстинівській",
+          "images": [
+            {
+              "alt": "Спальня з м’яким узголів’ям, темним деревом та зеленими шторами",
+              "caption": "Темне дерево обрамляє узголів’я й об’єднує композицію стіни."
+            },
+            {
+              "alt": "Другий вигляд спальні з вікном і відкритими вбудованими полицями",
+              "caption": "Вбудовані полиці залишають потрібні речі поруч із ліжком."
+            }
+          ]
+        },
+        {
+          "id": "evening-lighting",
+          "label": "Приватний будинок у Брюховичах",
+          "title": "Вечірнє світло для сходів і передпокою",
+          "paragraphs": [
+            "У багаторівневому будинку в Брюховичах для переходів між кімнатами спроєктували окреме, м’якше освітлення. Воно допомагає орієнтуватися біля входу й на сходах, коли для короткого переходу достатньо невеликої яскравості.",
+            "Під час проєктування освітлення обговорюємо ваші звичні маршрути: від входу до гардероба, зі спальні до санвузла або з першого поверху нагору. Так визначаємо, звідки має вмикатися світло, де потрібна підсвітка проходу та які групи мають працювати окремо."
+          ],
+          "url": "/portfolio/2026/briukhovychi-house/",
+          "link": "Переглянути будинок у Брюховичах",
+          "images": [
+            {
+              "alt": "Сходовий марш із дерев’яними деталями й рослинами під сходами",
+              "caption": "Сходи з’єднують поверхи й продовжують спільну палітру матеріалів."
+            },
+            {
+              "alt": "Передпокій зі скляними перегородками, дзеркалом і прихованими шафами",
+              "caption": "У передпокої враховані місце для перевзування, зберігання й прохід."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "en": {
+    "navigation": {
+      "skip": "Skip to content",
+      "navigation": "Navigation",
+      "breadcrumb": "Breadcrumb",
+      "home": "Home",
+      "portfolio": "Portfolio",
+      "contact": "Contact",
+      "page_sections": "On this page",
+      "europe": "How we work across Europe",
+      "scope": "What your project includes",
+      "alts": [
+        "Living and dining area with a fireplace in the Vienna apartment",
+        "Kitchen with a stone-finished island and tall cabinets",
+        "Bedroom with bedside lights and a central chandelier"
+      ]
+    },
+    "hero": {
+      "title": "Residential interior design across Europe",
+      "intro": "From our studio in Lviv, we design interiors for apartments and houses in Ukraine and elsewhere in Europe. We plan the layout, furniture and lighting together, so you can make those decisions before renovation begins.",
+      "action": "Discuss your project",
+      "caption": "Design visualisation of an apartment in Vienna"
+    },
+    "vienna": {
+      "title": "Vienna Classic",
+      "facts": "Vienna, Austria · 159 m² · Interior design project",
+      "paragraphs": [
+        "In this Vienna apartment, the kitchen, dining and living areas share one open room. A stone-finished island adds worktop space, while the dining table sits between the kitchen and the seating area. Two bedrooms and a separate study give work and rest their own rooms.",
+        "We coordinated the lights, switches and sockets with the furniture layout. The project included visualisations and working drawings to guide the renovation."
+      ],
+      "link": {
+        "label": "Explore the Vienna apartment design",
+        "url": "/en/portfolio/2026/vienna-classic-apartment/"
+      },
+      "captions": [
+        "The stone-finished island adds worktop space in the open-plan kitchen.",
+        "Bedside lights complement the main light in the bedroom."
+      ]
+    },
+    "scope": {
+      "title": "What your interior design project includes",
+      "items": [
+        {
+          "title": "Layout",
+          "text": "We agree how each room will be used, where the furniture goes and how much storage you need."
+        },
+        {
+          "title": "Finishes and visualisations",
+          "text": "We select materials and show how they work with the furniture and lighting."
+        },
+        {
+          "title": "Lighting and services",
+          "text": "We plan lights, switches and sockets around the furniture layout and coordinate other service points as agreed for your project."
+        },
+        {
+          "title": "Working drawings",
+          "text": "We prepare plans, wall elevations and drawings for bespoke furniture within the agreed scope."
+        }
+      ]
+    },
+    "process": {
+      "title": "How we work",
+      "items": [
+        {
+          "title": "We get to know your home",
+          "text": "Tell us who will live there, what you want to change and when you plan to renovate. We review the plans you have and agree what measurements are needed."
+        },
+        {
+          "title": "We agree the layout and finishes",
+          "text": "We start with the way you use the rooms, from cooking and hosting to working at home. Visualisations help us agree the finishes, furniture and lighting."
+        },
+        {
+          "title": "We prepare the working drawings",
+          "text": "Once the design is agreed, we prepare drawings for the work. We can also agree how you’d like the studio to be involved during the renovation."
+        }
+      ]
+    },
+    "geography": {
+      "title": "Working with us in Lviv and across Europe",
+      "paragraphs": [
+        "For homes elsewhere in Europe, we can develop the layout, visualisations and working drawings remotely. At the outset, we agree who takes measurements and who coordinates the work on site. Visits and any involvement with local professionals depend on the project.",
+        "We can provide in-person support in Lviv. Depending on the project, we can discuss design supervision, sourcing materials or working with trades through completion."
+      ]
+    },
+    "projects": {
+      "title": "Residential projects in Lviv",
+      "items": [
+        {
+          "title": "98 m² apartment",
+          "text": "The revised layout gives the study and bedroom their own spaces away from the shared rooms. Bespoke furniture provides storage from the entrance to the study.",
+          "label": "Lviv apartment interior",
+          "url": "/en/portfolio/2025/lviv-apartment/"
+        },
+        {
+          "title": "Two-level loft",
+          "text": "An open staircase forms part of the dining area. For one bedroom, we designed a lighting scene around the alcove and shelving.",
+          "label": "Two-level loft in Lviv",
+          "url": "/en/portfolio/2021/two-level-loft-lviv/"
+        }
+      ]
+    },
+    "faq": {
+      "title": "Before you get started",
+      "items": [
+        {
+          "title": "When should I get in touch?",
+          "text": "Ideally before renovation, while there’s time to coordinate the layout, electrical points and furniture dimensions. If work has already started, tell us what’s been agreed and what you can still change."
+        },
+        {
+          "title": "Can we start with plans I already have?",
+          "text": "Yes. Send over the floor plan if you have one. We’ll review it with you and discuss any further measurements we need."
+        },
+        {
+          "title": "How do you work out the fee and timeline?",
+          "text": "They depend on the size of your home, the drawings you need and the support you’d like during renovation. After our first conversation, we can define the scope and prepare a proposal for your project."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Let’s discuss your project",
+      "intro": "Tell us where your home is, its approximate size and when you plan to renovate. You can attach a floor plan. After our first conversation, we’ll define the scope and prepare a proposal.",
+      "phone": "Call the studio",
+      "whatsapp": "Message us on WhatsApp",
+      "email": "Email the studio"
+    },
+    "features": {
+      "title": "Design decisions for everyday life",
+      "intro": "We start with how you use your home: who cooks dinner, where things tend to pile up and which rooms you walk through after dark. These three design projects show how those habits shape the layout, furniture and lighting.",
+      "items": [
+        {
+          "id": "shared-space-planning",
+          "label": "Family house in Solonka · 156 m²",
+          "title": "Room to cook, eat and unwind together",
+          "paragraphs": [
+            "The kitchen, dining table and seating area share a floor in this family house in Solonka. A peninsula with stools marks the edge of the kitchen and gives someone a place to sit with a coffee or talk to whoever is cooking. The sofa and chairs by the fireplace form a separate spot to unwind.",
+            "On the plan, we check the route from the kitchen to the table with the chairs occupied and make sure appliance doors have room to open. The visualisations show where the floor finish changes and how a pendant gives the dining table its own place in the room."
+          ],
+          "url": "/en/portfolio/2020/family-house-solonka/",
+          "link": "Explore the Solonka family house",
+          "images": [
+            {
+              "alt": "Light kitchen with a peninsula, bar stools and patterned floor tiles",
+              "caption": "The peninsula defines the kitchen and provides a spot for breakfast."
+            },
+            {
+              "alt": "Open room with a sofa and chairs, a dining table and a botanical wall panel",
+              "caption": "Furniture gives the living and dining areas their own space within one room."
+            }
+          ]
+        },
+        {
+          "id": "built-in-storage",
+          "label": "Zamartynivska apartment in Lviv · 78 m²",
+          "title": "Built-in storage for the bedroom",
+          "paragraphs": [
+            "The bedroom in this Lviv apartment sits apart from the open living area. Dark timber frames the upholstered headboard, and the built-in shelves and cupboards follow the lines of the room. The two views show the wall behind the bed and where the shelving sits beside the window.",
+            "When we plan built-in furniture, we ask what needs to stay within reach and what should go behind closed doors. We check each piece against the walking space, door swings and socket locations. Once agreed, those details go into the elevations and furniture drawings."
+          ],
+          "url": "/en/portfolio/2023/zamartynivska-40-apartment/",
+          "link": "Explore the Zamartynivska apartment",
+          "images": [
+            {
+              "alt": "Bedroom with an upholstered headboard, dark timber and green curtains",
+              "caption": "Dark timber frames the headboard and brings the wall together."
+            },
+            {
+              "alt": "Second bedroom view showing a window and open built-in shelves",
+              "caption": "The built-in shelves keep everyday items within reach of the bed."
+            }
+          ]
+        },
+        {
+          "id": "evening-lighting",
+          "label": "Private house in Briukhovychi",
+          "title": "Softer lighting for the stairs and entrance",
+          "paragraphs": [
+            "In this multilevel home in Briukhovychi, we designed a separate, softer layer of lighting for moving between rooms. It helps people find their way at the entrance and on the stairs when a short walk calls for only a little light.",
+            "When planning lighting, we talk through the routes you take most often, from the front door to the coat storage, from the bedroom to the bathroom or from one floor to the next. That tells us where the controls belong, which paths need light and which lights should work independently."
+          ],
+          "url": "/en/portfolio/2026/briukhovychi-house/",
+          "link": "Explore the house in Briukhovychi",
+          "images": [
+            {
+              "alt": "Staircase with timber details and planting beneath the flight",
+              "caption": "The staircase connects the floors and carries the same materials through the house."
+            },
+            {
+              "alt": "Entrance hall with glass partitions, a mirror and concealed cupboards",
+              "caption": "The entrance leaves room to change shoes, store belongings and walk through."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "design_feature_images": {
+    "shared-space-planning": {
+      "project": "family-house-solonka",
+      "files": [
+        "solonka-kitchen-01",
+        "solonka-living-02"
+      ],
+      "width": 1440,
+      "height": 819,
+      "largest_width": 1600
+    },
+    "built-in-storage": {
+      "project": "zamartynivska-40-apartment",
+      "files": [
+        "zamartynivska-40-apartment-01",
+        "zamartynivska-40-apartment-04"
+      ],
+      "width": 1440,
+      "height": 1080,
+      "largest_width": 2200
+    },
+    "evening-lighting": {
+      "project": "briukhovychi-house",
+      "files": [
+        "stairs",
+        "entrance"
+      ],
+      "width": 1440,
+      "height": 1760,
+      "largest_width": 1636
+    }
+  }
+}

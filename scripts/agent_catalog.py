@@ -105,6 +105,19 @@ def generate_agent_catalog(output):
              '## Agent skills', '',
              '- [Agent Skills discovery index](https://piskor.com.ua/.well-known/agent-skills/index.json)',
              '- [Portfolio browsing guide](https://piskor.com.ua/agent-skills/piskor-portfolio/SKILL.md)', '']
+    services = (
+        ('Архітектура приватних будинків', '/private-house-architecture/'),
+        ('Private house architecture', '/en/private-house-architecture/'),
+        ('Дизайн житлових інтер’єрів', '/interior-design/'),
+        ('Residential interior design', '/en/interior-design/'),
+    )
+    published = [(label, route) for label, route in services
+                 if (output / route.lstrip('/') / 'index.html').is_file()]
+    if published:
+        position = lines.index('## Agent skills')
+        lines[position:position] = ['## Services', '', *[
+            f'- [{label}](https://piskor.com.ua{route})' for label, route in published
+        ], '']
     for language, heading in [('uk', 'Проєкти українською'), ('en', 'Projects in English')]:
         lines += ['## ' + heading, '']
         lines += ['- [' + p['name'].replace('[', '').replace(']', '') + '](https://piskor.com.ua' + p['url'] + '): ' + p['label']

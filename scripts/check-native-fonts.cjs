@@ -6,7 +6,13 @@ module.exports = async function checkNativeFonts(browser, origin) {
   const routes = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
     "import json,sys;sys.path.insert(0,'scripts');from collect_pagespeed import inventory;print(json.dumps([p['route'] for p in inventory('_site','https://piskor.com.ua','font-contract')['pages']]))",
   ], { encoding: 'utf8' }));
-  const reviewed = '/en/portfolio/2022/zabava-restaurant-sambir/';
+  const inlineRoutes = new Set([
+    '/en/portfolio/2022/zabava-restaurant-sambir/',
+    '/interior-design/',
+    '/en/interior-design/',
+    '/private-house-architecture/',
+    '/en/private-house-architecture/',
+  ]);
   const originalCoverage = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
     "import json;from fontTools.ttLib import TTFont;print(json.dumps(sorted(TTFont('_site/assets/fonts/roboto-light-subset.woff2').getBestCmap())))",
   ], {encoding: 'utf8'}));
@@ -21,7 +27,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     try {
       let currentRoute;
       await context.route('**/*', route => ['image', 'media'].includes(route.request().resourceType())
-        || (route.request().resourceType() === 'font' && currentRoute !== reviewed)
+        || (route.request().resourceType() === 'font' && !inlineRoutes.has(currentRoute))
         || new URL(route.request().url()).origin !== origin ? route.abort() : route.continue());
       const page = await context.newPage();
       let fonts = [];
@@ -43,7 +49,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
             .map(link => ({ href: link.getAttribute('href'), media: link.media })),
         }));
         assert.ok(result.family.includes('Roboto'), route + ': original font family changed');
-        if (route === reviewed) {
+        if (inlineRoutes.has(route)) {
           assert.deepEqual(result.preloads, [], route + ': inline font must not retain an unused preload');
           const faces = result.faces.filter(face => face.family.replace(/["']/g, '') === 'Roboto');
           assert.equal(faces.length, 4, route + ': original complementary faces missing');
@@ -62,12 +68,15 @@ module.exports = async function checkNativeFonts(browser, origin) {
           }
           // Actual complementary font requests are allowed for this profile.
           // This remains a font contract probe, never a performance measurement.
-          await page.evaluate(async () => {
-            await Promise.all(['300', '400'].map(weight => document.fonts.load(weight + ' 20px Roboto', 'ҐґЄєІіЇїЙйКиїв м² !?')));
-            if (!['300', '400'].every(weight => document.fonts.check(weight + ' 20px Roboto', 'ҐґЄєІіЇїЙйКиїв м² !?'))) {
+          const complementary = expand(faces.find(face => !face.inline && face.weight === '300').range);
+          const glyph = complementary.find(code => code > 32);
+          assert.ok(glyph, route + ': complementary characters missing');
+          await page.evaluate(async text => {
+            await Promise.all(['300', '400'].map(weight => document.fonts.load(weight + ' 20px Roboto', text)));
+            if (!['300', '400'].every(weight => document.fonts.check(weight + ' 20px Roboto', text))) {
               throw Error('Original complementary Roboto could not load');
             }
-          });
+          }, 'ҐґЄєІіЇїЙйКиїв м² !? ' + String.fromCodePoint(glyph));
           assert.ok(fonts.some(url => url.includes('roboto-light-subset.woff2')));
           assert.ok(fonts.some(url => url.includes('roboto-regular-subset.woff2')));
         } else {
@@ -75,7 +84,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
         }
         assert.ok(result.preloads.every(link => link.media === ''), route + ': original font preload restricted by viewport');
         rows.push({ route, width, family: result.family, fontRequests: [...fonts],
-          kind: route === reviewed ? 'actual-inline-and-complementary-fonts-media-blocked' : 'font-network-blocked' });
+          kind: inlineRoutes.has(route) ? 'actual-inline-and-complementary-fonts-media-blocked' : 'font-network-blocked' });
       }
     } finally {
       await context.close();

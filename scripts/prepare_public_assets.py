@@ -588,9 +588,12 @@ def prepare_public_assets(output):
         width, height = dimensions(reference)
         target = output / reference.split('?')[0].split('#')[0].lstrip('/')
         cover = namespace in {'case-cover', 'case-cover/catalog'}
-        quality = (38 if namespace == 'engineering-hero' else 50 if namespace == 'engineering-scene' else
+        interior_hero = namespace == 'case-cover/interior-hero'
+        quality = (49 if interior_hero else
+                   38 if namespace == 'engineering-hero' else 50 if namespace == 'engineering-scene' else
                    50 if cover else 45 if namespace == 'home-media' and crop else 60)
-        recipe = f'responsive-avif-v1:pillow-{PILLOW_VERSION}:quality-{quality}:speed-6:threads-2'
+        speed, threads = (0, 1) if interior_hero else (6, 2)
+        recipe = f'responsive-avif-v1:pillow-{PILLOW_VERSION}:quality-{quality}:speed-{speed}:threads-{threads}'
         if crop:
             if not (0 <= crop[0] < crop[2] <= width and 0 <= crop[1] < crop[3] <= height):
                 raise ValueError('Invalid source-pixel crop')
@@ -612,7 +615,9 @@ def prepare_public_assets(output):
         widths = ((width,) if crop else (960, 1280, 1440, width)) if namespace == 'home-media' else (640, 960, 1440, 2200, width)
         if namespace == 'engineering-hero':
             widths += (1280,)
-        if cover:
+        if interior_hero:
+            widths = (768,)
+        elif cover:
             widths += (768,)
         for size in sorted({min(width, size) for size in widths}):
             wanted = (size, round(height * size / width))
@@ -635,7 +640,7 @@ def prepare_public_assets(output):
                 with tempfile.NamedTemporaryFile(dir=cache_folder, suffix='.avif', delete=False) as temporary:
                     temporary_path = Path(temporary.name)
                 try:
-                    resized.save(temporary_path, 'AVIF', quality=quality, speed=6, max_threads=2)
+                    resized.save(temporary_path, 'AVIF', quality=quality, speed=speed, max_threads=threads)
                     temporary_path.replace(cached)
                 finally:
                     temporary_path.unlink(missing_ok=True)
@@ -707,6 +712,27 @@ def prepare_public_assets(output):
                 for url, descriptor in entries:
                     unique.setdefault(descriptor, url)
                 markup = attribute(markup, 'srcset', ', '.join(url + ' ' + d for d, url in unique.items()))
+            if 'data-interior-hero' in attrs:
+                candidates = [entry.strip().split()[0] for entry in attrs['srcset'].split(',')]
+                largest = max(candidates, key=lambda url: dimensions(url)[0])
+                native_width, native_height = dimensions(largest)
+                # Match the mobile 4:3 frame and its 54% vertical object-position.
+                crop_height = round(native_width * 3 / 4)
+                top = round((native_height - crop_height) * .54)
+                crop = (0, top, native_width, top + crop_height)
+                # One in-document rendition covers both measured mobile densities.
+                # Keep wider original renditions for screens that need more pixels.
+                critical, = avif_variants(largest, 'case-cover/interior-hero', crop)
+                variants = [critical] + [candidate for candidate in avif_variants(largest, 'case-cover', crop)
+                                         if candidate[1] > critical[1]]
+                srcset = escape(', '.join(f'{url} {size}w' for url, size in variants), quote=True)
+                sizes = escape(attrs['sizes'], quote=True)
+                media = '(max-width: 700px)'
+                cover_preload = (f'<link rel="preload" as="image" type="image/avif" media="{media}" '
+                                 f'imagesrcset="{srcset}" imagesizes="{sizes}" fetchpriority="high" '
+                                 'data-interior-hero-preload>')
+                return (f'<picture><source type="image/avif" media="{media}" srcset="{srcset}" '
+                        f'sizes="{sizes}">{markup}</picture>')
             if any(marker in attrs for marker in ('data-engineering-hero', 'data-engineering-frame', 'data-engineering-photo')):
                 if page.relative_to(output).as_posix() not in {
                         'engineering-automation/index.html', 'en/engineering-automation/index.html'}:

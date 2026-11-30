@@ -1,0 +1,48 @@
+{% assign copy = site.data.private_house_landing[page.lang] %}
+{% assign prefix = '' %}{% if page.lang == 'en' %}{% assign prefix = '/en' %}{% endif %}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16232a">
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  {% include seo.html %}
+  <link rel="preload" media="(min-width: 701px)" as="image" type="image/avif" imagesrcset="/assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-640.avif 640w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-768.avif 768w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-960.avif 960w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-1440.avif 1440w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-2000.avif 2000w" imagesizes="(max-width: 700px) calc(100vw - 40px), 53vw" fetchpriority="high">
+  <style>{% include private-house-landing.css %}</style>
+</head>
+<body class="house-page">
+  <a class="house-skip" href="#main">{{ copy.skip }}</a>
+  <header class="house-header">
+    <a class="house-logo" href="{{ prefix }}/" aria-label="PISKOR Architect"><img src="/assets/piskor-logo.png" width="924" height="234" alt="PISKOR Architect"></a>
+    <nav class="house-nav" aria-label="{{ copy.nav }}"><a href="{{ prefix }}/portfolio/">{{ copy.portfolio }}</a><a href="#contact">{{ copy.contact }}</a></nav>
+    <div class="house-language"><a href="{{ page.uk_url }}" lang="uk" hreflang="uk"{% if page.lang == 'uk' %} aria-current="page"{% endif %}>UA</a><span aria-hidden="true">/</span><a href="{{ page.en_url }}" lang="en" hreflang="en"{% if page.lang == 'en' %} aria-current="page"{% endif %}>EN</a></div>
+  </header>
+  <main id="main">
+    <section class="house-hero house-shell">
+      <nav class="house-breadcrumb" aria-label="{{ copy.bread }}"><a href="{{ prefix }}/">{{ copy.home }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ copy.eyebrow }}</span></nav>
+      <div class="house-hero-grid">
+        <div class="house-hero-copy"><h1>{{ copy.title }}</h1><p class="house-intro">{{ copy.intro }}</p><a class="house-button" href="#contact">{{ copy.action }} <span aria-hidden="true">↗</span></a></div>
+        <figure><picture><source type="image/avif" media="(min-width: 701px)" srcset="/assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-640.avif 640w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-768.avif 768w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-960.avif 960w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-1440.avif 1440w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-2000.avif 2000w" sizes="(max-width: 700px) calc(100vw - 40px), 53vw"><source type="image/avif" media="(max-width: 700px)" srcset="/assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-640.avif 640w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-768.avif 768w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-960.avif 960w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-1440.avif 1440w, /assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-2000.avif 2000w" sizes="(max-width: 700px) calc(100vw - 40px), 53vw"><img src="/assets/portfolio/shingle-house-pidriasne/house-garden-day-1440.webp" srcset="/assets/portfolio/shingle-house-pidriasne/house-garden-day-640.webp 640w, /assets/portfolio/shingle-house-pidriasne/house-garden-day-1440.webp 1440w, /assets/portfolio/shingle-house-pidriasne/house-garden-day-2200.webp 2000w" sizes="(max-width: 700px) calc(100vw - 40px), 53vw" width="1440" height="720" alt="{{ copy.projects[0].alt | escape }}" loading="eager" fetchpriority="high"></picture><figcaption>{{ copy.caption }}</figcaption></figure>
+      </div>
+    </section>
+    <section class="house-section house-shell house-grid" id="lviv-and-europe"><h2>{{ copy.geography_title }}</h2><div class="house-prose">{% for paragraph in copy.geography %}<p>{{ paragraph }}</p>{% endfor %}</div></section>
+    <section class="house-section house-paper"><div class="house-shell house-grid"><h2>{{ copy.approach_title }}</h2><div class="house-prose">{% for paragraph in copy.approach %}<p>{{ paragraph }}</p>{% endfor %}</div></div></section>
+    <section class="house-section house-shell" id="projects" aria-labelledby="projects-title">
+      <div class="house-grid house-section-heading"><h2 id="projects-title">{{ copy.cases_title }}</h2><p>{{ copy.cases_intro }}</p></div>
+      <div class="house-projects">{% for project in copy.projects %}
+        <article class="house-project"><a href="{{ project.url }}"><figure>{% assign avif = project.image | replace: '/assets/portfolio/', '/assets/responsive/case-media/portfolio/' %}<picture><source type="image/avif" srcset="{{ avif }}-640.avif 640w, {{ avif }}-960.avif 960w, {{ avif }}-1440.avif 1440w, {{ avif }}-{{ project.width }}.avif {{ project.width }}w" sizes="{{ project.sizes }}"><img src="{{ project.image }}-1440.webp" srcset="{{ project.image }}-640.webp 640w, {{ project.image }}-1440.webp 1440w, {{ project.image }}-2200.webp {{ project.width }}w" sizes="{{ project.sizes }}" width="1440" height="{{ project.height }}" alt="{{ project.alt | escape }}" loading="lazy" decoding="async"></picture></figure><p class="house-eyebrow">{{ project.label }}</p><h3>{{ project.title }}</h3><p>{{ project.text }}</p><span class="house-text-link">{{ copy.case_link }} <span aria-hidden="true">↗</span></span></a></article>
+      {% endfor %}</div>
+      <div class="house-detail-gallery" role="group" aria-label="{{ copy.gallery_label }}">
+        {% for picture in copy.details %}
+        <figure>{% assign avif = picture.image | replace: '/assets/portfolio/', '/assets/responsive/case-media/portfolio/' %}<picture><source type="image/avif" srcset="{{ avif }}-640.avif 640w, {{ avif }}-960.avif 960w, {{ avif }}-1440.avif 1440w, {{ avif }}-{{ picture.width }}.avif {{ picture.width }}w" sizes="{{ picture.sizes }}"><img src="{{ picture.image }}-640.webp" srcset="{{ picture.image }}-640.webp 640w, {{ picture.image }}-1440.webp 1440w, {{ picture.image }}-2200.webp {{ picture.width }}w" sizes="{{ picture.sizes }}" width="640" height="{{ picture.height }}" alt="{{ picture.alt | escape }}" loading="lazy" decoding="async"></picture><figcaption>{{ picture.caption }}</figcaption></figure>
+        {% endfor %}
+      </div>
+      <a class="house-button house-project-cta" href="#contact">{{ copy.after_cases }} <span aria-hidden="true">↗</span></a>
+    </section>
+    <section class="house-section house-paper" id="scope"><div class="house-shell"><h2>{{ copy.scope_title }}</h2><div class="house-cards">{% for item in copy.scope %}<article><h3>{{ item.title }}</h3><p>{{ item.text }}</p></article>{% endfor %}</div></div></section>
+    <section class="house-section house-shell" id="process"><h2>{{ copy.process_title }}</h2><div class="house-cards">{% for item in copy.process %}<article><h3>{{ item.title }}</h3><p>{{ item.text }}</p></article>{% endfor %}</div></section>
+    <section class="house-section house-paper"><div class="house-shell house-grid"><div><h2>{{ copy.related_title }}</h2><p>{{ copy.related_intro }}</p></div><div class="house-related"><a href="{{ prefix }}/engineering-automation/">{{ copy.engineering }} <span aria-hidden="true">↗</span></a><a href="{{ prefix }}/portfolio/">{{ copy.portfolio_link }} <span aria-hidden="true">↗</span></a><a href="{{ prefix }}/portfolio/2026/vienna-classic-apartment/">{{ copy.vienna }} <span aria-hidden="true">↗</span></a></div></div></section>
+    <section class="house-section house-shell" id="questions"><div class="house-grid"><h2>{{ copy.faq_title }}</h2><div class="house-faq">{% for item in copy.faq %}<details><summary>{{ item.q }}</summary><p>{{ item.a }}</p></details>{% endfor %}</div></div></section>
+    <section class="house-contact house-shell" id="contact"><div class="house-grid"><h2>{{ copy.contact_title }}</h2><div><p>{{ copy.contact_text }}</p><a class="house-phone" href="tel:+380974781005">+380 97 478 10 05 ↗</a><a class="house-email" href="mailto:info@piskor.com.ua">info@piskor.com.ua ↗</a><a class="house-email" href="viber://chat?number=%2B380974781005">Viber ↗</a><a class="house-button" href="https://wa.me/380974781005" target="_blank" rel="noopener">{{ copy.whatsapp }} <span aria-hidden="true">↗</span></a></div></div></section>
+  </main>
+  <footer class="house-footer"><a href="{{ prefix }}/">PISKOR Architect</a><a href="{{ prefix }}/portfolio/">{{ copy.portfolio_link }} ↗</a></footer>
+</body>

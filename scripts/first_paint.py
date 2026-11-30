@@ -8,6 +8,8 @@ import re
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from interior_consent import INTERIOR_LANDING_PAGES, interior_consent
+from private_house_first_paint import ROUTES as HOUSE_LANDING_PAGES
 from catalog_css import catalog_classes, prune_catalog_css
 
 
@@ -114,6 +116,8 @@ def _scoped_style_classes(output, page):
         if 'data-consent-inline' in attrs:
             name = 'analytics-consent.js'
             expected = (output / name).read_text() if (output / name).is_file() else None
+            if expected and page.relative_to(output).as_posix() in INTERIOR_LANDING_PAGES:
+                expected = interior_consent(expected)
         else:
             name = attrs.get('data-inline-page-critical')
             inline_names = {'agent-tools.js', 'portfolio.js'}
@@ -155,7 +159,9 @@ def inline_consent(output):
         measurement = re.search(r'data-measurement-id=["\']([^"\']*)["\']', match[0])
         if not measurement or not BODY.search(html) or not BODY_END.search(html):
             raise ValueError(f'Missing consent configuration or body: {page}')
-        script = '<script data-consent-inline data-measurement-id="' + escape(measurement[1], quote=True) + '">' + controller + '</script>'
+        page_controller = (interior_consent(controller)
+                           if page.relative_to(output).as_posix() in INTERIOR_LANDING_PAGES else controller)
+        script = '<script data-consent-inline data-measurement-id="' + escape(measurement[1], quote=True) + '">' + page_controller + '</script>'
         html = html[:match.start()] + html[match.end():]
         html = BODY_END.sub(lambda body: script + body[0], html, count=1)
         page.write_text(html)
@@ -241,6 +247,8 @@ def _page_style_family(output, page, html):
     body = BODY.search(html)
     classes = re.search(r'(?<![\w-])class\s*=\s*["\']([^"\']*)["\']', body[0], re.I) if body else None
     names = set(unescape(classes[1]).split()) if classes else set()
+    if relative in INTERIOR_LANDING_PAGES and names == {'project-page', 'interior-page'}:
+        return 'interior'
     if ('project-page' in names and 'catalog-page' not in names
             and re.fullmatch(r'(?:en/)?portfolio/\d{4}/[^/]+/index\.html', relative)):
         return 'case'
@@ -269,8 +277,8 @@ def inline_page_styles(output):
     family_classes = {family: catalog_classes(output, pages if family == 'all' else members)
                       for family, members in family_pages.items()}
     scoped_classes = {page: _scoped_style_classes(output, page) for page in pages
-                      if families[page] in {'case', 'engineering'}
-                      and page.relative_to(output).as_posix() in PAGE_STYLE_SCOPES}
+                      if families[page] in {'case', 'engineering', 'interior'}
+                      and page.relative_to(output).as_posix() in PAGE_STYLE_SCOPES | INTERIOR_LANDING_PAGES}
     pattern = re.compile(r'<link\b(?=[^>]*\brel=["\']stylesheet["\'])[^>]*>', re.I)
     count = 0
     cache = {}
@@ -443,6 +451,8 @@ PAGE_CRITICAL_PROFILES = {
     'catalog': ('agent-tools.js',),
     'not-found': ('agent-tools.js',),
     'engineering': ('engineering-automation.js', 'agent-tools.js'),
+    'private-house': ('agent-tools.js',),
+    'interior': ('agent-tools.js',),
 }
 
 
@@ -542,8 +552,12 @@ def page_critical_profile(output, page, html):
     if parser.redirect:
         return None
     relative = Path(page).relative_to(output).as_posix()
+    if relative in HOUSE_LANDING_PAGES and parser.classes == {'house-page'}:
+        return 'private-house'
     if relative in ENGINEERING_INLINE_PAGES and parser.classes == {'engineering-page'}:
         return 'engineering'
+    if relative in INTERIOR_LANDING_PAGES and parser.classes == {'project-page', 'interior-page'}:
+        return 'interior'
     if relative == '404.html' and 'not-found-page' in parser.classes:
         return 'not-found'
     if ('catalog-page' in parser.classes and 'project-page' in parser.classes

@@ -1,0 +1,43 @@
+"""Apply the approved interior consent layout to the canonical controller."""
+
+INTERIOR_LANDING_PAGES = frozenset({
+    'interior-design/index.html',
+    'en/interior-design/index.html',
+})
+
+EXPLANATION = """      <p>${copy.description}</p>
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">${copy.learn} ↗</a>"""
+FULL_COPY = '      <h2>${copy.title}</h2>\n' + EXPLANATION
+LAYOUT = (
+    '  const explanation = `\n' + EXPLANATION + '`;\n'
+    """  const fullCopy = `<h2>${copy.title}</h2>${explanation}`;
+  const landingCopy = `
+      <div class="analytics-consent__full">${fullCopy}</div>
+      <details class="analytics-consent__details">
+        <summary>${copy.title}</summary>
+        ${explanation}
+      </details>
+      <p class="analytics-consent__notice">${copy.notice}</p>`;
+  controls.innerHTML = `"""
+)
+
+
+def interior_consent(controller):
+    replacements = (
+        ("    accept: 'Allow analytics',",
+         "    notice: 'Google Analytics is off until you choose.',\n    accept: 'Allow analytics',"),
+        ("    accept: 'Дозволити аналітику',",
+         "    notice: 'Аналітика Google вимкнена до вибору.',\n    accept: 'Дозволити аналітику',"),
+        ("  const controls = document.createElement('section');",
+         "  const landingIntro = document.querySelector('.interior-hero-copy');\n"
+         "  const controls = document.createElement('section');"),
+        ('  controls.innerHTML = `', LAYOUT),
+        (FULL_COPY, '      ${landingIntro ? landingCopy : fullCopy}'),
+        ('  document.body.append(controls, reopen);',
+         '  (landingIntro || document.body).append(controls);\n  document.body.append(reopen);'),
+    )
+    for original, scoped in replacements:
+        if controller.count(original) != 1:
+            raise ValueError('Interior consent layout does not match the shared controller')
+        controller = controller.replace(original, scoped, 1)
+    return controller

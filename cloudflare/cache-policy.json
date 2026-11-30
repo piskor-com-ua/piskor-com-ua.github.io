@@ -58,7 +58,7 @@
   "query_cache_tag_rule": {
     "phase": "http_response_cache_settings",
     "description": "Tag public response variants by exact request path",
-    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.response.code ge 200 and http.response.code le 299 and not has_key(http.request.headers, \"authorization\") and not (http.request.uri.path.extension in {\"css\" \"js\" \"webp\" \"png\" \"jpg\" \"jpeg\" \"avif\" \"gif\" \"svg\" \"ico\" \"woff2\" \"woff\" \"ttf\" \"mp4\"} and (starts_with(http.request.uri.query, \"v=\") or http.request.uri.query contains \"&v=\")))",
+    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.response.code ge 200 and http.response.code le 299 and not any(lower(http.request.headers.names[*])[*] eq \"authorization\") and not (http.request.uri.path.extension in {\"css\" \"js\" \"webp\" \"png\" \"jpg\" \"jpeg\" \"avif\" \"gif\" \"svg\" \"ico\" \"woff2\" \"woff\" \"ttf\" \"mp4\"} and (starts_with(http.request.uri.query, \"v=\") or http.request.uri.query contains \"&v=\")))",
     "action": "set_cache_tags",
     "action_parameters": {
       "operation": "add",

@@ -32,6 +32,27 @@ class FutureRetentionTest(unittest.TestCase):
         report = self.run_prepare()
         self.assertEqual(report['new_objects'], 1)
         self.assertEqual((self.root/'out/assets'/(self.digest+'.webp')).read_bytes(), self.old)
+    def test_unchanged_url_is_added_to_cumulative_history(self):
+        self.after['files']['test.webp']['sha256'] = self.digest
+        (self.candidate/'test.webp').write_bytes(self.old)
+        report = self.run_prepare()
+        self.assertEqual(report['new_objects'], 1)
+        self.assertEqual(report['threatened_urls'], 0)
+        self.assertEqual((self.root/'out/assets'/(self.digest+'.webp')).read_bytes(), self.old)
+    def test_retention_survives_when_url_disappears_from_next_inventory(self):
+        import json
+        self.run_prepare()
+        first = self.root/'out'
+        index = json.loads((first/'index.json').read_text())
+        empty = {'origin':'https://piskor.com.ua', 'revision':'later', 'files':{}, 'versioned_urls':{}}
+        result = prepare(self.candidate, empty, self.candidate, empty, index, first/'assets', self.root/'later', self.worker)
+        self.assertEqual(result['historical_urls'], 1)
+        self.assertEqual((self.root/'later/assets'/(self.digest+'.webp')).read_bytes(),self.old)
+    def test_history_inventory_adds_published_url_missing_from_previous_inventory(self):
+        empty = {'origin':'https://piskor.com.ua', 'revision':'later', 'files':{}, 'versioned_urls':{}}
+        result = prepare(self.previous, empty, self.candidate, self.after, {}, self.assets, self.root/'out', self.worker, [self.before])
+        self.assertEqual(result['historical_urls'], 1)
+        self.assertEqual((self.root/'out/assets'/(self.digest+'.webp')).read_bytes(),self.old)
     def test_corrupt_previous_and_candidate_artifacts_fail(self):
         (self.previous/'test.webp').write_bytes(b'wrong')
         with self.assertRaisesRegex(ValueError, 'Previous published bytes unavailable'):
@@ -40,16 +61,19 @@ class FutureRetentionTest(unittest.TestCase):
         (self.candidate/'test.webp').write_bytes(b'wrong')
         with self.assertRaisesRegex(ValueError, 'does not match'):
             self.run_prepare()
-    def test_unsupported_old_video_fails_closed(self):
-        (self.previous/'test.mp4').write_bytes(self.old)
-        self.before['files']['test.mp4'] = {'sha256':self.digest}
-        self.before['versioned_urls'] = {'/test.mp4?v='+self.digest[:12]:'test.mp4'}
+    def test_unsupported_old_format_fails_closed(self):
+        (self.previous/'test.xyz').write_bytes(self.old)
+        self.before['files']['test.xyz'] = {'sha256':self.digest}
+        self.before['versioned_urls'] = {'/test.xyz?v='+self.digest[:12]:'test.xyz'}
         with self.assertRaisesRegex(ValueError, 'Unsupported changed historical asset'):
             self.run_prepare()
     def test_existing_mapping_collision_is_rejected(self):
         key = '/test.webp?v='+self.digest[:12]
+        different = b'different historical data'
+        name = hashlib.sha256(different).hexdigest() + '.webp'
+        (self.assets/name).write_bytes(different)
         with self.assertRaisesRegex(ValueError, 'Conflicting historic'):
-            self.run_prepare({key:'a'*64+'.webp'})
+            self.run_prepare({key:name})
 
 if __name__ == '__main__':
     unittest.main()

@@ -80,3 +80,23 @@ test('all recovered URLs return their verified original bytes', {skip: !process.
   }
   assert.equal(Object.keys(historical).length, 2853);
 });
+
+test('historical video supports single byte ranges and validators', async () => {
+  const video = Buffer.from('0123456789');
+  const hash = crypto.createHash('sha256').update(video).digest('hex');
+  const key = '/assets/movie.mp4?v=' + hash.slice(0, 12);
+  const videos = {[key]: hash + '.mp4'};
+  const binding = {ASSETS:{fetch:async()=>new Response(video,{headers:{'Content-Type':'video/mp4'}})}};
+  const lengths = {[hash+'.mp4']:video.length};
+  const cache = new Cache();
+  for (const [range, status, expected, contentRange] of [
+    ['bytes=2-5',206,'2345','bytes 2-5/10'], ['bytes=8-',206,'89','bytes 8-9/10'],
+    ['bytes=-3',206,'789','bytes 7-9/10'], ['bytes=20-',416,'','bytes */10'],
+    ['bytes=-0',416,'','bytes */10'], ['bytes=0-1,3-4',200,'0123456789',null]]) {
+    const r = await handle(request(key,{headers:{Range:range}}), videos, binding, cache, fetch, lengths);
+    assert.equal(r.status,status,range); assert.equal(await r.text(),expected,range);
+    assert.equal(r.headers.get('Content-Range'),contentRange,range);
+  }
+  const r=await handle(request(key,{headers:{Range:'bytes=2-3','If-Range':'"old"'}}),videos,binding,cache);
+  assert.equal(r.status,200);assert.equal(await r.text(),'0123456789');
+});

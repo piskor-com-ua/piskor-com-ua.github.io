@@ -69,7 +69,7 @@ def build(site, archive, out, *, expected_archive_sha=ARCHIVE_SHA256, index_path
                         written[name] = len(body)
             if objects:
                 raise ValueError('Historical archive is missing indexed objects')
-        worker = b'const RETAINED_ASSET_INDEX=' + json.dumps(index, sort_keys=True, separators=(',', ':')).encode() + b';\n' + worker_path.read_bytes()
+        worker = b'const RETAINED_ASSET_INDEX=' + json.dumps(index, sort_keys=True, separators=(',', ':')).encode() + b';\nconst RETAINED_ASSET_LENGTHS=' + json.dumps(written, sort_keys=True, separators=(',', ':')).encode() + b';\n' + worker_path.read_bytes()
         out.mkdir(parents=True, exist_ok=True)
         (out / 'worker.mjs').write_bytes(worker)
         report = {'index_sha256': sha(index_path.read_bytes()), 'archive_sha256': expected_archive_sha,

@@ -28,6 +28,23 @@ Open http://127.0.0.1:4173/. Rebuild after source changes. Serve `_site`, not `c
 
 Jekyll 4.4.1 is built through GitHub Actions and hosted by GitHub Pages. Do not switch Pages to the legacy branch builder: its `github-pages` gem pins Jekyll 3.10.0. `.nojekyll` in the completed artifact prevents a second build; it does not bypass our Jekyll build.
 
+## Local checks before committing
+
+Install the tools in `.ruby-version`, Node.js 24, Python, Bundler and the Python dependencies from `requirements-build.txt`. Then run:
+
+```sh
+bundle install
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-build.txt
+npm ci --ignore-scripts
+npx playwright install chromium
+./scripts/install-git-hooks.sh
+```
+
+The pre-commit hook uses the repository `.venv` when present and validates the **staged tree** in a temporary directory: JavaScript, agent tests, the full build, API/discovery, Worker, MCP and the desktop/mobile browser matrix. It fails the commit if a check or dependency is missing. It reuses `output/image-cache`, saves verification outputs under `output/precommit/<staged-tree-id>/`, and deletes its temporary build afterwards; the first run may be slow. Every clone must install the hook. Linked worktrees share the installed hook and must contain the staged `scripts/precommit_check.py`; older worktrees without it cannot commit until updated. Existing custom hooks are not overwritten. Git hooks can be bypassed and do not enforce PR title conventions on GitHub.
+
+PRs no longer launch the site workflow. Main-branch pushes build and deploy Pages without CI validation; manual builds remain available. After deployment, build and validate the matching Worker locally from the exact published Pages artifact. Before changing this policy, remove the required `Validate site` PR status from the main branch protection; keep the remaining protection rules. A local hook cannot satisfy a required GitHub status check.
+
 ## Dependency updates
 
 Dependabot checks gems daily. Review updates in PRs; CI uses `Gemfile.lock`, including checksums and macOS/Linux platforms. Run `bundle update`, `bundle outdated --strict`, then the build and browser checks. New major versions outside Jekyll compatibility constraints are not forced.
@@ -50,7 +67,7 @@ Both catalogs and their structured ItemList populate automatically from the loca
 
 ## Performance and agent maintenance
 
-The optional own Markdown delivery Worker is built separately from the final Pages artifact; follow [its deployment and freshness contract](docs/cloudflare-markdown-worker.md). Update the matching Worker after every content release, verify its version and exact Markdown bytes, and retain the working Pages rewrite fallback. CI prepares the bundle and does not deploy Cloudflare.
+The optional own Markdown delivery Worker is built separately from the final Pages artifact; follow [its deployment and freshness contract](docs/cloudflare-markdown-worker.md). Update the matching Worker after every content release, verify its version and exact Markdown bytes, and retain the working Pages rewrite fallback. Build and validate the bundle locally from the exact Pages release artifact; deploy Cloudflare only after the approved merge.
 
 Every public HTML page, including both languages and utility pages, must meet **FCP <1 s, LCP <1 s and Speed Index <1 s on mobile and desktop**, with full Agentic Browsing support: all applicable audits passing (currently 5/5) and verified native agent workflows. Exactly 1000 ms fails. Apply the [per-page acceptance requirements](docs/performance-agentic-maintenance.md); a ten-URL sample or a single passing run does not establish site-wide compliance. Record existing failures and unverified pages as open acceptance items.
 
@@ -60,4 +77,4 @@ The build also generates WOFF2 subsets from rendered and dynamic text, inlines t
 
 For compressed local comparisons, serve each built artifact with python3 scripts/serve-benchmark.py ARTIFACT --port PORT, then run node scripts/benchmark-lighthouse.cjs BASELINE_URL CANDIDATE_URL --runs 5 --modes mobile --output output/speed-index-benchmark. Retain the full range and distinguish these local results from production PSI.
 
-For the full browser matrix, run npm ci, npx playwright install chromium, then npm run test:browser. CI runs this matrix on every PR and saves screenshots plus the route/viewport results as browser-verification. See [implementation evidence and benchmark method](docs/performance-agentic-evidence.md).
+For the full browser matrix, run npm ci, npx playwright install chromium, then npm run test:browser. The pre-commit hook runs this matrix locally and saves screenshots and route/viewport results. See [implementation evidence and benchmark method](docs/performance-agentic-evidence.md).

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+if [ -x "$root/.venv/bin/python3" ]; then
+  PATH="$root/.venv/bin:$PATH"
+  export PATH
+fi
+# Run the staged checker, so an unstaged edit cannot weaken this validation.
+checker=$(mktemp "${TMPDIR:-/tmp}/piskor-checker.XXXXXXXX")
+trap 'rm -f "$checker"' EXIT HUP INT TERM
+git show :scripts/precommit_check.py > "$checker"
+python3 "$checker" "$root"

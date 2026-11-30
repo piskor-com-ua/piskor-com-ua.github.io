@@ -1,4 +1,6 @@
 import tempfile
+import hashlib
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 
@@ -43,6 +45,18 @@ class OptimizeAssetsTest(unittest.TestCase):
         self.assertTrue((self.output / 'assets/Roboto-LICENSE.txt').exists())
         self.assertTrue((self.output / 'assets/video.mp4').exists())
         self.assertEqual(optimize_assets(self.output)['duplicates'], 0)
+
+    def test_retained_published_asset_keeps_exact_bytes_without_reference(self):
+        route = 'assets/responsive/case-cover/legacy.avif'
+        asset = self.write(route, b'published-original')
+        self.write('index.html', '<p>No current image reference.</p>')
+        with patch('optimize_assets.RETAINED_PUBLISHED_ASSETS',
+                   {route: hashlib.sha256(b'published-original').hexdigest()}):
+            optimize_assets(self.output)
+            self.assertEqual(asset.read_bytes(), b'published-original')
+            asset.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'Retained published asset has changed'):
+                optimize_assets(self.output)
 
     def test_different_images_are_not_merged(self):
         self.write('assets/a.webp', b'a')

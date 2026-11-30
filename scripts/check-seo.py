@@ -1,7 +1,8 @@
 """Check the generated bilingual page metadata and clean URL contract."""
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -102,6 +103,33 @@ assert set(locations) == expected_locations, 'Sitemap must contain canonical rou
 assert all(url.startswith('https://piskor.com.ua/') for url in locations)
 assert not any(url.endswith('/404.html') for url in locations)
 assert not tree.findall('.//' + video_ns + 'video'), 'Sitemap must not submit videos'
+image_ns = '{http://www.google.com/schemas/sitemap-image/1.1}'
+image_paths = json.loads(Path('concept/_data/case_sitemap_images.json').read_text())
+image_routes = {route for route in routes if route.strip('/').split('/')[-1] in image_paths}
+assert len(image_routes) == 2 * len(image_paths), 'Each image sitemap case requires a language pair'
+seen_image_routes = set()
+site_origin = 'https://piskor.com.ua'
+for item, canonical in zip(tree.getroot(), locations, strict=True):
+    image_urls = [entry.findtext(image_ns + 'loc') for entry in item.findall(image_ns + 'image')]
+    if not image_urls:
+        continue
+    route = canonical.removeprefix(site_origin)
+    assert route in image_routes, f'Unexpected sitemap image route: {route}'
+    seen_image_routes.add(route)
+    page = Page((Path('_site') / route.lstrip('/') / 'index.html').read_text())
+    img_sources = {a.get('src') for tag, a in page.tags if tag == 'img' and a.get('alt')}
+    expected_paths = image_paths[route.strip('/').split('/')[-1]]
+    assert len(image_urls) == len(set(image_urls)), f'Duplicate image URL: {route}'
+    assert [urlsplit(url).path for url in image_urls] == expected_paths, f'Unexpected images: {route}'
+    for url in image_urls:
+        reference = urlsplit(url)
+        assert url.startswith(site_origin + '/assets/portfolio/') and not reference.fragment, url
+        assert url.removeprefix(site_origin) in img_sources, f'Missing image in case HTML: {url}'
+        assert robots.can_fetch('Googlebot-Image', url), f'Image blocked by robots.txt: {url}'
+        asset = Path('_site') / reference.path.lstrip('/')
+        version = sha256(asset.read_bytes()).hexdigest()[:12]
+        assert parse_qs(reference.query) == {'v': [version]}, f'Invalid image version: {url}'
+assert seen_image_routes == image_routes, 'Image sitemap must cover both languages for each case'
 for route in ('/portfolio/2026/bedroom-lighting-automation/',
               '/en/portfolio/2026/bedroom-lighting-automation/',
               '/dyzajn-interyeru/', '/feed/'):

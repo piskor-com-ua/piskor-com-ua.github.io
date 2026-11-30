@@ -12,6 +12,15 @@ const data = {revision: '1'.repeat(40), pages: {'/': {markdown: '/agent-markdown
 for (const [url, body, language] of [['/agent-markdown/index.md', '# Простір\n', 'uk'], ['/agent-markdown/en/index.md', '# Space\n', 'en'], ['/agent-markdown/404.md', '# UK\n', 'uk'], ['/agent-markdown/404-en.md', '# English\n', 'en']]) {
   data.documents[url] = {body, bytes: Buffer.byteLength(body), language};
 }
+const landingRoutes = ['/private-house-architecture/', '/en/private-house-architecture/',
+  '/interior-design/', '/en/interior-design/'];
+for (const route of landingRoutes) {
+  const language = route.startsWith('/en/') ? 'en' : 'uk';
+  const path = '/agent-markdown' + route + 'index.md';
+  const body = '# ' + route + '\n';
+  data.pages[route] = {markdown: path};
+  data.documents[path] = {body, bytes: Buffer.byteLength(body), language};
+}
 const htmlRoute = '/en/portfolio/2022/zabava-restaurant-sambir/';
 const sourceHtml = Buffer.from('<!doctype html><html lang="en"><meta charset="utf-8"><body>Простір · Space 🥁</body></html>\n');
 const compressedHtml = brotliCompressSync(sourceHtml, {params: {[constants.BROTLI_PARAM_QUALITY]: 11}});
@@ -183,16 +192,17 @@ test('negative Accept, duplicate combined values, query and unknown routes prese
   }
 });
 
-test('home query negotiation uses canonical content except decoded lang in any position', async () => {
-  for (const root of ['/', '/en/']) for (const method of ['GET', 'HEAD']) {
-    const expected = root === '/' ? '# Простір\n' : '# Space\n';
+test('static page query negotiation preserves exact language, Accept and decoded lang behavior', async () => {
+  const routes = ['/', '/en/', ...landingRoutes];
+  for (const root of routes) for (const method of ['GET', 'HEAD']) {
+    const expected = data.documents[data.pages[root].markdown];
     for (const query of ['?utm_source=test', '?cache=123&other=yes', '?arbitrary=a%20b', '?q=lang%3Den']) {
       const response = await handle(new Request(origin + root + query, {method, headers: {Accept: 'text/markdown', 'Accept-Language': 'en-US'}}), {}, {}, data, {fetch: () => {throw Error('Unexpected origin request');}});
       assert.equal(response.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
-      assert.equal(response.headers.get('Content-Length'), String(Buffer.byteLength(expected)));
-      assert.equal(response.headers.get('Content-Language'), root === '/' ? 'uk' : 'en');
+      assert.equal(response.headers.get('Content-Length'), String(expected.bytes));
+      assert.equal(response.headers.get('Content-Language'), expected.language);
       assert.equal(response.headers.get('X-Piskor-Markdown-Version'), data.revision);
-      assert.equal(await response.text(), method === 'HEAD' ? '' : expected);
+      assert.equal(await response.text(), method === 'HEAD' ? '' : expected.body);
     }
     for (const query of ['?lang=en', '?lang=uk', '?lang=', '?%6cang=en', '?l%61ng=uk', '?lang=en&lang=uk', '?other=1&lang=uk&lang=en']) {
       const result = await passthrough(root + query, {method, headers: {Accept: 'text/markdown'}});

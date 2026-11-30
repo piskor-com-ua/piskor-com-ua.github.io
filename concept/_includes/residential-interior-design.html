@@ -198,7 +198,7 @@
       <div>
         <p>{{ copy.contact.intro | escape }}</p>
         {% if page.lang == 'en' %}
-        <a href="mailto:info@piskor.com.ua" class="interior-action">{{ contact_email }}</a>
+        <!--email_off--><a href="mailto:info@piskor.com.ua" class="interior-action">{{ contact_email }}</a><!--/email_off-->
         <div class="interior-channels">
           <a class="text-link" href="https://wa.me/380974781005">{{ copy.contact.whatsapp | escape }}<span aria-hidden="true">↗</span></a>
           <a class="text-link" href="viber://chat?number=%2B380974781005">Viber<span aria-hidden="true">↗</span></a>
@@ -209,7 +209,7 @@
         <div class="interior-channels">
           <a class="text-link" href="https://wa.me/380974781005">{{ copy.contact.whatsapp | escape }}<span aria-hidden="true">↗</span></a>
           <a class="text-link" href="viber://chat?number=%2B380974781005">Viber<span aria-hidden="true">↗</span></a>
-          <a class="text-link" href="mailto:info@piskor.com.ua">{{ contact_email }}</a>
+          <!--email_off--><a class="text-link" href="mailto:info@piskor.com.ua">{{ contact_email }}</a><!--/email_off-->
         </div>
         {% endif %}
       </div>

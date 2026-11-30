@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from critical_roboto import asset_data_uri, critical_characters, inline_critical_roboto
 from first_paint import generated_root
 from interior_consent import INTERIOR_LANDING_PAGES, interior_consent
+from landing_cover import compact_inline_cover
 
 
 def _embed_url(html, tag, attribute, path, mime, output, expected_count):
@@ -28,7 +29,13 @@ def _embed_mobile_hero(output, html):
                            html)
     if f'srcset="{srcset}"' not in picture[0] or 'fetchpriority="high"' not in picture[0]:
         raise ValueError('Interior hero no longer matches its priority and responsive sources')
-    asset = (output / urlsplit(candidate).path.lstrip('/')).read_bytes()
+    relative = urlsplit(candidate).path.lstrip('/')
+    crop = re.fullmatch(r'assets/responsive/case-cover/interior-hero/portfolio/'
+                        r'vienna-classic-apartment/view-16-crop-(\d+)-(\d+)-(\d+)-(\d+)-768\.avif', relative)
+    if not crop:
+        raise ValueError('Unexpected Vienna cover source or crop')
+    source = output / 'assets/portfolio/vienna-classic-apartment/view-16-2200.webp'
+    asset = compact_inline_cover(source, output / relative, tuple(map(int, crop.groups())))
     embedded = picture[0].replace(candidate, asset_data_uri('image/avif', asset), 1)
     # The 768w candidate arrives in the document. Keep the wider candidates
     # and the original eagerly loaded img fallback in the picture.

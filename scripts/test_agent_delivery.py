@@ -208,7 +208,10 @@ class Delivery(unittest.TestCase):
     def test_real_inventory_jobs_preserve_404_en_query_and_head(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
-            routes = ['/', '/en/', '/portfolio/', '/en/portfolio/', '/404.html', '/404.html?lang=en']
+            landing_routes = ['/private-house-architecture/', '/en/private-house-architecture/',
+                              '/interior-design/', '/en/interior-design/']
+            routes = ['/', '/en/', '/portfolio/', '/en/portfolio/', '/404.html', '/404.html?lang=en',
+                      *landing_routes]
             rows = []
             for index, route in enumerate(routes):
                 md = f'/agent-markdown/{index}.md'
@@ -226,8 +229,8 @@ class Delivery(unittest.TestCase):
             self.assertEqual({x['method'] for x in en}, {'GET', 'HEAD'})
             self.assertTrue(all(x['file'] == 'agent-markdown/5.md' for x in en))
             self.assertEqual([x['mime'] for x in sequence[:3]], ['text/markdown', 'text/html', 'text/markdown'])
-            worker_cases, _ = m.jobs(site.resolve(), worker_home_queries=True)
-            for route in ('/', '/en/'):
+            worker_cases, _ = m.jobs(site.resolve(), worker_static_queries=True)
+            for route in ('/', '/en/', *landing_routes):
                 for query in ('utm_source=delivery-verifier', 'freshness=delivery-verifier&x=1&x=2'):
                     observed = [x for x in worker_cases if x['route'] == route + '?' + query and x['accepts'] == ['text/markdown']]
                     self.assertEqual({x['method'] for x in observed}, {'GET', 'HEAD'})

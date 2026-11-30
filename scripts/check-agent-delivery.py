@@ -221,7 +221,7 @@ def verify(case, origin, expected, known=None, allow_redirects=False, timeout=20
         return dict(case=case, observations=observations, issues=issues + [str(error)], pass_=False)
 
 
-def jobs(site, worker_home_queries=False):
+def jobs(site, worker_static_queries=False):
     pages = json.loads((site / 'agent-markdown/routes.json').read_text())['pages']
     mapping = {row['url']: row['markdown'] for row in pages}
     if len(mapping) != len(pages):
@@ -240,19 +240,23 @@ def jobs(site, worker_home_queries=False):
         add(route, html, 'text/html', ['text/html'], 'html')
         add(md, md.lstrip('/'), 'text/markdown', ['text/markdown'], 'direct')
         add(route, md.lstrip('/'), 'text/markdown', ['text/markdown'], 'negotiated', markdown=md)
-    for route in ('/', '/en/', '/portfolio/', '/en/portfolio/'):
+    landing_routes = tuple(route for route in (
+        '/private-house-architecture/', '/en/private-house-architecture/',
+        '/interior-design/', '/en/interior-design/') if route in mapping)
+    static_queries = ('/', '/en/', *landing_routes)
+    for route in (*static_queries, '/portfolio/', '/en/portfolio/'):
         path = route.lstrip('/') + 'index.html'
         for values in ([], ['*/*'], ['text/markdown;q=1'], ['text/markdown;q=0'], ['text/html,text/markdown'],
                        ['text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
                        ['text/markdown', 'text/markdown']):
             add(route, path, 'text/html', values, 'negative-accept')
         for query in ('utm_source=delivery-verifier', 'lang=en', 'lang=uk', 'lang=en&lang=uk', 'lang=uk&lang=en'):
-            if worker_home_queries and route in ('/', '/en/') and query == 'utm_source=delivery-verifier':
+            if worker_static_queries and route in static_queries and query == 'utm_source=delivery-verifier':
                 add(route + '?' + query, mapping[route].lstrip('/'), 'text/markdown', ['text/markdown'],
                     'negotiated', markdown=mapping[route])
             else:
                 add(route + '?' + query, path, 'text/html', ['text/markdown'], 'negative-query')
-        if worker_home_queries and route in ('/', '/en/'):
+        if worker_static_queries and route in static_queries:
             for query in ('freshness=delivery-verifier&x=1&x=2', '%6cang=en', 'utm_source=test&lang=en'):
                 if query == 'freshness=delivery-verifier&x=1&x=2':
                     add(route + '?' + query, mapping[route].lstrip('/'), 'text/markdown', ['text/markdown'],
@@ -304,7 +308,7 @@ def main():
     if parsed.scheme not in ('http', 'https') or not parsed.netloc or parsed.path or parsed.query or parsed.fragment or parsed.username:
         parser.error('Origin must be a plain HTTP(S) origin')
     site = args.site.resolve()
-    cases, sequences = jobs(site, worker_home_queries=args.expected_markdown_version is not None)
+    cases, sequences = jobs(site, worker_static_queries=args.expected_markdown_version is not None)
     known = args.known_html_injection.read_bytes() if args.known_html_injection else None
     if known == b'':
         parser.error('Known injection must be nonempty exact bytes')

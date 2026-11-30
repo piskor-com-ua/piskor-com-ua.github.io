@@ -144,6 +144,8 @@ class CachePolicyTest(unittest.TestCase):
         self.assertTrue(policy['preserve']['full_query_cache_key'])
         rule = policy['query_cache_tag_rule']
         self.assertEqual(rule['action'], 'set_cache_tags')
+        self.assertNotIn('has_key(', rule['expression'])
+        self.assertIn('not any(lower(http.request.headers.names[*])[*] eq \"authorization\")', rule['expression'])
         self.assertIn('lower(http.request.uri.path)', rule['action_parameters']['expression'])
         self.assertEqual(path_cache_tag('/'), 'piskor-path:/')
         self.assertNotEqual(path_cache_tag('/'), path_cache_tag('/en/'))

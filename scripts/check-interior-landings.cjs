@@ -22,13 +22,20 @@ module.exports = async function checkInteriorLandings(browser, origin) {
         if (deviceScaleFactor) {
           const hero = await page.locator('[data-interior-hero]').evaluate(async image => {
             await image.decode();
-            if (!image.currentSrc.startsWith('data:image/avif;base64,')) return null;
             const bitmap = await createImageBitmap(await (await fetch(image.currentSrc)).blob());
-            const size = [bitmap.width, bitmap.height];
+            const cover = {
+              width: bitmap.width,
+              height: bitmap.height,
+              inline: image.currentSrc.startsWith('data:image/avif;base64,'),
+              enoughPixels: bitmap.width >= image.getBoundingClientRect().width * devicePixelRatio,
+            };
             bitmap.close();
-            return size;
+            return cover;
           });
-          assert.deepEqual(hero, [768, 576], label + ': critical cover does not match this mobile profile');
+          const expected = width === 412
+            ? {width: 656, height: 492, inline: true, enoughPixels: true}
+            : {width: 768, height: 576, inline: false, enoughPixels: true};
+          assert.deepEqual(hero, expected, label + ': critical cover does not match this mobile profile');
         }
         const cta = page.locator('.interior-hero .interior-action');
         const accessible = await cta.evaluate(link => {

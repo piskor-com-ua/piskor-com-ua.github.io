@@ -7,9 +7,21 @@
   "mcp_post_cache": false,
   "mutable_browser_policy": "revalidate",
   "purge_batch_size": 30,
+  "authorization_presence_marker_candidate": {
+    "phase": "http_request_late_transform",
+    "description": "Preserve authorization header presence for cache bypass",
+    "expression": "(http.host eq \"piskor.com.ua\" and has_key(http.request.headers, \"authorization\"))",
+    "action": "rewrite",
+    "action_parameters": {
+      "headers": {
+        "X-Piskor-Authorization-Present": {"operation": "set", "value": "1"}
+      }
+    },
+    "status": "candidate; do not activate without proving empty-header preservation and Worker phase order on real Cloudflare"
+  },
   "authorization_bypass_rule": {
     "description": "PISKOR authorized requests — bypass cache",
-    "expression": "(http.host eq \"piskor.com.ua\" and has_key(http.request.headers, \"authorization\"))",
+    "expression": "(http.host eq \"piskor.com.ua\" and (has_key(http.request.headers, \"authorization\") or has_key(http.request.headers, \"x-piskor-authorization-present\")))",
     "action": "set_cache_settings",
     "action_parameters": {
       "cache": false

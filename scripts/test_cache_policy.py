@@ -135,10 +135,14 @@ class CachePolicyTest(unittest.TestCase):
         rule = policy['authorization_bypass_rule']
         self.assertEqual(rule['action'], 'set_cache_settings')
         self.assertEqual(rule['action_parameters'], {'cache': False})
-        self.assertEqual(rule['expression'], '(http.host eq "piskor.com.ua" and has_key(http.request.headers, "authorization"))')
+        self.assertEqual(rule['expression'], '(http.host eq "piskor.com.ua" and (has_key(http.request.headers, "authorization") or has_key(http.request.headers, "x-piskor-authorization-present")))')
         self.assertIn('last in http_request_cache_settings', rule['position'])
         self.assertNotIn('http.request.method', rule['expression'])
         self.assertNotIn('http.request.uri', rule['expression'])
+        marker = policy['authorization_presence_marker_candidate']
+        self.assertEqual(marker['phase'], 'http_request_late_transform')
+        self.assertEqual(marker['action_parameters']['headers']['X-Piskor-Authorization-Present'], {'operation': 'set', 'value': '1'})
+        self.assertIn('has_key(http.request.headers, "authorization")', marker['expression'])
 
     def test_public_json_catalog_cannot_inherit_the_markdown_origin_bypass(self):
         policy = json.loads(POLICY.read_text())

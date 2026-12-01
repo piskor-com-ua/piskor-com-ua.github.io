@@ -334,6 +334,25 @@ test('cache outage, unavailable API, kill switch and authorization preserve the 
   assert.equal(cache.writes, 0);
 });
 
+test('empty authorization and presence marker bypass an already warm public document cache', async () => {
+  const cache = new PublicDocumentCache();
+  const publicRequest = new Request(origin + '/', {headers: {Accept: 'text/markdown'}});
+  assert.equal((await handle(publicRequest, edgeEnv, {}, data, {cache})).headers.get('X-Piskor-Edge-Cache'), 'MISS');
+  assert.equal((await handle(publicRequest, edgeEnv, {}, data, {cache})).headers.get('X-Piskor-Edge-Cache'), 'HIT');
+  const before = [cache.matches, cache.writes];
+  for (const headers of [
+    {Accept: 'text/markdown', Authorization: ''},
+    {Accept: 'text/markdown', 'X-Piskor-Authorization-Present': '1'},
+    {Accept: 'text/markdown', 'X-Piskor-Authorization-Present': ''},
+  ]) {
+    const result = await handle(new Request(origin + '/', {headers}), edgeEnv, {}, data, {cache});
+    assert.equal(result.headers.get('X-Piskor-Edge-Cache'), null);
+    assert.equal(await result.text(), '# Простір\n');
+    assert.deepEqual([cache.matches, cache.writes], before);
+  }
+  assert.equal((await handle(publicRequest, edgeEnv, {}, data, {cache})).headers.get('X-Piskor-Edge-Cache'), 'HIT');
+});
+
 test('strict negotiation runs before caching; negative Accept and query variants remain origin responses', async () => {
   const cache = new PublicDocumentCache();
   for (const [route, accept] of [['/', 'text/markdown;q=1'], ['/', 'text/markdown, text/markdown'], ['/portfolio/?x=1', 'text/markdown']]) {

@@ -7,15 +7,27 @@
   "mcp_post_cache": false,
   "mutable_browser_policy": "revalidate",
   "purge_batch_size": 30,
+  "authorization_presence_marker_rule": {
+    "phase": "http_request_late_transform",
+    "description": "Preserve authorization header presence for cache bypass",
+    "expression": "(http.host eq \"piskor.com.ua\" and has_key(http.request.headers, \"authorization\"))",
+    "action": "rewrite",
+    "action_parameters": {
+      "headers": {
+        "X-Piskor-Authorization-Present": {"operation": "set", "value": "1"}
+      }
+    },
+    "status": "isolated Cloudflare probe verified header presence reaches a Worker; activate only after approved merge and verify end-to-end bypass"
+  },
   "authorization_bypass_rule": {
     "description": "PISKOR authorized requests — bypass cache",
-    "expression": "(http.host eq \"piskor.com.ua\" and has_key(http.request.headers, \"authorization\"))",
+    "expression": "(http.host eq \"piskor.com.ua\" and (has_key(http.request.headers, \"authorization\") or has_key(http.request.headers, \"x-piskor-authorization-present\")))",
     "action": "set_cache_settings",
     "action_parameters": {
       "cache": false
     },
     "position": "last in http_request_cache_settings; verify again after any rule changes",
-    "rollout": "After approved merge and matching Pages/Worker, append only this rule and verify actual request-time bypass, warmed objects, public MISS/HIT and rollback"
+    "rollout": "After approved merge and matching Pages/Worker, update only the existing final bypass rule and verify actual request-time bypass, warmed objects, public MISS/HIT and rollback"
   },
   "public_rule": {
     "id": "942b1ff9db244530aa0af5fd81c34ae1",

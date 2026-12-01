@@ -18,6 +18,7 @@ export async function publicDocumentResponse(request, env, document, headers, ca
   const respond = body => new Response(request.method === 'HEAD' ? null : body,
     {status: 200, headers: clientHeaders});
   if (env.PUBLIC_EDGE_CACHE_ENABLED !== 'true' || request.headers.has('Authorization') ||
+      request.headers.has('X-Piskor-Authorization-Present') ||
       !['GET', 'HEAD'].includes(request.method)) return respond(document.body);
   if (!cache || typeof cache.match !== 'function' || typeof cache.put !== 'function') {
     clientHeaders.set('X-Piskor-Edge-Cache', 'UNAVAILABLE');

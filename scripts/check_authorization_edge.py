@@ -16,6 +16,21 @@ HOST = 'piskor.com.ua'
 UA = 'Piskor-authorization-acceptance/1.0'
 
 
+def compare_public_body(body, expected, known_injection=None, html=False):
+    """Compare all artifact bytes, allowing only one separately verified blob."""
+    compared = body
+    transformation = None
+    if (body != expected and html and known_injection and
+            body.count(known_injection) == 1 and known_injection not in expected):
+        compared = body.replace(known_injection, b'', 1)
+        transformation = 'remove-one-exact-known-html-injection'
+    return {'raw_sha256': hashlib.sha256(body).hexdigest(),
+            'artifact_sha256': hashlib.sha256(expected).hexdigest(),
+            'compared_sha256': hashlib.sha256(compared).hexdigest(),
+            'raw_byte_equal': body == expected, 'compared_byte_equal': compared == expected,
+            'transformation': transformation}
+
+
 def request_http1(path, method, value):
     connection = http.client.HTTPSConnection(HOST, timeout=30)
     try:
@@ -68,13 +83,22 @@ def blocked(status, headers):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--site', required=True, type=Path, help='exact deployed Pages artifact')
+    parser.add_argument('--known-html-injection', type=Path,
+                        help='one exact, independently verified Cloudflare beacon, including its inserted newline')
+    parser.add_argument('--evidence-dir', type=Path, help='new directory for raw public responses and JSON report')
     args = parser.parse_args()
+    known = args.known_html_injection.read_bytes() if args.known_html_injection else None
+    if known is not None and not known:
+        parser.error('--known-html-injection must not be empty')
+    if args.evidence_dir:
+        args.evidence_dir.mkdir(parents=True, exist_ok=False)
     asset_hash = hashlib.sha256((args.site / 'assets/viber.svg').read_bytes()).hexdigest()
     asset_path = '/assets/viber.svg?v=' + asset_hash[:12]
     routes = ('/portfolio/', '/en/portfolio/', asset_path,
               '/agent-markdown/portfolio/index.md', '/agent-markdown/en/portfolio/index.md',
               '/.well-known/mcp/server-card.json')
     failures = []
+    observations = []
     total = 0
     for path in routes:
         for method in ('GET', 'HEAD'):
@@ -106,24 +130,39 @@ def main():
     # must not pre-populate the public key. GET only; HEAD is tested above.
     for path, local in (('/portfolio/', 'portfolio/index.html'), (asset_path, 'assets/viber.svg')):
         test_path = path + ('&' if '?' in path else '?') + 'auth_check=' + secrets.token_hex(12)
-        expected = hashlib.sha256((args.site / local).read_bytes()).hexdigest()
+        expected = (args.site / local).read_bytes()
         try:
             status, headers = request_curl(test_path, 'GET', '', 'http1.1')
             if not blocked(status, headers):
                 failures.append(f'isolated authorized {path}: status={status}')
             results = []
-            for _ in range(2):
+            for attempt in range(2):
                 c = http.client.HTTPSConnection(HOST, timeout=30)
                 c.request('GET', test_path, headers={'User-Agent': UA})
                 response = c.getresponse(); body = response.read()
-                results.append((response.status, response.getheader('CF-Cache-Status'), hashlib.sha256(body).hexdigest(), response.getheader('Content-Type', '')))
+                comparison = compare_public_body(body, expected, known, html=local.endswith('.html'))
+                row = {'path': test_path, 'attempt': attempt + 1, 'status': response.status,
+                       'cf_cache_status': response.getheader('CF-Cache-Status'),
+                       'content_type': response.getheader('Content-Type', ''), **comparison}
+                results.append(row)
+                observations.append(row)
+                if args.evidence_dir:
+                    (args.evidence_dir / f'public-{len(observations):02d}.body').write_bytes(body)
                 c.close()
             expected_type = 'text/html' if local.endswith('.html') else 'image/svg+xml'
-            if ([x[1] for x in results] != ['MISS', 'HIT'] or any(x[0] != 200 or x[2] != expected or not x[3].startswith(expected_type) for x in results)):
+            if ([x['cf_cache_status'] for x in results] != ['MISS', 'HIT'] or
+                    any(x['status'] != 200 or not x['compared_byte_equal'] or
+                        not x['content_type'].startswith(expected_type) for x in results)):
                 failures.append(f'public isolation {path}: {results}')
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             failures.append(f'public isolation {path}: {exc}')
-    print(json.dumps({'authorization_cases': total, 'public_isolation_cases': 2, 'failures': failures}, ensure_ascii=False, indent=2))
+    report = {'authorization_cases': total, 'public_isolation_cases': 2,
+              'known_html_injection_sha256': hashlib.sha256(known).hexdigest() if known else None,
+              'public_observations': observations, 'failures': failures}
+    output = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.evidence_dir:
+        (args.evidence_dir / 'report.json').write_text(output + '\n')
+    print(output)
     return int(bool(failures))
 
 

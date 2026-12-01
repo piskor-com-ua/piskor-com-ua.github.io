@@ -6,7 +6,7 @@ import re
 from case_minification import minify_fragment
 
 ROUTES = ('engineering-automation/index.html', 'en/engineering-automation/index.html')
-CONSENT_SHA256 = 'b74abfc1372fd34499519c92486c471d98fee3627792e882a2f23a0d9b878feb'
+CONSENT_SHA256 = 'e185c2ef8a0c2e0831438de7507ae33aec631355517fcea4ffe5359fd186ebae'
 CONSENT = re.compile(r'(<script\b[^>]*\bdata-consent-inline\b[^>]*>)([\s\S]*?)(</script>)', re.I)
 
 

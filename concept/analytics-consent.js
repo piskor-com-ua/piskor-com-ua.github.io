@@ -48,6 +48,14 @@
       allow_ad_personalization_signals: false,
       cookie_expires: 30 * 24 * 60 * 60
     });
+    document.addEventListener('click', event => {
+      if (choice !== 'accepted' || !event.isTrusted) return;
+      const link = event.target.closest?.('a[href]');
+      if (!link) return;
+      const method = { 'tel:': 'phone', 'mailto:': 'email', 'viber:': 'viber' }[link.protocol]
+        || (link.protocol === 'https:' && link.hostname === 'wa.me' ? 'whatsapp' : null);
+      if (method) window.gtag('event', 'contact_click', { contact_method: method });
+    }, true);
     const tag = document.createElement('script');
     tag.async = true;
     tag.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;

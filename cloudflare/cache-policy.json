@@ -14,10 +14,13 @@
     "action": "rewrite",
     "action_parameters": {
       "headers": {
-        "X-Piskor-Authorization-Present": {"operation": "set", "value": "1"}
+        "X-Piskor-Authorization-Present": {
+          "operation": "set",
+          "value": "1"
+        }
       }
     },
-    "status": "isolated Cloudflare probe verified header presence reaches a Worker; activate only after approved merge and verify end-to-end bypass"
+    "status": "Superseded by the approved WAF block design; do not activate as a substitute for blocking at origin"
   },
   "authorization_bypass_rule": {
     "description": "PISKOR authorized requests — bypass cache",
@@ -27,7 +30,7 @@
       "cache": false
     },
     "position": "last in http_request_cache_settings; verify again after any rule changes",
-    "rollout": "After approved merge and matching Pages/Worker, update only the existing final bypass rule and verify actual request-time bypass, warmed objects, public MISS/HIT and rollback"
+    "rollout": "Preserve the currently active original rule as defense in depth; do not activate the PR110 marker expression as a substitute for the WAF block"
   },
   "public_rule": {
     "id": "942b1ff9db244530aa0af5fd81c34ae1",
@@ -87,5 +90,28 @@
       "expression": "split(concat(\"piskor-path:\", lower(http.request.uri.path)), \",\", 1)"
     },
     "rollout": "Deploy before query caching; confirm tags, purge isolation and rollback in production before acceptance"
+  },
+  "authorization_block_rule": {
+    "phase": "http_request_firewall_custom",
+    "description": "PISKOR reject Authorization before origin",
+    "expression": "(http.host eq \"piskor.com.ua\" and has_key(http.request.headers, \"authorization\"))",
+    "action": "block",
+    "scope": "All methods and paths, including static assets and MCP; empty Authorization is included",
+    "rollout": "After an approved merge, validate actual HTTP/1.1 and HTTP/2 requests including empty Authorization and verify the default WAF response has no-store. Do not activate until a matching response-header rule is ready."
+  },
+  "waf_no_store_response_rule": {
+    "phase": "http_response_headers_transform",
+    "description": "PISKOR prevent browser storage of WAF blocks",
+    "expression": "(http.host eq \"piskor.com.ua\" and cf.response.error_type eq \"waf\")",
+    "action": "rewrite",
+    "action_parameters": {
+      "headers": {
+        "Cache-Control": {
+          "operation": "set",
+          "value": "no-store"
+        }
+      }
+    },
+    "rollout": "Deploy before the authorization block; confirm it applies to Cloudflare-generated WAF responses before accepting the release."
   }
 }

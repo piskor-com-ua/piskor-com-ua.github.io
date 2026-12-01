@@ -35,7 +35,7 @@ def _embed_mobile_hero(output, html):
     if not crop:
         raise ValueError('Unexpected Vienna cover source or crop')
     source = output / 'assets/portfolio/vienna-classic-apartment/view-16-2200.webp'
-    asset = compact_inline_cover(source, output / relative, tuple(map(int, crop.groups())))
+    asset = compact_inline_cover(source, output / relative, quality=24, crop=tuple(map(int, crop.groups())))
     embedded = picture[0].replace(candidate, asset_data_uri('image/avif', asset), 1)
     # The 768w candidate arrives in the document. Keep the wider candidates
     # and the original eagerly loaded img fallback in the picture.

@@ -1,4 +1,4 @@
-// A pinned, deterministic transform for the explicitly reviewed case only.
+// A pinned, deterministic transform for explicitly reviewed pages.
 const fs = require('node:fs');
 const {createHash} = require('node:crypto');
 const {minify} = require('html-minifier-terser');
@@ -6,6 +6,7 @@ const OPTIONS = {
   collapseWhitespace: true,
   conservativeCollapse: true,
   removeComments: true,
+  ignoreCustomComments: [/^!/, /^\s*#/, /^email_off$/, /^\/email_off$/],
   removeAttributeQuotes: false,
   removeEmptyAttributes: false,
   minifyCSS: true,

@@ -25,7 +25,7 @@ def inline_private_house_assets(output):
     output = Path(output)
     if not (output / '.nojekyll').is_file():
         raise ValueError('Only a generated Pages artifact may be prepared')
-    cover_url = asset_data_uri('image/avif', compact_inline_cover(output / COVER_SOURCE, output / COVER))
+    cover_url = asset_data_uri('image/avif', compact_inline_cover(output / COVER_SOURCE, output / COVER, quality=30))
     logo_url = asset_data_uri('image/webp', (output / LOGO).read_bytes())
     favicon_url = asset_data_uri('image/x-icon', (output / FAVICON).read_bytes())
     mobile = re.compile(r'<source type="image/avif" media="\(max-width: 700px\)"[^>]*>')

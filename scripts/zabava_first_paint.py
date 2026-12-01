@@ -196,20 +196,20 @@ def _lazy_tools(output):
     return data
 
 
-def transform_critical_payload(output, payload):
+def transform_critical_payload(output, payload, marker="data-zabava-agent-tools"):
     """Exact route payload transform; keeps the canonical once/DOM-ready wrapper.
 
-    The caller limits this to ROUTE and explicitly validates the marker. Existing
+    The caller limits this to the reviewed routes and validates the marker. Existing
     shared schemas, source hashes, source order and every other script survive.
     No asset is emitted by this pure transformation (also used by validators).
     """
     output = generated_root(output)
     data = _lazy_tools(output)
     sources, canonical = _critical_payload(output, ('agent-tools.js',), 'data-inline-page-critical')
-    if payload.count(canonical) != 1 or 'data-zabava-agent-tools' in payload:
+    if payload.count(canonical) != 1 or marker in payload:
         raise ValueError('Expected one canonical untransformed agent tools payload')
     source = sources['agent-tools.js'][0]
-    transformed = canonical.replace(' data-source-sha256=', ' data-zabava-agent-tools data-source-sha256=', 1)
+    transformed = canonical.replace(' data-source-sha256=', f' {marker} data-source-sha256=', 1)
     if transformed.count(source) != 1:
         raise ValueError('Ambiguous shared agent tools source')
     transformed = transformed.replace(source, data['script'], 1)

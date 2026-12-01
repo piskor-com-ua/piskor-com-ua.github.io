@@ -23,6 +23,7 @@ from mobile_image_delivery import prepare_mobile_image_delivery
 from case_minification import minify_reviewed_cases
 from engineering_minification import minify_engineering_pages
 from interior_first_paint import optimize_interior_landings
+from landing_minification import minify_landing_pages
 from private_house_first_paint import inline_private_house_assets
 from cache_policy import write_report as write_cache_report
 
@@ -70,6 +71,7 @@ print(f'Optimized route-scoped LCP media: {delivery_optimization["unused"]} unus
 print(f'Re-versioned {fingerprint_resources(out)} media/font resources')
 print(f'Mobile SI cohort offscreen media: {defer_mobile_media(out)}')
 agent_pages = generate_agent_content(out)
+print(f'Compiled service landing pages: {minify_landing_pages(out)}')
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')
 if not args.build_only:
     for path in out.rglob('*'):

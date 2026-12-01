@@ -130,6 +130,16 @@ class CachePolicyTest(unittest.TestCase):
         worker = (POLICY.parent / 'markdown-worker.mjs').read_text()
         self.assertIn('PUBLIC_EDGE_TTL = ' + str(policy['edge_min_ttl']), worker)
 
+    def test_authorization_bypass_applies_to_every_method_and_path_after_cache_rules(self):
+        policy = json.loads(POLICY.read_text())
+        rule = policy['authorization_bypass_rule']
+        self.assertEqual(rule['action'], 'set_cache_settings')
+        self.assertEqual(rule['action_parameters'], {'cache': False})
+        self.assertEqual(rule['expression'], '(http.host eq "piskor.com.ua" and has_key(http.request.headers, "authorization"))')
+        self.assertIn('last in http_request_cache_settings', rule['position'])
+        self.assertNotIn('http.request.method', rule['expression'])
+        self.assertNotIn('http.request.uri', rule['expression'])
+
     def test_public_json_catalog_cannot_inherit_the_markdown_origin_bypass(self):
         policy = json.loads(POLICY.read_text())
         markdown_path = 'starts_with(http.request.uri.path, "/agent-markdown/") and ends_with(http.request.uri.path, ".md")'

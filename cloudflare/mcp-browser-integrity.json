@@ -1,0 +1,10 @@
+{
+  "phase": "http_config_settings",
+  "description": "PISKOR anonymous MCP POST — bypass browser integrity check",
+  "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.method eq \"POST\" and http.request.uri.path eq \"/mcp\" and raw.http.request.uri.path eq \"/mcp\" and http.request.uri.query eq \"\" and raw.http.request.uri.query eq \"\" and not has_key(http.request.headers, \"authorization\"))",
+  "action": "set_config",
+  "action_parameters": {
+    "bic": false
+  },
+  "enabled": true
+}

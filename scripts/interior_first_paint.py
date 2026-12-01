@@ -35,10 +35,17 @@ def _embed_mobile_hero(output, html):
     if not crop:
         raise ValueError('Unexpected Vienna cover source or crop')
     source = output / 'assets/portfolio/vienna-classic-apartment/view-16-2200.webp'
-    asset = compact_inline_cover(source, output / relative, quality=24, crop=tuple(map(int, crop.groups())))
-    embedded = picture[0].replace(candidate, asset_data_uri('image/avif', asset), 1)
-    # The 768w candidate arrives in the document. Keep the wider candidates
-    # and the original eagerly loaded img fallback in the picture.
+    crop_box = tuple(map(int, crop.groups()))
+    baseline = output / relative
+    # Prepare both representations before replacing the generated 768px file.
+    inline_width = 656
+    inline = compact_inline_cover(source, baseline, quality=24, crop=crop_box, width=inline_width)
+    responsive = compact_inline_cover(source, baseline, quality=24, crop=crop_box)
+    resource = f"{asset_data_uri('image/avif', inline)} {inline_width}w, {candidate}"
+    embedded = picture[0].replace(candidate, resource, 1)
+    baseline.write_bytes(responsive)
+    # Keep 768px and wider candidates available when the actual viewport or DPR
+    # needs them. The eager picture is the sole discovery point on mobile.
     return html.replace(picture[0], embedded, 1).replace(preload[0], '', 1)
 
 

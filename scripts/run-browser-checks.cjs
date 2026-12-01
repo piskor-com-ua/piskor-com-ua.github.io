@@ -327,7 +327,29 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       }
     }
     const consentContext = await browser.newContext();
+    await consentContext.addInitScript(() => {
+      window.addEventListener('click', event => {
+        // Exercise the real link handlers without opening a contact app.
+        if (event.target.closest?.('#contact a')) event.preventDefault();
+      });
+    });
     const consentPage = await consentContext.newPage();
+    const contactLinks = {
+      phone: 'tel:', email: 'mailto:', whatsapp: 'https://wa.me/', viber: 'viber:'
+    };
+    const catalogMethods = ['phone', 'whatsapp', 'viber'];
+    const contactEvents = () => consentPage.evaluate(() => (window.dataLayer || [])
+      .filter(entry => entry[0] === 'event' && entry[1] === 'contact_click')
+      .map(entry => entry[2]));
+    const checkContactEvents = async (methods, accepted, press = false) => {
+      for (const method of methods) {
+        const link = consentPage.locator(`#contact a[href^="${contactLinks[method]}"]`);
+        if (press) await link.press('Enter');
+        else await link.click();
+      }
+      const expectedMethods = accepted ? methods : [];
+      assert.deepEqual(await contactEvents(), expectedMethods.map(contact_method => ({ contact_method })));
+    };
     let tagRequests = 0;
     await consentPage.route('https://www.googletagmanager.com/gtag/js?**', route => {
       tagRequests++;
@@ -335,23 +357,34 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
     });
     await consentPage.goto(origin + '/portfolio/');
     assert.equal(await consentPage.locator('script[src*="googletagmanager"]').count(), 0);
+    await checkContactEvents(catalogMethods, false, true);
     await consentPage.getByRole('button', { name: 'Відхилити аналітику', exact: true }).click();
     await consentPage.reload();
     assert.equal(tagRequests, 0);
+    await checkContactEvents(catalogMethods, false);
     await consentPage.getByRole('button', { name: 'Налаштування аналітики', exact: true }).click();
     await Promise.all([
       consentPage.waitForRequest(request => request.url().startsWith('https://www.googletagmanager.com/gtag/js')),
       consentPage.getByRole('button', { name: 'Дозволити аналітику', exact: true }).click()
     ]);
     assert.equal(await consentPage.locator('script[src*="googletagmanager"]').count(), 1);
+    await consentPage.getByRole('button', { name: 'Налаштування аналітики', exact: true }).click();
+    await consentPage.getByRole('button', { name: 'Дозволити аналітику', exact: true }).click();
+    assert.equal(tagRequests, 1);
+    await checkContactEvents(catalogMethods, true);
     await consentPage.reload();
     await consentPage.waitForFunction(() => document.querySelector('script[src*="googletagmanager"]'));
+    await checkContactEvents(catalogMethods, true);
+    await consentPage.goto(origin + '/interior-design/');
+    await checkContactEvents(Object.keys(contactLinks), true);
+    await consentPage.goto(origin + '/portfolio/');
     await consentPage.getByRole('button', { name: 'Налаштування аналітики', exact: true }).click();
     await Promise.all([
       consentPage.waitForEvent('load'),
       consentPage.getByRole('button', { name: 'Відхилити аналітику', exact: true }).click()
     ]);
     assert.equal(await consentPage.locator('script[src*="googletagmanager"]').count(), 0);
+    await checkContactEvents(catalogMethods, false);
     await consentContext.close();
     assert.deepEqual(errors, []);
     mkdirSync('output/browser', { recursive: true });

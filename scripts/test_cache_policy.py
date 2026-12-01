@@ -139,7 +139,7 @@ class CachePolicyTest(unittest.TestCase):
         self.assertIn('last in http_request_cache_settings', rule['position'])
         self.assertNotIn('http.request.method', rule['expression'])
         self.assertNotIn('http.request.uri', rule['expression'])
-        marker = policy['authorization_presence_marker_candidate']
+        marker = policy['authorization_presence_marker_rule']
         self.assertEqual(marker['phase'], 'http_request_late_transform')
         self.assertEqual(marker['action_parameters']['headers']['X-Piskor-Authorization-Present'], {'operation': 'set', 'value': '1'})
         self.assertIn('has_key(http.request.headers, "authorization")', marker['expression'])

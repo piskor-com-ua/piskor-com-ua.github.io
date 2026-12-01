@@ -587,6 +587,12 @@ def validate_page_inline_scripts(output, page, html):
         if Path(page).relative_to(output).as_posix() != ROUTE or profile != 'case':
             raise ValueError('Zabava tools delivery is restricted to its reviewed route')
         payload = transform_critical_payload(output, payload)
+    from landing_minification import LANDING_PAGES, LANDING_TOOLS_MARKER
+    if LANDING_TOOLS_MARKER in html:
+        from zabava_first_paint import transform_critical_payload
+        if Path(page).relative_to(output).as_posix() not in LANDING_PAGES or profile not in {'private-house', 'interior'}:
+            raise ValueError('Landing tools delivery is restricted to the reviewed pages')
+        payload = transform_critical_payload(output, payload, marker=LANDING_TOOLS_MARKER)
     actual = re.findall(r'<script\b[^>]*\b' + PAGE_INLINE_MARKER + r'=["\']([^"\']+)["\']', html, re.I)
     if tuple(actual) != names or HOME_INLINE_MARKER in html:
         raise ValueError('Page inline controller coverage/order differs')
@@ -594,7 +600,7 @@ def validate_page_inline_scripts(output, page, html):
     expected = payload
     if len(closing) == 1 and not html[:closing[0].start()].endswith(expected):
         from case_minification import MINIFIED_CASES, minify_fragment
-        if Path(page).relative_to(output).as_posix() in MINIFIED_CASES | ENGINEERING_INLINE_PAGES:
+        if Path(page).relative_to(output).as_posix() in MINIFIED_CASES | ENGINEERING_INLINE_PAGES | LANDING_PAGES:
             # The source hashes and once/DOM-ready wrapper remain part of the
             # exact canonical transform; never accept a caller-supplied digest.
             expected = minify_fragment(payload)

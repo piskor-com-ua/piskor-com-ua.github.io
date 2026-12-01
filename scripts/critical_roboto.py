@@ -11,6 +11,8 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
+UPPERCASE_CLASSES = frozenset({'eyebrow', 'house-eyebrow'})
+
 FONT_PATHS = {300: 'assets/fonts/roboto-light-subset.woff2',
               400: 'assets/fonts/roboto-regular-subset.woff2'}
 
@@ -20,13 +22,25 @@ class _VisibleText(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.hidden = []
-        self.text, self.css = [], []
+        self.text, self.css, self.uppercase = [], [], []
+        self.uppercase_paragraph = False
+        self.unknown_case_scope = False
 
     def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        has_case_class = bool(UPPERCASE_CLASSES.intersection((attrs.get('class') or '').split()))
+        if tag == 'p':
+            self.uppercase_paragraph = has_case_class
+        elif has_case_class:
+            self.unknown_case_scope = True
+        if 'text-transform' in (attrs.get('style') or '').lower():
+            self.unknown_case_scope = True
         if tag in {'head', 'script', 'style', 'template'}:
             self.hidden.append(tag)
 
     def handle_endtag(self, tag):
+        if tag == 'p':
+            self.uppercase_paragraph = False
         if tag in {'head', 'script', 'style', 'template'}:
             if not self.hidden or self.hidden.pop() != tag:
                 raise ValueError('Malformed page text container')
@@ -34,6 +48,8 @@ class _VisibleText(HTMLParser):
     def handle_data(self, data):
         if not self.hidden:
             self.text.append(data)
+            if self.uppercase_paragraph:
+                self.uppercase.append(data.upper())
         if self.hidden and self.hidden[-1] == 'style':
             self.css.append(data)
 
@@ -43,9 +59,9 @@ def critical_characters(html, controller, language='en', *, has_notice=True):
 
     The reviewed gallery controller constructs only numeric positions, slash,
     middle dot and existing captions. Native video controls also render a
-    numeric timer with a colon. Include those plus all uppercase text as
-    a conservative bound for CSS text-transform. Inert templates and unvisited
-    dynamic text can still use the complementary original global font faces.
+    numeric timer with a colon. Include those plus the uppercase eyebrow
+    text. Styles outside the reviewed selectors retain the full case coverage.
+    Inert templates and unvisited dynamic text keep the original fallback.
     """
     parser = _VisibleText()
     parser.feed(html)
@@ -76,7 +92,17 @@ def critical_characters(html, controller, language='en', *, has_notice=True):
                               lambda value: chr(int(value[1], 16)), value)
                        for value in content)
     text = ' '.join(parser.text) + ' ' + consent + ' ' + css_text + ' 0123456789 / · :'
-    return set(map(ord, text + text.upper()))
+    # Only the reviewed eyebrow styles uppercase these pages. Retain the
+    # conservative full-case subset if authored CSS or markup adds a new scope.
+    css = '\n'.join(parser.css)
+    transform_rules = re.findall(r'([^{}]+)\{[^{}]*?\btext-transform\s*:\s*([^;{}]+)', css, re.I)
+    expected_selectors = {'.' + class_name for class_name in UPPERCASE_CLASSES}
+    if (parser.unknown_case_scope or
+            len(transform_rules) != len(re.findall(r'\btext-transform\s*:', css, re.I)) or
+            any(selector.strip() not in expected_selectors or value.strip() != 'uppercase'
+                for selector, value in transform_rules)):
+        return set(map(ord, text + text.upper()))
+    return set(map(ord, text + ''.join(parser.uppercase) + css_text.upper()))
 
 
 def _unicode_range(codes):

@@ -7,6 +7,16 @@
   "mcp_post_cache": false,
   "mutable_browser_policy": "revalidate",
   "purge_batch_size": 30,
+  "authorization_bypass_rule": {
+    "description": "PISKOR authorized requests — bypass cache",
+    "expression": "(http.host eq \"piskor.com.ua\" and has_key(http.request.headers, \"authorization\"))",
+    "action": "set_cache_settings",
+    "action_parameters": {
+      "cache": false
+    },
+    "position": "last in http_request_cache_settings; verify again after any rule changes",
+    "rollout": "After approved merge and matching Pages/Worker, append only this rule and verify actual request-time bypass, warmed objects, public MISS/HIT and rollback"
+  },
   "public_rule": {
     "id": "942b1ff9db244530aa0af5fd81c34ae1",
     "previous_name": "Portfolio HTML — respect origin TTL",

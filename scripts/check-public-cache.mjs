@@ -6,11 +6,12 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {compareHtml} from './cloudflare-html-compare.mjs';
 
 const options = {};
 for (let index = 2; index < process.argv.length; index += 2) {
   const key = process.argv[index];
-  assert.ok(['--site', '--revision', '--out', '--known-html-injection'].includes(key) && process.argv[index + 1] && !options[key]);
+  assert.ok(['--site', '--revision', '--out', '--known-html-injection', '--allow-email-marker-removal'].includes(key) && process.argv[index + 1] && !options[key]);
   options[key] = process.argv[index + 1];
 }
 const site = resolve(options['--site'] || '_site'), revision = options['--revision'];
@@ -22,6 +23,7 @@ const origin = 'https://piskor.com.ua';
 const sha = body => createHash('sha256').update(body).digest('hex');
 const policy = JSON.parse(readFileSync('cloudflare/cache-policy.json'));
 const beacon = options['--known-html-injection'] ? readFileSync(options['--known-html-injection'], 'utf8') : null;
+assert.ok(!options['--allow-email-marker-removal'] || options['--allow-email-marker-removal'] === 'true');
 const inventory = JSON.parse(execFileSync('python3', ['-c', 'import json,sys; sys.path.insert(0,"scripts"); from cache_policy import inventory; print(json.dumps(inventory(sys.argv[1],sys.argv[2])))', site, revision], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024}));
 const mcp = JSON.parse(execFileSync('python3', ['-c', 'import json,sys; sys.path.insert(0,"scripts"); from mcp_discovery import generate_mcp_data; print(json.dumps(generate_mcp_data(sys.argv[1],sys.argv[2])))', site, revision], {encoding: 'utf8', maxBuffer: 8 * 1024 * 1024}));
 const report = {startedAt: new Date().toISOString(), revision, policySha256: sha(readFileSync('cloudflare/cache-policy.json')),
@@ -57,16 +59,19 @@ async function probe(item, attempt) {
     writeFileSync(out + '/bodies/' + String(number).padStart(4, '0') + '.body', body);
     assert.equal(response.status, item.video && attempt === 2 ? 206 : 200);
     let compared = body;
-    if (item.kind === 'html' && beacon && body.toString('utf8').split(beacon).length === 2 && !item.expected.toString('utf8').includes(beacon)) {
-      compared = Buffer.from(body.toString('utf8').replace(beacon, ''));
-      row.knownHtmlInjection = true;
+    let htmlComparison;
+    if (item.kind === 'html') {
+      htmlComparison = compareHtml(body, item.expected, beacon ? Buffer.from(beacon) : null,
+        options['--allow-email-marker-removal'] === 'true');
+      compared = htmlComparison.compared;
+      row.transformations = htmlComparison.transformations;
     }
     if (item.video && attempt === 1) {
       assert.equal(body.length, 0);
       assert.equal(Number(response.headers.get('Content-Length')), item.expected.length);
     } else {
       const expected = item.video ? item.expected.subarray(0, 4096) : item.expected;
-      row.expectedSha256 = sha(expected); row.byteEqual = compared.equals(expected);
+      row.expectedSha256 = sha(expected); row.byteEqual = htmlComparison ? htmlComparison.equal : compared.equals(expected);
       assert.ok(row.byteEqual, 'Published bytes differ from the matching artifact');
     }
     if (item.kind === 'worker-document') {

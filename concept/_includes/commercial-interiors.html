@@ -13,18 +13,6 @@
   <link rel="preload" as="image" type="image/avif" imagesrcset="{% include commercial-interior-srcset.html asset=data.hero %}" imagesizes="{{ hero_sizes }}" fetchpriority="high">
   {% include seo.html %}
   <style>{% include private-house-landing.css commercial=true %}{% include commercial-interiors.css %}</style>
-  {% if page.defer_contact_icons %}
-  <style>
-    .contact-buttons--defer-icons a.contact-button::before { content: none; }
-    .contact-button > .contact-channel-icon {
-      position: absolute;
-      inset-inline-start: var(--contact-button-inline-padding);
-      inset-block-start: calc(50% - 9px);
-      pointer-events: none;
-      filter: url(#contact-icon-ink);
-    }
-  </style>
-  {% endif %}
 </head>
 <body class="house-page commercial-page">
   <a class="house-skip" href="#main">{{ copy.skip }}</a>
@@ -132,7 +120,7 @@
         <h2 id="contact-title">{{ copy.contact_title }}</h2>
         <div>
           <p>{{ copy.contact_text }}</p>
-          {% include contact-channels.html whatsapp_new_tab=true defer_icons=page.defer_contact_icons %}
+          {% include contact-channels.html whatsapp_new_tab=true %}
         </div>
       </div>
     </section>

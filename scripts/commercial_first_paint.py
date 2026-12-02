@@ -47,7 +47,7 @@ def _mobile_cover(output):
         wider_candidates.append(f'/{path} {size}w')
 
     sources = {}
-    for language, quality in {'uk': 36, 'en': 44}.items():
+    for language, quality in {'uk': 25, 'en': 36}.items():
         inline = asset_data_uri('image/avif', _encode_cover(crop, INLINE_WIDTH, quality=quality, speed=1))
         candidates = ', '.join([f'{inline} {INLINE_WIDTH}w', *wider_candidates])
         sources[language] = (f'<source type="image/avif" media="{MOBILE_MEDIA}" sizes="{MOBILE_SIZES}" '

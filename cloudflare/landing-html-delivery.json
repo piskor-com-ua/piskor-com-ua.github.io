@@ -1,5 +1,5 @@
 {
-  "scope": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/private-house-architecture/\" \"/en/private-house-architecture/\" \"/interior-design/\" \"/en/interior-design/\"} and http.response.content_type.media_type eq \"text/html\")",
+  "scope": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/private-house-architecture/\" \"/en/private-house-architecture/\" \"/interior-design/\" \"/en/interior-design/\" \"/commercial-interiors/\" \"/en/commercial-interiors/\"} and http.response.content_type.media_type eq \"text/html\")",
   "compression_rule": {
     "phase": "http_response_compression",
     "description": "Prefer Brotli for service landing HTML",

@@ -242,7 +242,8 @@ def jobs(site, worker_static_queries=False):
         add(route, md.lstrip('/'), 'text/markdown', ['text/markdown'], 'negotiated', markdown=md)
     landing_routes = tuple(route for route in (
         '/private-house-architecture/', '/en/private-house-architecture/',
-        '/interior-design/', '/en/interior-design/') if route in mapping)
+        '/interior-design/', '/en/interior-design/',
+        '/commercial-interiors/', '/en/commercial-interiors/') if route in mapping)
     static_queries = ('/', '/en/', *landing_routes)
     for route in (*static_queries, '/portfolio/', '/en/portfolio/'):
         path = route.lstrip('/') + 'index.html'

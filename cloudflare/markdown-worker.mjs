@@ -6,6 +6,7 @@ const STATIC_MARKDOWN_PAGES = new Set([
   '/', '/en/',
   '/private-house-architecture/', '/en/private-house-architecture/',
   '/interior-design/', '/en/interior-design/',
+  '/commercial-interiors/', '/en/commercial-interiors/',
 ]);
 const decodedHtml = new WeakMap();
 export const PUBLIC_EDGE_TTL = 2678400;

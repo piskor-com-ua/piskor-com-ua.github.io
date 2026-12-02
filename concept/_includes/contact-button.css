@@ -23,23 +23,16 @@ a.contact-button:hover { color: #10231d; background: #eadbc1; }
 a.contact-button:focus-visible { outline: 2px solid #c0dfc9; outline-offset: 4px; }
 .detail a.contact-button:focus-visible { outline-color: #173a2e; }
 a.contact-button > [aria-hidden] { flex: none; }
-a.contact-button[href^="https://wa.me/"] { --contact-icon: url("/assets/whatsapp.svg"); }
-a.contact-button[href^="viber:"] { --contact-icon: url("/assets/viber.svg"); }
 a.contact-button:any-link:is([href^="https://wa.me/"], [href^="viber:"]) {
   position: relative;
   padding-inline-start: calc(var(--contact-button-inline-padding) + 26px);
 }
-a.contact-button:is([href^="https://wa.me/"], [href^="viber:"])::before {
-  content: "";
+a.contact-button > .contact-channel-icon {
   position: absolute;
   inset-inline-start: var(--contact-button-inline-padding);
   inset-block-start: calc(50% - 9px);
-  inline-size: 18px;
-  block-size: 18px;
-  background: currentColor;
-  -webkit-mask: var(--contact-icon) center / contain no-repeat;
-  mask: var(--contact-icon) center / contain no-repeat;
   pointer-events: none;
+  filter: url(#contact-icon-ink);
 }
 .contact-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 700px) {

@@ -1,14 +1,12 @@
-<div class="contact-buttons{% if include.defer_icons %} contact-buttons--defer-icons{% endif %}">
-  {% if include.defer_icons %}
+<div class="contact-buttons">
   <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
     <filter id="contact-icon-ink" color-interpolation-filters="sRGB">
       <feFlood flood-color="#10231d"/>
       <feComposite in2="SourceAlpha" operator="in"/>
     </filter>
   </svg>
-  {% endif %}
   <a class="contact-button" href="tel:+380974781005">+380 97 478 10 05 <span aria-hidden="true">↗</span></a>
   <!--email_off--><a class="contact-button" href="mailto:info@piskor.com.ua">info@piskor.com.ua <span aria-hidden="true">↗</span></a><!--/email_off-->
-  <a class="contact-button" href="https://wa.me/380974781005"{% if include.whatsapp_new_tab %} target="_blank" rel="noopener"{% endif %}>{% if include.defer_icons %}<img class="contact-channel-icon" src="/assets/whatsapp.svg" width="18" height="18" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}WhatsApp <span aria-hidden="true">↗</span></a>
-  <a class="contact-button" href="viber://chat?number=%2B380974781005">{% if include.defer_icons %}<img class="contact-channel-icon" src="/assets/viber.svg" width="18" height="18" alt="" aria-hidden="true" loading="lazy" decoding="async">{% endif %}Viber <span aria-hidden="true">↗</span></a>
+  <a class="contact-button" href="https://wa.me/380974781005"{% if include.whatsapp_new_tab %} target="_blank" rel="noopener"{% endif %}><img class="contact-channel-icon" src="/assets/whatsapp.svg" width="18" height="18" alt="" aria-hidden="true" loading="lazy" decoding="async">WhatsApp <span aria-hidden="true">↗</span></a>
+  <a class="contact-button" href="viber://chat?number=%2B380974781005"><img class="contact-channel-icon" src="/assets/viber.svg" width="18" height="18" alt="" aria-hidden="true" loading="lazy" decoding="async">Viber <span aria-hidden="true">↗</span></a>
 </div>

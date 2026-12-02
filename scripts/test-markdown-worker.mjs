@@ -13,7 +13,8 @@ for (const [url, body, language] of [['/agent-markdown/index.md', '# Прост�
   data.documents[url] = {body, bytes: Buffer.byteLength(body), language};
 }
 const landingRoutes = ['/private-house-architecture/', '/en/private-house-architecture/',
-  '/interior-design/', '/en/interior-design/'];
+  '/interior-design/', '/en/interior-design/',
+  '/commercial-interiors/', '/en/commercial-interiors/'];
 for (const route of landingRoutes) {
   const language = route.startsWith('/en/') ? 'en' : 'uk';
   const path = '/agent-markdown' + route + 'index.md';

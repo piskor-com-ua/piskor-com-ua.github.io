@@ -10,9 +10,17 @@
     "PUBLIC_EDGE_CACHE_ENABLED": "true"
   },
   "observability": {
-    "enabled": false
+    "enabled": true,
+    "head_sampling_rate": 0.05,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
   },
   "ratelimits": [
+    {
+      "name": "MCP_EARLY_RATE_LIMITER",
+      "namespace_id": "1782407602",
+      "simple": { "limit": 120, "period": 60 }
+    },
     {
       "name": "MCP_RATE_LIMITER",
       "namespace_id": "1782407601",

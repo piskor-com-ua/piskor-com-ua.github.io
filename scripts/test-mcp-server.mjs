@@ -14,7 +14,7 @@ const projects = [
 const contacts = [{ name: 'WhatsApp', url: 'https://wa.me/380974781005' }];
 const publications = { '/.well-known/mcp/server-card.json': { body: '{"name":"piskor-portfolio"}', contentType: 'application/json' } };
 const data = { revision, mcp: { contract, projects, contacts, publications } };
-const allowEnv = { MCP_RATE_LIMITER: { limit: async () => ({ success: true }) } };
+const allowEnv = { MCP_EARLY_RATE_LIMITER: { limit: async () => ({ success: true }) }, MCP_RATE_LIMITER: { limit: async () => ({ success: true }) } };
 const serve = (request, snapshot = data, env = allowEnv) => handleMcp(request, snapshot, env);
 const version = '2026-07-28';
 const meta = () => ({ 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientInfo': { name: 'independent-qa', version: '1' }, 'io.modelcontextprotocol/clientCapabilities': {} });
@@ -228,7 +228,7 @@ test('tools require a real limiter binding and fail closed on denial or outage b
     [{ MCP_RATE_LIMITER: { limit: async () => ({ success: false }) } }, 429]
   ];
   for (const [env, status] of cases) {
-    const response = await handleMcp(call(), noExecution, env);
+    const response = await handleMcp(call(), noExecution, { ...env, MCP_EARLY_RATE_LIMITER: allowEnv.MCP_EARLY_RATE_LIMITER });
     assert.equal(response.status, status);
     securityHeaders(response);
     if (status === 429) assert.equal(response.headers.get('Retry-After'), '60');
@@ -236,12 +236,12 @@ test('tools require a real limiter binding and fail closed on denial or outage b
   }
 });
 
-test('only tool execution consumes the same anonymous fixed rate-limit key', async () => {
+test('only tool execution consumes the per-client tool budget', async () => {
   const calls = [];
-  const env = { MCP_RATE_LIMITER: { limit: async options => { calls.push(options); return { success: true }; } } };
+  const env = { MCP_EARLY_RATE_LIMITER: allowEnv.MCP_EARLY_RATE_LIMITER, MCP_RATE_LIMITER: { limit: async options => { calls.push(options); return { success: true }; } } };
   for (const method of ['server/discover', 'tools/list']) {
     assert.equal((await handleMcp(request(method), data, env)).status, 200);
-    assert.equal((await handleMcp(request(method), data, {})).status, 200);
+    assert.equal((await handleMcp(request(method), data, { MCP_EARLY_RATE_LIMITER: allowEnv.MCP_EARLY_RATE_LIMITER })).status, 200);
   }
   const initialize = request('initialize', {}, { headers: { 'MCP-Protocol-Version': null, 'Mcp-Method': null }, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'qa', version: '1' } } } });
   assert.equal((await handleMcp(initialize, data, env)).status, 200);
@@ -258,5 +258,55 @@ test('only tool execution consumes the same anonymous fixed rate-limit key', asy
     assert.equal(response.status, 200);
   }
   assert.equal(calls.length, 3);
-  assert.deepEqual(calls, Array.from({ length: 3 }, () => ({ key: 'piskor-mcp:tools-call:v1' })));
+  assert.deepEqual(calls, Array.from({ length: 3 }, () => ({ key: 'mcp:tools:v2:192.0.2.1' })));
+});
+
+
+test('early per-client limit precedes body parsing and isolates client budgets', async () => {
+  const keys = [];
+  const env = { ...allowEnv, MCP_EARLY_RATE_LIMITER: { limit: async ({key}) => { keys.push(key); return {success: !key.endsWith('192.0.2.1')}; } } };
+  for (const options of [
+    { body: '{broken', headers: {'CF-Connecting-IP': '192.0.2.1'} },
+    { url: 'https://piskor.com.ua/mcp?bad=1', headers: {'CF-Connecting-IP': '192.0.2.1'} },
+    { headers: {'CF-Connecting-IP': '192.0.2.1', Origin: 'https://bad.example'} }
+  ]) {
+    const incoming = request('tools/list', {}, options);
+    const response = await handleMcp(incoming, data, env);
+    assert.equal(incoming.bodyUsed, false);
+    assert.equal(response.status, 429); securityHeaders(response);
+    assert.equal(response.headers.get('Retry-After'), '60');
+  }
+  assert.equal((await handleMcp(request('tools/list', {}, {headers: {'CF-Connecting-IP': '192.0.2.2'}}), data, env)).status, 200);
+  assert.deepEqual(keys, ['mcp:post:v1:192.0.2.1', 'mcp:post:v1:192.0.2.1', 'mcp:post:v1:192.0.2.1', 'mcp:post:v1:192.0.2.2']);
+  for (const limiter of [undefined, {}, {limit: async () => {throw Error('offline');}}, {limit: async () => ({})}]) {
+    const response = await handleMcp(request(), data, {...allowEnv, MCP_EARLY_RATE_LIMITER: limiter});
+    assert.equal(response.status, 503); securityHeaders(response);
+  }
+  const fallback = [];
+  await handleMcp(request('tools/list', {}, {headers: {'X-Forwarded-For': '192.0.2.44'}}), data, {...allowEnv, MCP_EARLY_RATE_LIMITER: {limit: async ({key}) => { fallback.push(key); return {success:true}; }}});
+  assert.deepEqual(fallback, ['mcp:post:v1:missing']);
+});
+
+test('tool budget is isolated per Cloudflare client address', async () => {
+  const keys = [];
+  const env = {...allowEnv, MCP_RATE_LIMITER: {limit: async ({key}) => {keys.push(key); return {success: true};}}};
+  for (const ip of ['192.0.2.1', '192.0.2.2']) {
+    assert.equal((await handleMcp(request('tools/call', {name:'get_contact_options', arguments:{}}, {headers: {'CF-Connecting-IP':ip}}), data, env)).status, 200);
+  }
+  assert.deepEqual(keys, ['mcp:tools:v2:192.0.2.1', 'mcp:tools:v2:192.0.2.2']);
+});
+
+
+test('Free WAF rule and Worker bindings retain the documented bounded scope', () => {
+  const rule = JSON.parse(readFileSync('cloudflare/mcp-rate-limit.json'));
+  assert.equal(rule.expression, 'http.request.uri.path eq \"/mcp\"');
+  assert.equal(rule.action, 'block');
+  assert.deepEqual(rule.ratelimit, {characteristics:['cf.colo.id', 'ip.src'], period:10, requests_per_period:100, mitigation_timeout:10});
+  const config = JSON.parse(readFileSync('cloudflare/wrangler.jsonc'));
+  assert.equal(config.observability.logs.invocation_logs, false);
+  assert.equal(config.observability.head_sampling_rate, 0.05);
+  assert.deepEqual(config.ratelimits.map(({name, namespace_id, simple}) => ({name, namespace_id, simple})), [
+    {name:'MCP_EARLY_RATE_LIMITER', namespace_id:'1782407602', simple:{limit:120, period:60}},
+    {name:'MCP_RATE_LIMITER', namespace_id:'1782407601', simple:{limit:120, period:60}}
+  ]);
 });

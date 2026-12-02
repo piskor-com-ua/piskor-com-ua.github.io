@@ -67,12 +67,12 @@ if (process.argv[1]?.endsWith('/test-mcp-client.mjs') || process.argv[1] === 'sc
     const projects = ['uk', 'en'].map(language => ({ id: 'house', language, year: 2026, name: language === 'uk' ? 'Будинок' : 'House', summary: '398', label: 'Project', url: `/${language}/house/`, facts: [], sections: [] }));
     const data = { revision: 'a'.repeat(40), mcp: { contract, projects, contacts: [{ name: 'Phone', url: 'tel:+380974781005' }], publications: {} } };
     const rateCalls = [];
-    const env = { MCP_RATE_LIMITER: { limit: async value => { rateCalls.push(value); return { success: true }; } } };
+    const env = { MCP_EARLY_RATE_LIMITER: { limit: async () => ({ success: true }) }, MCP_RATE_LIMITER: { limit: async value => { rateCalls.push(value); return { success: true }; } } };
     const bridge = await startBridge(data, undefined, env);
     try {
       await exerciseSdk(bridge.origin + '/mcp', data.mcp, fetch, data.revision);
       assert.equal(rateCalls.length, 6);
-      assert.ok(rateCalls.every(value => value.key === 'piskor-mcp:tools-call:v1'));
+      assert.ok(rateCalls.every(value => value.key === 'mcp:tools:v2:missing'));
       await assert.rejects(exerciseSdk(bridge.origin + '/mcp', data.mcp, fetch, 'b'.repeat(40)), { code: 'ERR_ASSERTION' });
       assert.ok(bridge.observations.some(row => JSON.parse(row.body || '{}').method === 'initialize'));
       assert.ok(bridge.observations.some(row => JSON.parse(row.body || '{}').method === 'notifications/initialized' && row.status === 202));

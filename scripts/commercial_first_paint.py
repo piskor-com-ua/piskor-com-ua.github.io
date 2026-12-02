@@ -95,8 +95,9 @@ def optimize_commercial_landings(output):
         characters = critical_characters(html, consent, language)
         regular_characters = _regular_characters(html, consent, language) if language == 'uk' else None
         html, _, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular_characters)
-        html = embed_critical_asset(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
-                                    'image/webp', output, 1)
+        if language == 'en':
+            html = embed_critical_asset(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
+                                        'image/webp', output, 1)
         html = embed_critical_asset(html, 'link', 'href', 'assets/favicon.ico', 'image/x-icon', output, 1)
         pages.append((page, _with_mobile_cover(html, mobile_sources[language])))
     for path, payload in files:

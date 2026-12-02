@@ -5,6 +5,13 @@ INTERIOR_LANDING_PAGES = frozenset({
     'en/interior-design/index.html',
 })
 
+COMMERCIAL_INTERIOR_PAGES = frozenset({
+    'commercial-interiors/index.html',
+    'en/commercial-interiors/index.html',
+})
+HERO_CONSENT_SELECTORS = dict.fromkeys(INTERIOR_LANDING_PAGES, '.interior-hero-copy')
+HERO_CONSENT_SELECTORS.update(dict.fromkeys(COMMERCIAL_INTERIOR_PAGES, '.commercial-page .house-hero-copy'))
+
 HERO_CONSENT_SLOT = '<!-- interior-hero-consent -->'
 
 EXPLANATION = """      <p>${copy.description}</p>
@@ -24,14 +31,14 @@ LAYOUT = (
 )
 
 
-def interior_consent(controller):
+def interior_consent(controller, intro_selector='.interior-hero-copy'):
     replacements = (
         ("    accept: 'Allow analytics',",
          "    notice: 'Google Analytics is off until you choose.',\n    accept: 'Allow analytics',"),
         ("    accept: 'Дозволити аналітику',",
          "    notice: 'Аналітика Google вимкнена до вибору.',\n    accept: 'Дозволити аналітику',"),
         ("  const controls = document.createElement('section');",
-         "  const landingIntro = document.querySelector('.interior-hero-copy');\n"
+         f"  const landingIntro = document.querySelector('{intro_selector}');\n"
          "  const controls = document.createElement('section');"),
         ('  controls.innerHTML = `', LAYOUT),
         (FULL_COPY, '      ${landingIntro ? landingCopy : fullCopy}'),

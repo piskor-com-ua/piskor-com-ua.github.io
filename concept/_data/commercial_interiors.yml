@@ -1,0 +1,271 @@
+hero:
+  path: marko-luxe-restaurant-lviv/hall-012
+  namespace: case-cover
+  avif_widths: [640, 768, 960, 1440, 2042]
+  width: 2042
+  height: 850
+projects:
+  - route: /portfolio/2021/marko-luxe-restaurant-lviv/
+    area: 127
+    image:
+      path: marko-luxe-restaurant-lviv/hall-007
+      namespace: case-media
+      avif_widths: [640, 960, 1350]
+      width: 1350
+      height: 1200
+    detail:
+      path: marko-luxe-restaurant-lviv/hall-013
+      namespace: case-media
+      avif_widths: [640, 960, 1440, 2042]
+      width: 2042
+      height: 850
+  - route: /portfolio/2021/vasha-terasa-showroom/
+    area: 171
+    image:
+      path: vasha-terasa-showroom/vasha-terasa-hall-01
+      namespace: case-cover/catalog
+      avif_widths: [640, 768, 960, 1422]
+      width: 1422
+      height: 800
+    detail:
+      path: vasha-terasa-showroom/vasha-terasa-presentation-01
+      namespace: case-media
+      avif_widths: [640, 960, 1440, 1920]
+      width: 1920
+      height: 810
+  - route: /portfolio/2024/markosoli-store/
+    area: 27
+    image:
+      path: markosoli-store/markosoli-store-02
+      namespace: case-cover
+      avif_widths: [640, 768, 960, 1440, 2200]
+      width: 2200
+      height: 1080
+    detail:
+      path: markosoli-store/markosoli-store-03
+      namespace: case-media
+      avif_widths: [640, 960, 1440, 2200]
+      width: 2200
+      height: 1080
+  - route: /portfolio/2026/gloss-nail-bar-lviv/
+    area: 47
+    image:
+      path: gloss-nail-bar-lviv/gloss-nail-bar-lviv-01
+      namespace: case-cover
+      avif_widths: [640, 768, 960, 1440, 2200]
+      width: 2200
+      height: 2160
+    detail:
+      path: gloss-nail-bar-lviv/gloss-nail-bar-lviv-04
+      namespace: case-media
+      avif_widths: [640, 960, 1440, 2200]
+      width: 2200
+      height: 2160
+
+uk:
+  skip: До основного вмісту
+  nav: Навігація сторінки
+  bread: Шлях до сторінки
+  home: Головна
+  portfolio: Портфоліо
+  contact: Контакти
+  title: Дизайн комерційних інтер’єрів у Львові
+  intro: Проєктуємо ресторани, магазини, шоуруми й салони. Планування, світло й меблі узгоджуємо з маршрутами клієнтів і роботою команди.
+  action: Обговорити приміщення
+  see_projects: Переглянути кейси
+  hero_alt: Візуалізація ресторану Marko Luxe зі столиками, підсвіченими нішами та баром у торці зали
+  hero_caption: Marko Luxe, ресторан у Львові
+  lviv: Львів
+  area_unit: м²
+  geography_title: Проєкти у Львові та запити з Європи
+  geography:
+    - У Львові й області можемо оглянути приміщення, коли це потрібно для проєкту. Для об’єктів у Європі першу розмову проводимо онлайн. План, фото й короткий опис бізнесу допоможуть визначити, що можна опрацювати дистанційно.
+    - До початку роботи погоджуємо, хто перевірить обміри та місцеві вимоги, які фахівці потрібні й у якому форматі виконавці отримають креслення.
+  cases_title: Комерційні інтер’єри з портфоліо
+  cases_intro: У чотирьох львівських проєктах показуємо, як планування допомагає обслуговувати гостей, представити товар і облаштувати робочі місця для процедур.
+  projects:
+    - title: Ресторан Marko Luxe
+      type: Ресторан
+      link: Переглянути проєкт Marko Luxe
+      alt: Довгий диван і столики в основній залі ресторану Marko Luxe
+      detail_alt: Підсвічена деревна панель бару й відкриті полиці в ресторані Marko Luxe
+      detail_caption: У стійці опрацьовано місце для мийки, охолоджувача та льодогенератора.
+      text: Перепад рівнів врахували в плануванні гостьових зон. Основна зала поєднує місця біля вікон і високий стіл, а в малих залах передбачені диванні групи. Барну стійку деталізували під обладнання та роботу персоналу.
+    - title: Шоурум «Ваша тераса»
+      type: Шоурум
+      link: Переглянути проєкт «Ваша тераса»
+      alt: Шоурум із відкритими стелажами зразків і столами для консультацій
+      detail_alt: Ряди крісел перед великим екраном у презентаційному залі шоуруму
+      detail_caption: Для презентацій у головній залі передбачили місця перед екраном.
+      text: Зразки терасних матеріалів можна розглядати біля експозиції та порівнювати за консультаційними столами. У проєкті також передбачили презентаційний режим основного залу, переговорну й робочі місця команди.
+    - title: Компактний магазин MarkoSoli
+      type: Магазин
+      link: Переглянути проєкт MarkoSoli
+      alt: Центральна експозиція та рецепція магазину MarkoSoli на тлі синьої стіни
+      detail_alt: Вітрини та індивідуальні експозиційні меблі у магазині MarkoSoli
+      detail_caption: Полиці, центральні модулі та рецепцію опрацювали в окремих кресленнях.
+      text: Вхід, центральні модулі та рецепція утворюють короткий маршрут покупця. Фірмова синя стіна позначає ключову зону, а локальна підсвітка виділяє полиці й вітрини. Індивідуальні меблі поєднують експозицію зі зберіганням.
+    - title: GLOSS Nail Bar
+      type: Салон краси
+      link: Переглянути проєкт GLOSS Nail Bar
+      alt: Манікюрні місця й фірмова стіна у світлому залі GLOSS Nail Bar
+      detail_alt: Педикюрне крісло з підставкою для ніг біля полиць із засобами
+      detail_caption: Матеріали для роботи розміщені поруч із педикюрним місцем.
+      text: У компактному приміщенні передбачили манікюрний зал, педикюрні місця, приватні кімнати для процедур і зону очікування. Місця для матеріалів запланували поруч із робочими зонами майстрів.
+  formats_title: Що враховуємо для різних форматів бізнесу
+  formats:
+    - title: Ресторани, кафе й бари
+      text: Починаємо з того, як гість заходить, знаходить стіл і замовляє, а персонал подає страви та повертається на кухню. Кількість і типи посадкових місць розглядаємо разом із маршрутами. Для барної стійки уточнюємо обладнання, місце видачі та доступ для роботи й прибирання.
+    - title: Магазини та шоуруми
+      text: Вирішуємо, які товари мають бути видимі від входу, де зручно розглядати зразки й де відбувається консультація. Для вітрин, стелажів і каси узгоджуємо освітлення, потрібне зберігання та спосіб оновлення експозиції.
+    - title: Салони краси та студії послуг
+      text: Описуємо шлях клієнта від входу до робочого місця або кабінету. Визначаємо, де потрібна приватність, де зберігати матеріали та яке світло потрібне майстру. Прив’язки до води й електрики звіряємо з переліком процедур і обладнання.
+    - title: Робочі та консультаційні зони
+      text: Якщо в одному приміщенні є робочі місця, демонстрації й зустрічі, перевіряємо, які зони працюють одночасно. Це допомагає вирішити, де потрібна переговорна, скільки місця віддати столам і як спланувати рух відвідувачів поруч із робочими зонами.
+  scope_title: Що може входити в дизайн-проєкт
+  scope_intro: Склад проєкту залежить від приміщення, обладнання та завдань бізнесу. Перед початком узгоджуємо, які рішення й матеріали потрібні саме вам.
+  scope:
+    - title: Планування й обладнання
+      text: Визначаємо функціональні зони, розміщення меблів та обладнання, основні маршрути гостей і персоналу. Планувальне рішення стає основою для узгодження візуальної концепції та наступних креслень.
+    - title: Концепція, матеріали й візуалізації
+      text: Підбираємо палітру, фактури, форми меблів і характер освітлення з урахуванням бренду. На візуалізаціях можна оцінити, як виглядають конкретні зони, перш ніж погоджувати оздоблення та меблі.
+    - title: Креслення й індивідуальні меблі
+      text: За погодженим обсягом готуємо плани, розгортки та відомості, потрібні для передачі виконавцям. Окремо опрацьовуємо меблі, які визначають роботу простору, наприклад бар, рецепцію чи систему стелажів.
+    - title: Світло й інженерна координація
+      text: Розміщення світильників, розеток і підключень звіряємо з планом і обладнанням. На старті визначаємо ролі профільних фахівців і які дані щодо вентиляції, води чи електрики потрібні для узгодження рішень.
+  process_title: Як починається і розвивається проєкт
+  process:
+    - title: Вихідні дані й перша розмова
+      text: Надішліть план або фото. Обговоримо формат бізнесу, місто, площу, стан приміщення й бажану дату відкриття. Якщо є брендбук, перелік обладнання або умови орендодавця, вони допоможуть визначити склад роботи.
+    - title: Планування й концепція
+      text: Узгоджуємо розподіл площі між гостьовими, робочими та сервісними зонами. Далі опрацьовуємо візуальну концепцію, матеріали і світло для погодженого плану.
+    - title: Документація для виконавців
+      text: Після погодження рішень готуємо матеріали за визначеним обсягом. Для передачі виконавцям уточнюємо, які креслення та узгодження потрібні від профільних підрядників і на якому етапі.
+  related_title: Ще про проєкти й суміжні послуги
+  related_intro: У портфоліо можна зіставити різні формати закладів. Якщо в приміщенні потрібне керування освітленням чи іншими системами, перегляньте напрям інженерної автоматизації.
+  related:
+    - route: /portfolio/2020/zhyvyi-khlib-bakery-lviv/
+      label: Хлібна крамниця «Живий хліб»
+    - route: /portfolio/2022/zabava-restaurant-sambir/
+      label: Ресторан «Забава» у Самборі
+    - route: /portfolio/
+      label: Усе портфоліо PISKOR
+    - route: /engineering-automation/
+      label: Інженерна автоматизація
+  faq_title: Запитання про дизайн комерційних приміщень
+  faq:
+    - q: Від чого залежить вартість дизайн-проєкту?
+      a: Враховуємо площу, функції приміщення, обсяг креслень, кількість індивідуальних елементів і складність координації. Якщо є план та опис бізнесу, можемо обговорити, який склад проєкту потрібен для оцінки.
+    - q: Чи можна почати, якщо приміщення ще обираємо?
+      a: Так. Для першої розмови підготуйте плани можливих приміщень, перелік функцій і ключового обладнання. Обговоримо, як площа, комунікації та умови оренди впливають на планування і що варто перевірити на місці.
+    - q: Чи працюєте з чинним рестораном, магазином або салоном?
+      a: Такі запити розглядаємо з урахуванням того, що бізнес продовжує працювати. На старті визначаємо, які меблі та інфраструктуру варто зберегти, які зони можна оновити і який графік доступу до приміщення можливий.
+    - q: Чи можна замовити проєкт для приміщення за межами України?
+      a: Так, почати можна онлайн. Надішліть місто, план і фото. Далі узгодимо, хто зробить обміри та скоординує місцевих фахівців.
+  contact_title: Розкажіть про своє приміщення
+  contact_text: Напишіть, у якому місті приміщення, що плануєте відкрити або оновити та яка його площа. Якщо маєте план, фото чи бажану дату відкриття, додайте їх до повідомлення.
+  whatsapp: Написати у WhatsApp
+
+en:
+  skip: Skip to main content
+  nav: Page navigation
+  bread: Breadcrumb
+  home: Home
+  portfolio: Portfolio
+  contact: Contact
+  title: Commercial interior design in Lviv
+  intro: We design restaurants, shops, showrooms and salons. Layouts, lighting and furniture respond to how customers move through the space and how staff use it every day.
+  action: Discuss your space
+  see_projects: Explore the projects
+  hero_alt: Visualisation of Marko Luxe restaurant with dining tables, lit niches and a bar at the end of the room
+  hero_caption: Marko Luxe, restaurant in Lviv
+  lviv: Lviv
+  area_unit: m²
+  geography_title: Lviv projects and European enquiries
+  geography:
+    - We discuss projects in Lviv and the surrounding region on site when an initial visit is needed. For a property elsewhere in Europe, we can start with a video call. Send a floor plan, photos, the city and a short description of your business so we can establish which parts of the design can be done remotely.
+    - We agree who will verify dimensions and site information, how design decisions will be approved and what local contractors will need from us. We discuss location-specific requirements and the role of local specialists before confirming the scope.
+  cases_title: Commercial interiors from our portfolio
+  cases_intro: Four projects in Lviv show how the brief changes with the business. A restaurant has to serve its dining room and bar. Shops and showrooms bring customers to the products. A salon needs space and equipment suited to each treatment.
+  projects:
+    - title: Marko Luxe restaurant
+      type: Restaurant
+      link: View the Marko Luxe project
+      alt: Long upholstered bench and dining tables in the main room at Marko Luxe
+      detail_alt: Illuminated timber bar front and open shelving at Marko Luxe
+      detail_caption: The drawings account for a sink, a cooler and an ice maker inside the counter.
+      text: The dining layout works with the existing change in floor level. The main room combines window seating and a high table, with upholstered seating in smaller rooms. The bar was detailed around equipment and the staff working area.
+    - title: Vasha Terasa showroom
+      type: Showroom
+      link: View the Vasha Terasa project
+      alt: Open sample shelves and consultation tables in the Vasha Terasa showroom
+      detail_alt: Rows of seats facing a large screen in the showroom presentation area
+      detail_caption: The main room can also be arranged for presentations.
+      text: Customers can inspect terrace materials by the displays and compare samples at consultation tables. The design also makes room for presentations in the main hall, a meeting room and workstations for the team.
+    - title: MarkoSoli compact shop
+      type: Shop
+      link: View the MarkoSoli project
+      alt: Central display and reception against the blue feature wall at MarkoSoli
+      detail_alt: Display cases and bespoke retail furniture in the MarkoSoli shop
+      detail_caption: The shelves, central displays and reception desk have dedicated drawings.
+      text: A short customer route runs from the entrance past the central displays to reception. A blue brand wall marks a key point in the room, while local lighting picks out shelves and display cases. Bespoke furniture combines display with storage.
+    - title: GLOSS Nail Bar
+      type: Beauty salon
+      link: View the GLOSS Nail Bar project
+      alt: Manicure stations and branded wall in the light-filled interior of GLOSS Nail Bar
+      detail_alt: Pedicure chair with a footrest next to shelves for treatment products
+      detail_caption: Supplies are within reach of the pedicure station.
+      text: The compact plan makes room for a shared manicure area, pedicure stations, private treatment rooms and a waiting area. Furniture and storage are positioned around the work carried out in each zone.
+  formats_title: What the design needs to account for
+  formats:
+    - title: Restaurants, cafés and bars
+      text: We look at how customers arrive, find a table and order, and how staff move between it and the kitchen. We consider seating mix and capacity alongside circulation. For the bar, we identify equipment, service points and access for staff and cleaning.
+    - title: Shops and showrooms
+      text: We consider which products should be visible from the entrance, where customers can compare samples and where consultations happen. Lighting, storage and the way displays are updated inform the design of windows, shelving and the till area.
+    - title: Beauty salons and treatment studios
+      text: We map the route from arrival to a treatment station or private room. The type of treatment informs privacy, storage and task lighting. We review water and power points against the equipment and services on the brief.
+    - title: Work and consultation areas
+      text: Where workstations, demonstrations and meetings share one interior, we look at which activities happen at the same time. That informs the location of meeting rooms, space for desks and the route visitors take past staff areas.
+  scope_title: What a commercial design project can include
+  scope_intro: We agree the deliverables around your premises, equipment and business needs. We confirm which design decisions and documents are needed before work begins.
+  scope:
+    - title: Space planning and equipment
+      text: We identify functional zones, furniture and equipment positions, and the main routes for customers and staff. The agreed layout provides the basis for the visual concept and drawings.
+    - title: Concept, finishes and visualisations
+      text: We develop colour, finishes, furniture and lighting around your brand and the premises. Visualisations give you a way to review individual spaces before signing off on finishes and furniture.
+    - title: Drawings and bespoke furniture
+      text: The agreed scope may include plans, interior elevations and schedules to hand over to contractors. We work through pieces that affect day-to-day use, such as a bar counter, reception desk or display shelving.
+    - title: Lighting and coordination with specialists
+      text: Lighting, sockets and equipment connections are reviewed against the layout. Early discussions identify who is responsible for specialist work and which ventilation, water and electrical information the design needs.
+  process_title: From the first conversation to the design package
+  process:
+    - title: Site information and brief
+      text: Send a plan or a few photos. We will discuss your business, the city, floor area, condition of the premises and intended opening date. Brand guidelines, an equipment list or landlord requirements can help define the scope.
+    - title: Layout and concept
+      text: We agree how much space customers, staff and service functions need. We then develop the visual concept, materials and lighting around the agreed plan.
+    - title: Documents for the contractor
+      text: After design approval, we prepare the agreed documents for handover. We identify where input or drawings from specialist contractors are needed and when they should be shared.
+  related_title: More projects and related services
+  related_intro: Explore a bakery shop, another restaurant or the full PISKOR portfolio. For a property that needs lighting controls or coordination across building systems, see our engineering automation service.
+  related:
+    - route: /portfolio/2020/zhyvyi-khlib-bakery-lviv/
+      label: Zhyvyi Khlib bakery shop
+    - route: /portfolio/2022/zabava-restaurant-sambir/
+      label: Zabava restaurant in Sambir
+    - route: /portfolio/
+      label: Full PISKOR portfolio
+    - route: /engineering-automation/
+      label: Engineering automation
+  faq_title: Commercial interior design questions
+  faq:
+    - q: What affects the design fee?
+      a: We consider floor area, the functions the space needs to support, the drawings required, bespoke furniture and the extent of coordination. A floor plan and short business brief help us establish the scope to price.
+    - q: Can we start before choosing premises?
+      a: Yes. Bring the plans of any shortlisted properties, a list of activities and any key equipment. We can discuss how usable space, services and lease conditions affect the layout and what should be checked on site.
+    - q: Can you help with a shop, restaurant or salon that is already trading?
+      a: We consider refurbishment enquiries with day-to-day operations in mind. We discuss what furniture or infrastructure can be kept, which zones can be updated and when contractors can access the premises.
+    - q: Can you design a commercial interior outside Ukraine?
+      a: We can discuss the brief remotely. Please share the city, a plan and photos. We then agree how site measurements, local requirements, specialist work and contractor coordination will be handled.
+  contact_title: Tell us about your premises
+  contact_text: Start with the city, your type of business and the approximate floor area. If you have a plan, photographs or a target opening date, include them in your message.
+  whatsapp: Message us on WhatsApp

@@ -1,0 +1,9 @@
+{% assign asset = include.asset %}
+{% assign fallback_width = asset.width | at_most: 1440 %}
+<picture>
+  <source type="image/avif" srcset="{% include commercial-interior-srcset.html asset=asset %}" sizes="{{ include.sizes }}">
+  <img src="/assets/portfolio/{{ asset.path }}-1440.webp"
+    srcset="/assets/portfolio/{{ asset.path }}-640.webp 640w, /assets/portfolio/{{ asset.path }}-1440.webp {{ fallback_width }}w{% if asset.width > 1440 %}, /assets/portfolio/{{ asset.path }}-2200.webp {{ asset.width }}w{% endif %}"
+    sizes="{{ include.sizes }}" width="{{ fallback_width }}" height="{{ asset.height }}" alt="{{ include.alt | escape }}"
+    {% if include.hero %}loading="eager" fetchpriority="high"{% else %}loading="lazy" fetchpriority="low" decoding="async"{% endif %}>
+</picture>

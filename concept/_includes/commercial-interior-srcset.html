@@ -1,0 +1,4 @@
+{%- for width in include.asset.avif_widths -%}
+  {%- unless forloop.first %}, {% endunless -%}
+  /assets/responsive/{{ include.asset.namespace }}/portfolio/{{ include.asset.path }}-{{ width }}.avif {{ width }}w
+{%- endfor -%}

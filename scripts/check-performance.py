@@ -1,5 +1,6 @@
 """Enforce media, discovery and accessibility contracts on the whole public artifact."""
 from pathlib import Path
+from xml.etree import ElementTree
 from urllib.parse import urlsplit, parse_qs
 import hashlib
 import json
@@ -115,8 +116,16 @@ for page in output.rglob('*.html'):
         attrs = image.attrs
         source = attrs.get('data-piskor-src', attrs.get('src', ''))
         path = output / urlsplit(source).path.lstrip('/')
-        with Image.open(path) as opened:
-            assert (int(attrs['width']), int(attrs['height'])) == opened.size, str(page) + ': intrinsic dimensions'
+        width, height = int(attrs['width']), int(attrs['height'])
+        if path.suffix == '.svg':
+            svg = ElementTree.parse(path).getroot()
+            assert svg.tag == '{http://www.w3.org/2000/svg}svg', source
+            _, _, view_width, view_height = map(float, svg.attrib['viewBox'].split())
+            assert min(width, height, view_width, view_height) > 0, source
+            assert width * view_height == height * view_width, str(page) + ': SVG aspect ratio'
+        else:
+            with Image.open(path) as opened:
+                assert (width, height) == opened.size, str(page) + ': intrinsic dimensions'
         srcset = attrs.get('data-piskor-srcset', attrs.get('srcset'))
         if srcset:
             descriptors = set()

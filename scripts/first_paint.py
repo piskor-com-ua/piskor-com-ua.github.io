@@ -8,7 +8,8 @@ import re
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
-from interior_consent import HERO_CONSENT_SLOT, INTERIOR_LANDING_PAGES, interior_consent
+from interior_consent import (COMMERCIAL_INTERIOR_PAGES, HERO_CONSENT_SLOT, HERO_CONSENT_SELECTORS,
+                              INTERIOR_LANDING_PAGES, interior_consent)
 from private_house_first_paint import ROUTES as HOUSE_LANDING_PAGES
 from catalog_css import catalog_classes, prune_catalog_css
 
@@ -159,11 +160,11 @@ def inline_consent(output):
         measurement = re.search(r'data-measurement-id=["\']([^"\']*)["\']', match[0])
         if not measurement or not BODY.search(html) or not BODY_END.search(html):
             raise ValueError(f'Missing consent configuration or body: {page}')
-        interior = page.relative_to(output).as_posix() in INTERIOR_LANDING_PAGES
-        page_controller = interior_consent(controller) if interior else controller
+        hero_selector = HERO_CONSENT_SELECTORS.get(page.relative_to(output).as_posix())
+        page_controller = interior_consent(controller, hero_selector) if hero_selector else controller
         script = '<script data-consent-inline data-measurement-id="' + escape(measurement[1], quote=True) + '">' + page_controller + '</script>'
         html = html[:match.start()] + html[match.end():]
-        if interior:
+        if hero_selector:
             if html.count(HERO_CONSENT_SLOT) != 1:
                 raise ValueError(f'Missing or duplicated interior hero consent slot: {page}')
             html = html.replace(HERO_CONSENT_SLOT, script, 1)
@@ -458,6 +459,7 @@ PAGE_CRITICAL_PROFILES = {
     'engineering': ('engineering-automation.js', 'agent-tools.js'),
     'private-house': ('agent-tools.js',),
     'interior': ('agent-tools.js',),
+    'commercial-interiors': ('agent-tools.js',),
 }
 
 
@@ -561,6 +563,8 @@ def page_critical_profile(output, page, html):
         return 'private-house'
     if relative in ENGINEERING_INLINE_PAGES and parser.classes == {'engineering-page'}:
         return 'engineering'
+    if relative in COMMERCIAL_INTERIOR_PAGES and parser.classes == {'house-page', 'commercial-page'}:
+        return 'commercial-interiors'
     if relative in INTERIOR_LANDING_PAGES and parser.classes == {'project-page', 'interior-page'}:
         return 'interior'
     if relative == '404.html' and 'not-found-page' in parser.classes:
@@ -590,7 +594,7 @@ def validate_page_inline_scripts(output, page, html):
     from landing_minification import LANDING_PAGES, LANDING_TOOLS_MARKER
     if LANDING_TOOLS_MARKER in html:
         from zabava_first_paint import transform_critical_payload
-        if Path(page).relative_to(output).as_posix() not in LANDING_PAGES or profile not in {'private-house', 'interior'}:
+        if Path(page).relative_to(output).as_posix() not in LANDING_PAGES or profile not in {'private-house', 'interior', 'commercial-interiors'}:
             raise ValueError('Landing tools delivery is restricted to the reviewed pages')
         payload = transform_critical_payload(output, payload, marker=LANDING_TOOLS_MARKER)
     actual = re.findall(r'<script\b[^>]*\b' + PAGE_INLINE_MARKER + r'=["\']([^"\']+)["\']', html, re.I)

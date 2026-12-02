@@ -23,6 +23,7 @@ from mobile_image_delivery import prepare_mobile_image_delivery
 from case_minification import minify_reviewed_cases
 from engineering_minification import minify_engineering_pages
 from interior_first_paint import optimize_interior_landings
+from commercial_first_paint import optimize_commercial_landings
 from landing_minification import minify_landing_pages
 from private_house_first_paint import inline_private_house_assets
 from cache_policy import write_report as write_cache_report
@@ -57,6 +58,7 @@ print(f'Inline critical scripts: {inline_critical_scripts(out)}')
 print(f'Inline catalog styles: {inline_catalog_styles(out)} pages')
 print(f'Inline page styles: {inline_page_styles(out)} stylesheets')
 print(f'Interior landing critical assets: {optimize_interior_landings(out)} pages')
+print(f'Commercial landing critical assets: {optimize_commercial_landings(out)} pages')
 print(f'Zabava EN near-viewport gallery: {defer_zabava_gallery(out)}')
 print(f'Zabava EN critical assets: {optimize_zabava_en(out)}')
 print(f'Compiled reviewed cases: {minify_reviewed_cases(out)}')

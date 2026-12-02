@@ -35,6 +35,7 @@ for index in Path('_site').rglob('index.html'):
     relative = index.parent.relative_to('_site').as_posix()
     route = '/' if relative == '.' else f'/{relative}/'
     routes[route] = 'en' if route == '/en/' or route.startswith('/en/') else 'uk'
+assert {'/commercial-interiors/', '/en/commercial-interiors/'} <= routes.keys(), 'Missing commercial landing language pair'
 titles = set()
 for route, lang in routes.items():
     page = Page((Path('_site') / route.lstrip('/') / 'index.html').read_text())
@@ -84,7 +85,7 @@ for path in Path('_site').rglob('*.html'):
     if path.parent.name == 'engineering-automation':
         assert {'Service', 'BreadcrumbList'} <= types, path
         assert 'id="automation-areas"' in text and 'id="contact"' in text, path
-    if path.parent.name in {'private-house-architecture', 'interior-design'}:
+    if path.parent.name in {'private-house-architecture', 'interior-design', 'commercial-interiors'}:
         service, = (node for node in graphs[0]['@graph'] if node['@type'] == 'Service')
         breadcrumbs, = (node for node in graphs[0]['@graph'] if node['@type'] == 'BreadcrumbList')
         canonical, = (a['href'] for tag, a in parsed.tags if tag == 'link' and a.get('rel') == 'canonical')

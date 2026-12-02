@@ -22,7 +22,8 @@
 <link rel="stylesheet" href="/analytics-consent.css">
 <script src="/analytics-consent.js" data-measurement-id="{{ site.google_analytics_id }}" defer></script>
 
-{% unless page.redirect_to %}
+{% unless page.redirect_to %}{% if page.commercial_interiors %}
+<style>{% include contact-button.css %}</style>{% endif %}
 {% if site.webmcp_origin_trial_token and site.webmcp_origin_trial_token != empty %}<meta http-equiv="origin-trial" content="{{ site.webmcp_origin_trial_token | escape }}">{% endif %}
 <link rel="ard" href="/.well-known/ard.json">
 <link rel="ai-catalog" href="/.well-known/ai-catalog.json">

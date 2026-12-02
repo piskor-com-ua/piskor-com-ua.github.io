@@ -12,6 +12,8 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/interior-design/',
     '/private-house-architecture/',
     '/en/private-house-architecture/',
+    '/commercial-interiors/',
+    '/en/commercial-interiors/',
   ]);
   const originalCoverage = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
     "import json;from fontTools.ttLib import TTFont;print(json.dumps(sorted(TTFont('_site/assets/fonts/roboto-light-subset.woff2').getBestCmap())))",

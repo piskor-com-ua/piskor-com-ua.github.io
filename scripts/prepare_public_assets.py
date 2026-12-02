@@ -670,6 +670,10 @@ def prepare_public_assets(output):
             source = attrs.get('src', '')
             if not source.startswith('/assets/'):
                 return markup
+            # Vector icons declare their layout size in the markup. Keep the
+            # SVG source and let the artifact check validate its aspect ratio.
+            if source.split('?', 1)[0].endswith('.svg'):
+                return markup
             width, height = dimensions(source)
             markup = attribute(attribute(markup, 'width', width), 'height', height)
             if source == '/assets/piskor-logo.png':

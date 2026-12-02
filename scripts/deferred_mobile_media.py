@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 
 from first_paint import generated_root
+from interior_consent import COMMERCIAL_INTERIOR_PAGES
 
 TARGETS_FILE = Path(__file__).with_name('mobile-si-target-routes.json')
 FOLLOWUP_TARGETS_FILE = Path(__file__).with_name('mobile-si-followup-routes.json')
@@ -23,6 +24,11 @@ RETIRED_ROUTES = frozenset({
     '/en/portfolio/2026/bedroom-lighting-automation/',
 })
 ENGINEERING_ROUTES = frozenset({'/engineering-automation/', '/en/engineering-automation/'})
+COMMERCIAL_ROUTES = frozenset('/' + path.removesuffix('index.html') for path in COMMERCIAL_INTERIOR_PAGES)
+# The commercial gallery fixes each image's aspect ratio in CSS. A shared
+# transparent pixel lets the Ukrainian preview decode one placeholder instead of eight.
+COMMERCIAL_UK_ROUTE = '/commercial-interiors/'
+TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 CONTROLLER = Path(__file__).with_name('deferred-mobile-media-controller.js')
 SCRIPT_MARKER = 'data-piskor-deferred-media-controller'
 PICTURE_MARKER = 'data-piskor-deferred-media'
@@ -201,7 +207,7 @@ def _route_for_page(output, page):
 
 
 class _Pictures(HTMLParser):
-    def __init__(self, html, engineering=False):
+    def __init__(self, html, engineering=False, commercial=False):
         super().__init__(convert_charrefs=False)
         self.html = html
         self.lines = [0]
@@ -211,6 +217,9 @@ class _Pictures(HTMLParser):
         self.current = None
         self.spans = []
         self.engineering = engineering
+        self.gallery_classes = {'gallery-grid', 'case-images'}
+        if commercial:
+            self.gallery_classes.update({'house-projects', 'commercial-details'})
 
     def _offset(self):
         line, column = self.getpos()
@@ -220,7 +229,7 @@ class _Pictures(HTMLParser):
         attrs = dict(attrs)
         classes = set(attrs.get('class', '').split())
         if tag == 'picture':
-            gallery = any(names & {'gallery-grid', 'case-images'} for _, names in self.stack)
+            gallery = any(names & self.gallery_classes for _, names in self.stack)
             catalog = any('portfolio-card-image' in names for _, names in self.stack)
             if gallery or catalog or self.engineering:
                 if self.current is not None:
@@ -245,8 +254,8 @@ class _Pictures(HTMLParser):
             self.stack.pop()
 
 
-def _picture_spans(html, engineering=False):
-    parser = _Pictures(html, engineering)
+def _picture_spans(html, engineering=False, commercial=False):
+    parser = _Pictures(html, engineering, commercial)
     parser.feed(html)
     parser.close()
     if parser.current is not None or parser.stack:
@@ -267,15 +276,16 @@ def _picture_img(original, require_lazy=True):
     return images[0], attrs
 
 
-def _prepare_picture(original, kind):
+def _prepare_picture(original, kind, placeholder=None):
     image, attrs = _picture_img(original)
     if kind == 'catalog' and attrs.get('fetchpriority') == 'high':
         raise ValueError('The eager catalog cover must not be deferred')
     sources = re.findall(r'<source\b[^>]*>', original, re.I)
     if not sources or not any('srcset="' in source for source in sources):
         raise ValueError('Deferred picture must retain responsive source candidates')
-    placeholder = ('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22'
-                  + attrs['width'] + '%22%20height=%22' + attrs['height'] + '%22%3E%3C/svg%3E')
+    if placeholder is None:
+        placeholder = ('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22'
+                       + attrs['width'] + '%22%20height=%22' + attrs['height'] + '%22%3E%3C/svg%3E')
 
     def defer_tag(match):
         tag = match[0]
@@ -337,7 +347,8 @@ def _validate_redirect_alias(html, route):
 def transform_page(html, controller, route=None):
     if SCRIPT_MARKER in html or PICTURE_MARKER in html:
         raise ValueError('Page already contains deferred-media markers')
-    spans = _picture_spans(html, engineering=route in ENGINEERING_ROUTES)
+    spans = _picture_spans(html, engineering=route in ENGINEERING_ROUTES,
+                           commercial=route in COMMERCIAL_ROUTES)
     selected = []
     for start, end, kind in spans:
         original = html[start:end]
@@ -351,8 +362,9 @@ def transform_page(html, controller, route=None):
     if not selected:
         raise ValueError('Target route has no eligible offscreen images')
 
+    placeholder = TRANSPARENT_PIXEL if route == COMMERCIAL_UK_ROUTE else None
     for start, end, original, kind in reversed(selected):
-        html = html[:start] + _prepare_picture(original, kind) + html[end:]
+        html = html[:start] + _prepare_picture(original, kind, placeholder) + html[end:]
     if html.count('</head>') != 1 or html.count('</body>') != 1:
         raise ValueError('Expected one document head/body')
     html = html.replace('</head>', FALLBACK_STYLE + '</head>', 1)
@@ -366,7 +378,8 @@ def transform_page(html, controller, route=None):
 
 def defer_mobile_media(output):
     output = generated_root(output)
-    routes = target_routes()
+    preview_routes = {route for route in COMMERCIAL_ROUTES if (output / route.lstrip('/') / 'index.html').is_file()}
+    routes = target_routes() | preview_routes
     controller = CONTROLLER.read_text()
     if '</script' in controller.lower():
         raise ValueError('Deferred-media controller contains an HTML script terminator')
@@ -390,7 +403,7 @@ def defer_mobile_media(output):
             'root_margin': '0px for the approved 39-route cohort; 250px elsewhere'}
 
 
-def _normalized_picture_tokens(picture, deferred):
+def _normalized_picture_tokens(picture, deferred, pixel=None):
     nodes = ([picture] if picture.tag in {'picture', 'source', 'img'} else [])
     nodes += picture.find(lambda node: node.tag in {'source', 'img'})
     result = []
@@ -400,8 +413,9 @@ def _normalized_picture_tokens(picture, deferred):
         if deferred:
             if node.tag == 'img':
                 placeholder = attrs.pop('src', '')
-                if not placeholder.startswith('data:image/svg+xml,'):
-                    raise ValueError('Deferred image placeholder performs no network request')
+                valid = placeholder == pixel if pixel else placeholder.startswith('data:image/svg+xml,')
+                if not valid:
+                    raise ValueError('Unexpected deferred image placeholder')
                 attrs['src'] = attrs.pop('data-piskor-src', None)
             if 'data-piskor-srcset' in attrs:
                 if 'srcset' in attrs:
@@ -414,7 +428,7 @@ def _normalized_picture_tokens(picture, deferred):
 def validate_deferred_mobile_media(output, page, html):
     output = generated_root(output)
     route = _route_for_page(output, page)
-    target = route in target_routes()
+    target = route in target_routes() or route in COMMERCIAL_ROUTES
     if route in redirect_aliases() and SCRIPT_MARKER not in html and PICTURE_MARKER not in html:
         _validate_redirect_alias(html, route)
         return
@@ -443,6 +457,7 @@ def validate_deferred_mobile_media(output, page, html):
         if len(pictures) != 1:
             raise ValueError('Native fallback must contain exactly one original picture')
         fallback_pictures.append(pictures[0])
-    if any(_normalized_picture_tokens(on, True) != _normalized_picture_tokens(off, False)
+    pixel = TRANSPARENT_PIXEL if route == COMMERCIAL_UK_ROUTE else None
+    if any(_normalized_picture_tokens(on, True, pixel) != _normalized_picture_tokens(off, False)
            for on, off in zip(active, fallback_pictures)):
         raise ValueError('Deferred active picture differs from its no-JavaScript original')

@@ -1,12 +1,12 @@
-"""Compile only the four approved bilingual service landing pages."""
+"""Compile the approved bilingual service landing pages."""
 import re
 
 from case_minification import minify_fragment
 from critical_roboto import asset_data_uri
-from interior_consent import INTERIOR_LANDING_PAGES
+from interior_consent import COMMERCIAL_INTERIOR_PAGES, INTERIOR_LANDING_PAGES
 from private_house_first_paint import ROUTES as PRIVATE_HOUSE_PAGES
 
-LANDING_PAGES = INTERIOR_LANDING_PAGES | PRIVATE_HOUSE_PAGES
+LANDING_PAGES = INTERIOR_LANDING_PAGES | PRIVATE_HOUSE_PAGES | COMMERCIAL_INTERIOR_PAGES
 LANDING_TOOLS_MARKER = 'data-service-lazy-agent-tools'
 CONSENT_LOCALE = re.compile(
     r'  const isNotFound = document\.body\.classList\.contains\(\'not-found-page\'\);\n'
@@ -32,6 +32,8 @@ def minify_landing_pages(output):
     plans = []
     for relative in sorted(LANDING_PAGES):
         page = output / relative
+        if relative in COMMERCIAL_INTERIOR_PAGES and not page.is_file():
+            continue
         html = page.read_text()
         english = relative.startswith('en/')
         language = 'en' if english else 'uk'

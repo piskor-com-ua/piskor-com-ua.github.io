@@ -1,6 +1,7 @@
 """Exact endpoint Roboto subsets and data URLs for scoped first-paint profiles."""
 import ast
 import base64
+from copy import deepcopy
 from html.parser import HTMLParser
 from io import BytesIO
 import re
@@ -54,20 +55,8 @@ class _VisibleText(HTMLParser):
             self.css.append(data)
 
 
-def critical_characters(html, controller, language='en', *, has_notice=True):
-    """Unknown consent syntax fails before writes; other glyphs keep global coverage.
-
-    The reviewed gallery controller constructs only numeric positions, slash,
-    middle dot and existing captions. Native video controls also render a
-    numeric timer with a colon. Include those plus the uppercase eyebrow
-    text. Styles outside the reviewed selectors retain the full case coverage.
-    Inert templates and unvisited dynamic text keep the original fallback.
-    """
-    parser = _VisibleText()
-    parser.feed(html)
-    parser.close()
-    if parser.hidden:
-        raise ValueError('Unclosed page text container')
+def consent_copy(controller, language, *, has_notice=True):
+    """Read the verified localized string fields from the consent controller."""
     match = re.search(r'const copy = isEnglish \? \{(.*?)\} : \{(.*?)\};', controller, re.S)
     if not match or language not in {'en', 'uk'}:
         raise ValueError('Unrecognized local consent copy')
@@ -84,9 +73,26 @@ def critical_characters(html, controller, language='en', *, has_notice=True):
     if residue:
         raise ValueError('Unparsed local consent expression')
     try:
-        consent = ' '.join(ast.literal_eval(value) for _, value in fields)
+        return {key: ast.literal_eval(value) for key, value in fields}
     except (ValueError, SyntaxError) as error:
         raise ValueError('Unrecognized consent string escape') from error
+
+
+def critical_characters(html, controller, language='en', *, has_notice=True):
+    """Unknown consent syntax fails before writes; other glyphs keep global coverage.
+
+    The reviewed gallery controller constructs only numeric positions, slash,
+    middle dot and existing captions. Native video controls also render a
+    numeric timer with a colon. Include those plus the uppercase eyebrow
+    text. Styles outside the reviewed selectors retain the full case coverage.
+    Inert templates and unvisited dynamic text keep the original fallback.
+    """
+    parser = _VisibleText()
+    parser.feed(html)
+    parser.close()
+    if parser.hidden:
+        raise ValueError('Unclosed page text container')
+    consent = ' '.join(consent_copy(controller, language, has_notice=has_notice).values())
     content = re.findall(r'''content\s*:\s*['"]([^'"]*)['"]''', '\n'.join(parser.css))
     css_text = ''.join(re.sub(r'\\([0-9a-fA-F]{1,6})\s?',
                               lambda value: chr(int(value[1], 16)), value)
@@ -122,7 +128,7 @@ def _outline(font, name, location=None):
     return pen.value, glyphs[name].width
 
 
-def _variable_font(output, characters):
+def _variable_font(output, characters, regular_characters=None):
     """Rebuild from this build's static masters; never consume an opaque cache."""
     masters = {weight: TTFont(output / path, recalcTimestamp=False)
                for weight, path in FONT_PATHS.items()}
@@ -170,18 +176,40 @@ def _variable_font(output, characters):
     worker.subset(font)
     if set(font.getBestCmap()) != critical or not all(tag in font for tag in ('GSUB', 'GPOS', 'GDEF')):
         raise ValueError('Critical Roboto lost coverage or layout tables')
+    if regular_characters is not None:
+        _retain_regular_variations(font, critical & regular_characters, options)
     font.flavor = 'woff2'
     data = BytesIO()
     font.save(data)
     return data.getvalue(), critical, available - critical
 
 
+def _retain_regular_variations(font, regular_characters, options):
+    # Keep the full light font. Only the regular outlines that the scoped
+    # face advertises need weight-axis deltas, including shaping and composites.
+    regular = deepcopy(font)
+    closure = subset.Subsetter(options=options)
+    closure.populate(unicodes=regular_characters)
+    closure.subset(regular)
+    retained = set(regular.getGlyphOrder())
+    if not regular_characters or set(regular.getBestCmap()) != regular_characters:
+        raise ValueError('Unexpected regular Roboto coverage')
+    light_outlines = {glyph: _outline(font, glyph, {'wght': 300}) for glyph in font.getGlyphOrder()}
+    regular_outlines = {glyph: _outline(font, glyph, {'wght': 400}) for glyph in retained}
+    for glyph in font['gvar'].variations.keys() - retained:
+        font['gvar'].variations[glyph] = []
+    for weight, outlines in [(300, light_outlines), (400, regular_outlines)]:
+        if any(_outline(font, glyph, {'wght': weight}) != outline for glyph, outline in outlines.items()):
+            raise ValueError('Scoped Roboto changed an advertised glyph outline or advance')
+
+
 def asset_data_uri(kind, data):
     return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
 
 
-def inline_critical_roboto(output, html, critical_text):
-    font, critical, remaining = _variable_font(output, critical_text)
+def inline_critical_roboto(output, html, critical_text, *, regular_characters=None):
+    font, critical, remaining = _variable_font(output, critical_text, regular_characters)
+    coverage = critical | remaining
     if not remaining:
         raise ValueError('Expected complementary global Roboto coverage')
     faces = [face for face in re.findall(r'@font-face\{[^{}]*\}', html)
@@ -192,8 +220,7 @@ def inline_critical_roboto(output, html, critical_text):
     # A 300–400 range can suppress same-family Cyrillic fallback in Chromium;
     # both declarations intentionally reuse one identical variable payload.
     inline = ('@font-face{font-family:Roboto;src:url("' + asset_data_uri('font/woff2', font) +
-              '") format("woff2");font-weight:{weight};font-display:swap;unicode-range:' +
-              _unicode_range(critical) + '}')
+              '") format("woff2");font-weight:{weight};font-display:swap;unicode-range:{range}}')
     weights = set()
     for face in faces:
         weight_match = re.search(r'font-weight:\s*(300|400)\s*;', face)
@@ -203,8 +230,10 @@ def inline_critical_roboto(output, html, critical_text):
         if FONT_PATHS[weight] not in face:
             raise ValueError('Unexpected original Roboto source')
         weights.add(weight)
-        fallback = face[:-1].rstrip(';') + ';unicode-range:' + _unicode_range(remaining) + '}'
-        html = html.replace(face, inline.replace('{weight}', str(weight)) + fallback, 1)
+        included = critical if weight == 300 or regular_characters is None else critical & regular_characters
+        fallback = face[:-1].rstrip(';') + ';unicode-range:' + _unicode_range(coverage - included) + '}'
+        local = inline.replace('{weight}', str(weight)).replace('{range}', _unicode_range(included))
+        html = html.replace(face, local + fallback, 1)
     if weights != {300, 400}:
         raise ValueError('Missing Roboto weight')
     # Remove only these fonts' preloads. The complementary faces remain demand-loaded.

@@ -8,7 +8,7 @@ from interior_consent import INTERIOR_LANDING_PAGES, interior_consent
 from landing_cover import compact_inline_cover
 
 
-def _embed_url(html, tag, attribute, path, mime, output, expected_count):
+def embed_critical_asset(html, tag, attribute, path, mime, output, expected_count):
     pattern = (r'(<'+ tag + r'\b[^>]*?\b' + attribute + r'=")/'
                + re.escape(path) + r'(?:\?v=[0-9a-f]+)?"')
     uri = asset_data_uri(mime, (output / path).read_bytes())
@@ -60,9 +60,9 @@ def optimize_interior_landings(output):
         html = page.read_text()
         lang = 'en' if relative.startswith('en/') else 'uk'
         html, _, _, _ = inline_critical_roboto(output, html, critical_characters(html, controller, lang))
-        html = _embed_url(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
+        html = embed_critical_asset(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
                           'image/webp', output, 2)
-        html = _embed_url(html, 'link', 'href', 'assets/favicon.ico',
+        html = embed_critical_asset(html, 'link', 'href', 'assets/favicon.ico',
                           'image/x-icon', output, 1)
         pages.append((page, _embed_mobile_hero(output, html)))
     for page, html in pages:

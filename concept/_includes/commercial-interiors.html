@@ -1,0 +1,141 @@
+{% assign data = site.data.commercial_interiors %}
+{% assign copy = data[page.lang] %}
+{% assign prefix = '' %}{% if page.lang == 'en' %}{% assign prefix = '/en' %}{% endif %}
+{% assign hero_sizes = '(max-width: 700px) calc(125.5vw - 50px), 62vw' %}
+{% assign project_sizes = '(max-width: 700px) calc(100vw - 40px), calc(45.5vw - 14px)' %}
+{% assign showroom_sizes = '(max-width: 700px) calc(122.6vw - 49px), calc(54vw - 17px)' %}
+{% assign bar_detail_sizes = '(max-width: 700px) calc(116.7vw - 47px), calc(51.4vw - 16px)' %}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16232a">
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  <link rel="preload" as="image" type="image/avif" imagesrcset="{% include commercial-interior-srcset.html asset=data.hero %}" imagesizes="{{ hero_sizes }}" fetchpriority="high">
+  {% include seo.html %}
+  <style>{% include private-house-landing.css commercial=true %}{% include commercial-interiors.css %}</style>
+  {% if page.defer_contact_icons %}
+  <style>
+    .contact-buttons--defer-icons a.contact-button::before { content: none; }
+    .contact-button > .contact-channel-icon {
+      position: absolute;
+      inset-inline-start: var(--contact-button-inline-padding);
+      inset-block-start: calc(50% - 9px);
+      pointer-events: none;
+      filter: url(#contact-icon-ink);
+    }
+  </style>
+  {% endif %}
+</head>
+<body class="house-page commercial-page">
+  <a class="house-skip" href="#main">{{ copy.skip }}</a>
+  <header class="house-header">
+    <a class="house-logo" href="{{ prefix }}/" aria-label="PISKOR Architect">
+      <img src="/assets/piskor-logo.png" width="924" height="234" alt="PISKOR Architect">
+    </a>
+    <nav class="house-nav" aria-label="{{ copy.nav }}"><a href="{{ prefix }}/portfolio/">{{ copy.portfolio }}</a><a href="#contact">{{ copy.contact }}</a></nav>
+    <div class="house-language">
+      <a href="{{ page.uk_url }}" lang="uk" hreflang="uk" aria-label="Українська"{% if page.lang == 'uk' %} aria-current="page"{% endif %}>UA</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ page.en_url }}" lang="en" hreflang="en" aria-label="English"{% if page.lang == 'en' %} aria-current="page"{% endif %}>EN</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="house-hero house-shell" aria-labelledby="service-title">
+      <nav class="house-breadcrumb" aria-label="{{ copy.bread }}"><a href="{{ prefix }}/">{{ copy.home }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ page.service_name }}</span></nav>
+      <div class="house-hero-grid">
+        <div class="house-hero-copy">
+          <h1 id="service-title">{{ copy.title }}</h1>
+          <p class="house-intro">{{ copy.intro }}</p>
+          <div class="commercial-actions">
+            <a class="contact-button" href="#contact">{{ copy.action }} <span aria-hidden="true">↗</span></a>
+            <a class="commercial-secondary" href="#projects">{{ copy.see_projects }} <span aria-hidden="true">↓</span></a>
+          </div>
+          <!-- interior-hero-consent -->
+        </div>
+        <figure>
+          {% include commercial-interior-picture.html asset=data.hero sizes=hero_sizes alt=copy.hero_alt hero=true %}
+          <figcaption><a href="{{ prefix }}{{ data.projects[0].route }}">{{ copy.hero_caption }}</a></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="house-section house-shell house-grid" id="lviv-and-europe" aria-labelledby="geography-title">
+      <h2 id="geography-title">{{ copy.geography_title }}</h2>
+      <div class="house-prose">{% for paragraph in copy.geography %}<p>{{ paragraph }}</p>{% endfor %}</div>
+    </section>
+
+    <section class="house-section house-shell" id="projects" aria-labelledby="projects-title">
+      <div class="house-grid house-section-heading">
+        <h2 id="projects-title">{{ copy.cases_title }}</h2>
+        <p>{{ copy.cases_intro }}</p>
+      </div>
+      <div class="house-projects">
+        {% for project in data.projects %}
+        {% assign item = copy.projects[forloop.index0] %}
+        {% assign sizes = project_sizes %}{% if forloop.index == 2 %}{% assign sizes = showroom_sizes %}{% endif %}
+        <article class="house-project">
+          <figure>{% include commercial-interior-picture.html asset=project.image sizes=sizes alt=item.alt %}</figure>
+          <p class="house-eyebrow">{{ item.type }} · {{ copy.lviv }} · {{ project.area }} {{ copy.area_unit }}</p>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.text }}</p>
+          <a class="house-text-link" href="{{ prefix }}{{ project.route }}">{{ item.link }} <span aria-hidden="true">↗</span></a>
+        </article>
+        {% endfor %}
+      </div>
+
+      <div class="house-detail-gallery commercial-details">
+        {% for project in data.projects %}
+        {% assign item = copy.projects[forloop.index0] %}
+        {% assign sizes = project_sizes %}
+        {% if forloop.first %}{% assign sizes = bar_detail_sizes %}{% elsif forloop.index == 2 %}{% assign sizes = showroom_sizes %}{% endif %}
+        <figure>
+          {% include commercial-interior-picture.html asset=project.detail sizes=sizes alt=item.detail_alt %}
+          <figcaption><strong>{{ item.title }}</strong><br>{{ item.detail_caption }}</figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      <a class="contact-button house-project-cta" href="#contact">{{ copy.action }} <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <section class="house-section house-paper" id="business-types" aria-labelledby="business-types-title">
+      <div class="house-shell">
+        <h2 id="business-types-title">{{ copy.formats_title }}</h2>
+        <div class="house-cards">{% for item in copy.formats %}<article><h3>{{ item.title }}</h3><p>{{ item.text }}</p></article>{% endfor %}</div>
+      </div>
+    </section>
+    <section class="house-section house-shell" id="design-scope" aria-labelledby="scope-title">
+      <h2 id="scope-title">{{ copy.scope_title }}</h2>
+      <p class="commercial-section-intro">{{ copy.scope_intro }}</p>
+      <div class="house-cards">{% for item in copy.scope %}<article><h3>{{ item.title }}</h3><p>{{ item.text }}</p></article>{% endfor %}</div>
+    </section>
+    <section class="house-section house-paper" id="design-process" aria-labelledby="process-title">
+      <div class="house-shell">
+        <h2 id="process-title">{{ copy.process_title }}</h2>
+        <div class="house-cards">{% for item in copy.process %}<article><h3>{{ item.title }}</h3><p>{{ item.text }}</p></article>{% endfor %}</div>
+      </div>
+    </section>
+    <section class="house-section house-shell house-grid" id="related-projects" aria-labelledby="related-title">
+      <div>
+        <h2 id="related-title">{{ copy.related_title }}</h2>
+        <p class="commercial-section-intro">{{ copy.related_intro }}</p>
+      </div>
+      <div class="house-related">{% for link in copy.related %}<a href="{{ prefix }}{{ link.route }}">{{ link.label }} <span aria-hidden="true">↗</span></a>{% endfor %}</div>
+    </section>
+    <section class="house-section house-shell" id="questions" aria-labelledby="faq-title">
+      <div class="house-grid">
+        <h2 id="faq-title">{{ copy.faq_title }}</h2>
+        <div class="house-faq">{% for item in copy.faq %}<details><summary>{{ item.q }}</summary><p>{{ item.a }}</p></details>{% endfor %}</div>
+      </div>
+    </section>
+    <section class="house-contact house-shell" id="contact" aria-labelledby="contact-title">
+      <div class="house-grid">
+        <h2 id="contact-title">{{ copy.contact_title }}</h2>
+        <div>
+          <p>{{ copy.contact_text }}</p>
+          {% include contact-channels.html whatsapp_new_tab=true defer_icons=page.defer_contact_icons %}
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="house-footer"><a href="{{ prefix }}/">PISKOR Architect</a><a href="{{ prefix }}/portfolio/">{{ copy.portfolio }} <span aria-hidden="true">↗</span></a></footer>
+</body>

@@ -122,6 +122,23 @@ function mcpAcceptsJson(request) {
   return accepted.has('application/json') && accepted.has('text/event-stream');
 }
 
+// CF-Connecting-IP is supplied by Cloudflare on the public route. Missing IPs
+// deliberately share a separate fallback; never use client-controlled forwarding headers.
+function mcpClientKey(request) {
+  const ip = request.headers.get('CF-Connecting-IP');
+  return ip && ip.length <= 45 && /^[0-9a-fA-F:.]+$/.test(ip) ? ip.toLowerCase() : 'missing';
+}
+async function mcpLimit(binding, key) {
+  if (typeof binding?.limit !== 'function') throw new Error('Unavailable limiter');
+  const result = await binding.limit({key});
+  if (!mcpObject(result) || typeof result.success !== 'boolean') throw new Error('Invalid limiter result');
+  return result.success;
+}
+function mcpLimitEvent(scope, outcome) {
+  // No request, URL, address, body, or credential is written by application code.
+  console.log(JSON.stringify({event: 'mcp_limit', scope, outcome}));
+}
+
 export async function handleMcp(request, data, env = {}) {
   // Keep old Markdown fixtures and unrelated routes byte-for-byte compatible.
   if (!data.mcp) return null;
@@ -131,6 +148,18 @@ export async function handleMcp(request, data, env = {}) {
     ? data.mcp.publications[url.pathname] : null;
   if (url.pathname !== '/mcp' && !publication) return null;
   if (url.origin !== MCP_ORIGIN) return mcpError(data, undefined, -32600, 'Production origin required.', 403);
+  if (url.pathname === '/mcp' && request.method === 'POST') {
+    let allowed;
+    try { allowed = await mcpLimit(env.MCP_EARLY_RATE_LIMITER, 'mcp:post:v1:' + mcpClientKey(request)); }
+    catch {
+      mcpLimitEvent('post', 'unavailable');
+      return mcpError(data, undefined, -32603, 'Request limiting is temporarily unavailable.', 503);
+    }
+    if (!allowed) {
+      mcpLimitEvent('post', 'denied');
+      return mcpError(data, undefined, -42901, 'Request rate limit exceeded. Retry after 60 seconds.', 429, undefined, {'Retry-After': '60'});
+    }
+  }
   const origin = request.headers.get('Origin');
   const publicCard = publication && url.pathname === '/.well-known/mcp/server-card.json';
   if (!publicCard && origin !== null && origin !== MCP_ORIGIN) return mcpError(data, undefined, -32600, 'Origin is not allowed.', 403);
@@ -236,19 +265,18 @@ export async function handleMcp(request, data, env = {}) {
     const argumentError = mcpArgumentError(input, tool.inputSchema);
     if (argumentError) return mcpResult(data, id, version, {isError: true,
       content: [{type: 'text', text: argumentError}]});
-    // One anonymous key shares the allowance across all tools at each Cloudflare
-    // location. Never derive a key from requests, IP addresses or user identifiers.
-    // A missing or failed binding fails this endpoint closed without an origin fetch.
-    let allowance;
-    try {
-      if (typeof env?.MCP_RATE_LIMITER?.limit !== 'function') throw new Error('Unavailable limiter');
-      allowance = await env.MCP_RATE_LIMITER.limit({key: 'piskor-mcp:tools-call:v1'});
-      if (!mcpObject(allowance) || typeof allowance.success !== 'boolean') throw new Error('Invalid limiter result');
-    } catch {
+    // A separate per-client budget limits actual tool execution, per location.
+    let allowed;
+    try { allowed = await mcpLimit(env.MCP_RATE_LIMITER, 'mcp:tools:v2:' + mcpClientKey(request)); }
+    catch {
+      mcpLimitEvent('tools', 'unavailable');
       return mcpError(data, id, -32603, 'Tool invocation limiting is temporarily unavailable.', 503);
     }
-    if (!allowance.success) return mcpError(data, id, -42901, 'Tool invocation rate limit exceeded. Retry after 60 seconds.',
-      429, undefined, {'Retry-After': '60'});
+    if (!allowed) {
+      mcpLimitEvent('tools', 'denied');
+      return mcpError(data, id, -42901, 'Tool invocation rate limit exceeded. Retry after 60 seconds.',
+        429, undefined, {'Retry-After': '60'});
+    }
     const value = mcpRunTool(data.mcp, tool.name, input);
     if (value === null) return mcpResult(data, id, version, {isError: true,
       content: [{type: 'text', text: 'Project not found in the selected language.'}]});

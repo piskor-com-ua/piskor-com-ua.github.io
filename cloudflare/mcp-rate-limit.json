@@ -1,0 +1,12 @@
+{
+  "description": "PISKOR MCP per-IP burst protection",
+  "expression": "http.request.uri.path eq \"/mcp\"",
+  "action": "block",
+  "enabled": true,
+  "ratelimit": {
+    "characteristics": ["cf.colo.id", "ip.src"],
+    "period": 10,
+    "requests_per_period": 100,
+    "mitigation_timeout": 10
+  }
+}

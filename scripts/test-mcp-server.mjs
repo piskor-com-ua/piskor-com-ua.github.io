@@ -303,10 +303,35 @@ test('Free WAF rule and Worker bindings retain the documented bounded scope', ()
   assert.equal(rule.action, 'block');
   assert.deepEqual(rule.ratelimit, {characteristics:['cf.colo.id', 'ip.src'], period:10, requests_per_period:100, mitigation_timeout:10});
   const config = JSON.parse(readFileSync('cloudflare/wrangler.jsonc'));
+  assert.equal(config.observability.redact_query_string, true);
   assert.equal(config.observability.logs.invocation_logs, false);
+  assert.equal(config.observability.logs.head_sampling_rate, 0.05);
+  assert.equal(config.observability.logs.persist, true);
+  assert.equal(config.observability.traces.enabled, false);
   assert.equal(config.observability.head_sampling_rate, 0.05);
   assert.deepEqual(config.ratelimits.map(({name, namespace_id, simple}) => ({name, namespace_id, simple})), [
     {name:'MCP_EARLY_RATE_LIMITER', namespace_id:'1782407602', simple:{limit:120, period:60}},
     {name:'MCP_RATE_LIMITER', namespace_id:'1782407601', simple:{limit:120, period:60}}
   ]);
+});
+
+
+test('query-bearing denied and unavailable requests never emit a custom log', async () => {
+  const original = console.log;
+  const messages = [];
+  console.log = message => messages.push(message);
+  try {
+    for (const query of ['?', '?token=PISKOR_QUERY_CANARY_123', '?%74oken=PISKOR_QUERY_CANARY_123']) {
+      for (const [limiter, status] of [[{limit: async () => ({success: false})}, 429], [{limit: async () => { throw Error('offline'); }}, 503]]) {
+        const incoming = request('tools/list', {}, {url: `https://piskor.com.ua/mcp${query}`, body: 'PISKOR_BODY_CANARY_123', headers: {'X-Test-Canary': 'PISKOR_HEADER_CANARY_123'}});
+        const response = await handleMcp(incoming, data, {...allowEnv, MCP_EARLY_RATE_LIMITER: limiter});
+        assert.equal(response.status, status);
+        assert.equal(incoming.bodyUsed, false);
+      }
+    }
+    assert.deepEqual(messages, []);
+    const response = await handleMcp(request('tools/list', {}, {body:'PISKOR_BODY_CANARY_123', headers: {'X-Test-Canary':'PISKOR_HEADER_CANARY_123'}}), data, {...allowEnv, MCP_EARLY_RATE_LIMITER: {limit: async () => ({success: false})}});
+    assert.equal(response.status, 429);
+    assert.deepEqual(messages.map(JSON.parse), [{event:'mcp_limit', scope:'post', outcome:'denied'}]);
+  } finally { console.log = original; }
 });

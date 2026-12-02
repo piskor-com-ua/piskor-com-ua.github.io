@@ -152,11 +152,13 @@ export async function handleMcp(request, data, env = {}) {
     let allowed;
     try { allowed = await mcpLimit(env.MCP_EARLY_RATE_LIMITER, 'mcp:post:v1:' + mcpClientKey(request)); }
     catch {
-      mcpLimitEvent('post', 'unavailable');
+      // Cloudflare may attach the request URL to a custom event. Do not emit
+      // events for any query-bearing request, even before platform redaction.
+      if (!hasQuery) mcpLimitEvent('post', 'unavailable');
       return mcpError(data, undefined, -32603, 'Request limiting is temporarily unavailable.', 503);
     }
     if (!allowed) {
-      mcpLimitEvent('post', 'denied');
+      if (!hasQuery) mcpLimitEvent('post', 'denied');
       return mcpError(data, undefined, -42901, 'Request rate limit exceeded. Retry after 60 seconds.', 429, undefined, {'Retry-After': '60'});
     }
   }

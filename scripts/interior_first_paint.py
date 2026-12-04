@@ -18,7 +18,7 @@ def embed_critical_asset(html, tag, attribute, path, mime, output, expected_coun
     return amended
 
 
-def _embed_mobile_hero(output, html):
+def _embed_mobile_hero(output, html, *, inline_quality):
     preload, = re.finditer(r'<link\b[^>]*\bdata-interior-hero-preload\b[^>]*>', html)
     srcset_match = re.search(r'\bimagesrcset="([^"]+)"', preload[0])
     if not srcset_match:
@@ -39,7 +39,7 @@ def _embed_mobile_hero(output, html):
     baseline = output / relative
     # Prepare both representations before replacing the generated 768px file.
     inline_width = 656
-    inline = compact_inline_cover(source, baseline, quality=24, crop=crop_box, width=inline_width)
+    inline = compact_inline_cover(source, baseline, quality=inline_quality, crop=crop_box, width=inline_width)
     responsive = compact_inline_cover(source, baseline, quality=24, crop=crop_box)
     resource = f"{asset_data_uri('image/avif', inline)} {inline_width}w, {candidate}"
     embedded = picture[0].replace(candidate, resource, 1)
@@ -64,7 +64,10 @@ def optimize_interior_landings(output):
                           'image/webp', output, 2)
         html = embed_critical_asset(html, 'link', 'href', 'assets/favicon.ico',
                           'image/x-icon', output, 1)
-        pages.append((page, _embed_mobile_hero(output, html)))
+        # Keep the reviewed crop and large candidates. Only EN sends a smaller
+        # embedded rendition with the HTML on the standard mobile profile.
+        inline_quality = 21 if lang == 'en' else 24
+        pages.append((page, _embed_mobile_hero(output, html, inline_quality=inline_quality)))
     for page, html in pages:
         page.write_text(html)
     return len(pages)

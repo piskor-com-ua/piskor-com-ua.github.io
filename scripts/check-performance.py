@@ -1,4 +1,6 @@
 """Enforce media, discovery and accessibility contracts on the whole public artifact."""
+from base64 import b64decode
+from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 from urllib.parse import urlsplit, parse_qs
@@ -12,6 +14,9 @@ from first_paint import (HOME_INLINE_PAGES, HOME_INLINE_MARKER, PAGE_INLINE_MARK
 from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
 from mobile_lcp_cover_delivery import validate_mobile_lcp_cover
+from portfolio_picture_delivery import PORTFOLIO_PROFILES, expand_portfolio_pictures
+from portfolio_first_paint import (ASPECT, COVER_MARKER, EXTERNAL_MEDIA, INLINE_MEDIA,
+                                   MAX_COVER_BYTES, WIDTH)
 
 
 def card_label_text(node):
@@ -58,7 +63,7 @@ checked_catalog_orders = set()
 
 cards = 0
 for page in output.rglob('*.html'):
-    html = page.read_text()
+    html = expand_portfolio_pictures(output, page, page.read_text())
     validate_zabava_gallery(output, page, html)
     validate_deferred_mobile_media(output, page, html)
     validate_mobile_lcp_cover(output, page, html)
@@ -160,24 +165,40 @@ for page in output.rglob('*.html'):
         styles = root.find(lambda n: n.tag == 'style' and 'data-catalog-styles' in n.attrs)
         assert len(styles) == 1, str(page) + ': missing shared inline catalog styles'
         fonts = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
-        assert {urlsplit(n.attrs['href']).path for n in fonts} == {
-            '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'}
+        assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if relative in PORTFOLIO_PROFILES else {
+            '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
         pictures = root.find(lambda n: n.tag == 'picture' and n.find(lambda child: child.has_class('portfolio-card-cover')))
         assert len(pictures) == len(page_cards), str(page) + ': missing responsive format fallback'
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
         assert len(preloads) == 1, str(page) + ': preload only the first mobile cover'
         preload = preloads[0].attrs
-        first_source = pictures[0].find(lambda n: n.tag == 'source')[0].attrs
+        first_sources = pictures[0].find(lambda n: n.tag == 'source')
+        inline = relative in PORTFOLIO_PROFILES
+        assert len(first_sources) == (2 if inline else 1), str(page) + ': first-card source count'
+        if inline:
+            attrs = first_sources[0].attrs
+            assert COVER_MARKER in attrs and attrs.get('media') == INLINE_MEDIA
+            assert attrs.get('sizes') == first_sources[1].attrs.get('sizes') and attrs.get('type') == 'image/avif'
+            uri, descriptor = attrs['srcset'].split()
+            assert uri.startswith('data:image/avif;base64,') and descriptor == f'{WIDTH}w'
+            payload = b64decode(uri.split(',', 1)[1], validate=True)
+            assert len(payload) <= MAX_COVER_BYTES, str(page) + ': inline cover byte budget'
+            with Image.open(BytesIO(payload)) as opened:
+                assert opened.format == 'AVIF' and opened.size == (WIDTH, round(WIDTH / ASPECT))
+                opened.verify()
+        first_source = first_sources[-1].attrs
         for link_key, source_key in [('imagesrcset', 'srcset'), ('imagesizes', 'sizes'), ('type', 'type'), ('media', 'media')]:
             assert preload.get(link_key) == first_source[source_key], str(page) + ': preload does not match selected cover'
         assert preload.get('fetchpriority') == 'high' and 'href' not in preload
-        html = page.read_text()
-        assert html.index('name="viewport"') < html.index('data-catalog-cover-preload') < html.index('as="font"')
-        for picture in pictures:
-            sources = picture.find(lambda n: n.tag == 'source')
+        assert html.index('name="viewport"') < html.index('data-catalog-cover-preload')
+        if not inline:
+            assert html.index('data-catalog-cover-preload') < html.index('as="font"')
+        for index, picture in enumerate(pictures):
+            sources = picture.find(lambda n: n.tag == 'source' and COVER_MARKER not in n.attrs)
             fallback = picture.find(lambda n: n.tag == 'img')[0]
+            expected_media = EXTERNAL_MEDIA if inline and index == 0 else '(max-width: 700px)'
             assert len(sources) == 1 and sources[0].attrs.get('type') == 'image/avif'
-            assert sources[0].attrs.get('media') == '(max-width: 700px)'
+            assert sources[0].attrs.get('media') == expected_media
             assert sources[0].attrs.get('sizes') == fallback.attrs['sizes']
             alternatives = sources[0].attrs.get(
                 'data-piskor-srcset', sources[0].attrs.get('srcset', '')).split(',')

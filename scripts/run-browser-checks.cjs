@@ -46,7 +46,7 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
     const compatibilityPages = await checkCompatibilityPages(browser, origin);
     const preloadChecks = [];
     for (const [route, width, deviceScaleFactor] of [
-      ['/portfolio/', 390, 1], ['/portfolio/', 412, 1.75], ['/en/portfolio/', 390, 2],
+      ['/portfolio/', 390, 2], ['/en/portfolio/', 390, 2],
       ['/portfolio/2025/', 700, 2], ['/en/portfolio/2026/', 701, 1], ['/portfolio/', 1440, 2]
     ]) {
       const probeContext = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor });
@@ -65,6 +65,34 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       preloadChecks.push({ route, width, deviceScaleFactor, ...result });
       await probeContext.close();
     }
+    for (const route of ['/portfolio/', '/en/portfolio/']) {
+      const inlineCoverContext = await browser.newContext({
+        viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75
+      });
+      try {
+        const probe = await inlineCoverContext.newPage();
+        const requests = [];
+        probe.on('request', request => requests.push(request.url()));
+        await probe.goto(origin + route);
+        const cover = probe.locator('.portfolio-card-cover').first();
+        const delivery = await cover.evaluate(async image => {
+          await image.decode();
+          const { width, height } = image.getBoundingClientRect();
+          const original = image.closest('picture').querySelector('source:not([data-portfolio-inline-cover])');
+          return { inline: image.currentSrc.startsWith('data:image/avif;base64,'),
+            width, height, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
+            originalMedia: original.media };
+        });
+        assert.equal(delivery.inline, true);
+        assert.ok(Math.abs(delivery.width / delivery.height - 1.42) < 0.01);
+        assert.equal(delivery.naturalWidth, 364);
+        assert.ok(Math.abs(delivery.naturalWidth / delivery.naturalHeight - 1.42) < 0.01);
+        assert.ok(!requests.some(url => url.includes('/vienna-classic-apartment/view-16-')));
+        preloadChecks.push({ route, deviceScaleFactor: 1.75, ...delivery });
+      } finally {
+        await inlineCoverContext.close();
+      }
+    }
     const mobileLcpChecks = [];
     const lcpRoutes = JSON.parse(readFileSync('scripts/mobile-si-target-routes.json'))
       .lcp_media_routes.filter(route => !['/portfolio/2026/bedroom-lighting-automation/', '/en/portfolio/2026/bedroom-lighting-automation/'].includes(route));
@@ -79,11 +107,11 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
         await image.evaluate(image => image.decode());
         const result = await image.evaluate(image => ({
           source: image.currentSrc,
-          candidates: image.closest('picture')?.querySelector('source[type="image/avif"]')?.srcset
+          candidates: image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-inline-cover])')?.srcset
             .split(',').map(candidate => new URL(candidate.trim().split(/\s+/)[0], location.href).href) || [],
           matchingPreload: [...document.querySelectorAll('link[rel="preload"][imagesrcset]')]
             .some(link => link.getAttribute('imagesrcset') ===
-              image.closest('picture')?.querySelector('source[type="image/avif"]')?.getAttribute('srcset')),
+              image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-inline-cover])')?.getAttribute('srcset')),
           initiators: performance.getEntriesByName(image.currentSrc).map(entry => entry.initiatorType)
         }));
         const selectedPath = new URL(result.source).pathname;
@@ -144,13 +172,18 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       await page.goto(origin + prefix + '/portfolio/');
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 844 });
-        await page.waitForFunction(extension => {
+        const inline = width === 390;
+        const extension = width === 390 ? '.avif' : '.webp';
+        await page.waitForFunction(({ inline, extension }) => {
           const image = document.querySelector('.portfolio-card-cover');
-          return image.complete && image.naturalWidth > 0 && new URL(image.currentSrc).pathname.endsWith(extension);
-        }, width === 390 ? '.avif' : '.webp');
+          if (!image.complete || !image.naturalWidth) return false;
+          return inline ? image.currentSrc.startsWith('data:image/avif;base64,') :
+            new URL(image.currentSrc).pathname.endsWith(extension);
+        }, { inline, extension });
         const image = page.locator('.portfolio-card-cover').first();
         await image.evaluate(image => image.decode());
-        assert.ok((await image.evaluate(image => image.currentSrc)).includes(width === 390 ? '.avif?' : '.webp?'));
+        const selected = await image.evaluate(image => image.currentSrc);
+        assert.ok(inline ? selected.startsWith('data:image/avif;base64,') : selected.includes(extension + '?'));
       }
       await page.setViewportSize({ width: 390, height: 844 });
       const scripts = [];
@@ -194,15 +227,18 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       ...currentSiManifest.routes.map(entry => entry.route),
     ]);
     for (const route of [...new Set([
-      '/en/portfolio/', '/en/portfolio/2020/sholts-restaurant-drohobych/',
+      '/portfolio/', '/en/portfolio/', '/en/portfolio/2020/sholts-restaurant-drohobych/',
       ...followupRoutes, ...top10Routes, ...highSiRoutes
     ])]) {
       const probeContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
       try {
         const probe = await probeContext.newPage();
         const imageRequests = [];
+        const pictureModules = [];
         probe.on('request', request => {
-          if (request.resourceType() === 'image') imageRequests.push(new URL(request.url()).pathname);
+          const path = new URL(request.url()).pathname;
+          if (request.resourceType() === 'image') imageRequests.push(path);
+          if (path.startsWith('/assets/catalog-pictures/')) pictureModules.push(path);
         });
         await probe.goto(origin + route);
         const cover = probe.locator('.project-cover img,.portfolio-card-cover').first();
@@ -230,11 +266,23 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
           .filter(Boolean).map(value => new URL(value, origin).pathname);
         assert.ok(!imageRequests.some(request => deferredPaths.includes(request)),
           route + ': far-offscreen media was requested before scrolling');
+        const packedModule = await pending.evaluate(picture =>
+          picture.closest('[data-portfolio-pictures]')?.getAttribute('data-portfolio-pictures') ?? null);
+        if (['/portfolio/', '/en/portfolio/'].includes(route)) {
+          assert.ok(packedModule, route + ': missing versioned picture module');
+          assert.deepEqual(pictureModules, [], route + ': catalog modules must wait for the viewport');
+        }
         await pending.scrollIntoViewIfNeeded();
         await probe.waitForFunction(index => {
           const image = document.images[index];
-          return image && !image.hasAttribute('data-piskor-src') && image.complete && image.naturalWidth > 0;
+          return image && !image.closest('picture[data-piskor-deferred-media]') &&
+            !image.hasAttribute('data-piskor-src') && image.complete && image.naturalWidth > 0;
         }, imageIndex);
+        if (packedModule) {
+          const requested = new URL(packedModule, origin).pathname;
+          assert.equal(pictureModules.filter(path => path === requested).length, 1,
+            route + ': the matching catalog module should load once');
+        }
         deferredMediaChecks.push({ route, deferredBeforeScroll: true, decodedAfterScroll: true });
         if (route.includes('sholts-restaurant') || /\/portfolio\/\d{4}\/[^/]+\/$/.test(route)) {
           await probe.locator('button[data-gallery]').last().click();

@@ -93,6 +93,13 @@ print(json.dumps(result))
           await page.waitForFunction(count =>
             document.querySelectorAll('picture[data-zabava-gallery]').length < count, before);
         }
+        if (['/portfolio/', '/en/portfolio/'].includes(route)) {
+          const packed = '[data-portfolio-pictures] picture[data-piskor-deferred-media]';
+          await page.locator(packed).evaluateAll(pictures => {
+            for (const picture of pictures) picture.closest('a').dispatchEvent(new FocusEvent('focusin'));
+          });
+          await page.locator(packed).first().waitFor({ state: 'detached' });
+        }
         await page.evaluate(async () => {
           // Offscreen cards deliberately skip layout in normal browsing. This
           // geometry-only probe must inspect their real image boxes as well.

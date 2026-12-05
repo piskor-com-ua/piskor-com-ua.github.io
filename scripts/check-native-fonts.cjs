@@ -7,6 +7,8 @@ module.exports = async function checkNativeFonts(browser, origin) {
     "import json,sys;sys.path.insert(0,'scripts');from collect_pagespeed import inventory;print(json.dumps([p['route'] for p in inventory('_site','https://piskor.com.ua','font-contract')['pages']]))",
   ], { encoding: 'utf8' }));
   const inlineRoutes = new Set([
+    '/portfolio/',
+    '/en/portfolio/',
     '/en/portfolio/2022/zabava-restaurant-sambir/',
     '/interior-design/',
     '/en/interior-design/',

@@ -14,6 +14,7 @@ from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
 from agent_catalog import Document
 from fingerprint_resources import VERSION
 from optimize_assets import TEXT_SUFFIXES
+from portfolio_picture_delivery import MODULE_ATTR
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / 'cloudflare/cache-policy.json'
@@ -87,6 +88,8 @@ def inventory(site, revision='local'):
                 value = node.attrs.get('src') if node.tag == 'script' else node.attrs.get('href')
                 if value and Path(urlsplit(unescape(value)).path).suffix in {'.css', '.js'}:
                     reference(relative, value)
+            for node in root.find(lambda n: MODULE_ATTR in n.attrs):
+                reference(relative, node.attrs[MODULE_ATTR])
     for record in files.values():
         record['dependencies'] = sorted(set(record['dependencies']))
     if issues:

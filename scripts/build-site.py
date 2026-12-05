@@ -73,7 +73,7 @@ print(f'Optimized route-scoped LCP media: {delivery_optimization["unused"]} unus
       f'{delivery_optimization["saved_bytes"]:,} bytes saved')
 print(f'Re-versioned {fingerprint_resources(out)} media/font resources')
 print(f'Mobile SI cohort offscreen media: {defer_mobile_media(out)}')
-print(f'Portfolio inline covers (bytes): {optimize_portfolio_catalogs(out)}')
+print(f'Portfolio compact covers (bytes): {optimize_portfolio_catalogs(out)}')
 agent_pages = generate_agent_content(out)
 print(f'Compiled service landing pages: {minify_landing_pages(out)}')
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')

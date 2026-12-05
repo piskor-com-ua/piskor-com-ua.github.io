@@ -26,6 +26,7 @@ from interior_first_paint import optimize_interior_landings
 from commercial_first_paint import optimize_commercial_landings
 from landing_minification import minify_landing_pages
 from private_house_first_paint import inline_private_house_assets
+from portfolio_first_paint import optimize_portfolio_catalogs
 from cache_policy import write_report as write_cache_report
 
 parser = argparse.ArgumentParser()
@@ -72,6 +73,7 @@ print(f'Optimized route-scoped LCP media: {delivery_optimization["unused"]} unus
       f'{delivery_optimization["saved_bytes"]:,} bytes saved')
 print(f'Re-versioned {fingerprint_resources(out)} media/font resources')
 print(f'Mobile SI cohort offscreen media: {defer_mobile_media(out)}')
+print(f'Portfolio inline covers (bytes): {optimize_portfolio_catalogs(out)}')
 agent_pages = generate_agent_content(out)
 print(f'Compiled service landing pages: {minify_landing_pages(out)}')
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')

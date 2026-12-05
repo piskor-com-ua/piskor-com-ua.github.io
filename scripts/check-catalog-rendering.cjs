@@ -45,7 +45,7 @@ module.exports = async function checkCatalogRendering(browser, origin, output = 
       const reveal = async article => {
         await article.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await settle();
-        await article.locator('.portfolio-card-cover').evaluate(async image => {
+        await article.locator('picture:not([data-piskor-deferred-media]) .portfolio-card-cover').evaluate(async image => {
           await image.decode();
           if (!image.complete || !image.naturalWidth || !image.naturalHeight) throw Error('Empty catalog cover');
         });

@@ -1,4 +1,5 @@
 """Build the reviewed first-paint profile for the bilingual portfolio catalogs."""
+from hashlib import sha256
 from html import unescape
 from io import BytesIO
 import re
@@ -7,7 +8,7 @@ from urllib.parse import urlsplit
 from PIL import Image, ImageOps
 
 from case_minification import minify_fragment
-from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
+from critical_roboto import consent_copy, critical_characters, inline_critical_roboto
 from first_paint import generated_root, validate_page_inline_scripts
 from interior_first_paint import embed_critical_asset
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
@@ -16,16 +17,19 @@ from portfolio_picture_delivery import GROUP, PORTFOLIO_PROFILES, pack_portfolio
 from zabava_first_paint import transform_critical_payload
 
 PORTFOLIO_TOOLS_MARKER = 'data-portfolio-lazy-agent-tools'
-COVER_MARKER = 'data-portfolio-inline-cover'
-INLINE_MEDIA = '(width <= 420px) and (resolution <= 1.75dppx)'
+COVER_MARKER = 'data-portfolio-compact-cover'
+COVER_PRELOAD_MARKER = 'data-portfolio-compact-preload'
+COMPACT_MEDIA = '(width <= 420px) and (resolution <= 1.75dppx)'
 EXTERNAL_MEDIA = '(width <= 700px) and ((width > 420px) or (resolution > 1.75dppx))'
 AVIF_TYPE = 'image/avif'
+COVER_DIRECTORY = 'assets/responsive/case-cover/catalog/compact'
 WIDTH = 640
 ASPECT = 1.42
 QUALITY = 38
 UK_COVER_QUALITY = 26
 MAX_COVER_BYTES = 12_000
 LOGO = 'assets/responsive/piskor-logo.webp'
+LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
 
 
 def _mobile_cover(output, html, image, *, quality=QUALITY):
@@ -65,11 +69,20 @@ def _optimize_catalog(output, page, language):
     if original.get('media') != '(max-width: 700px)' or _attributes(preload).get('media') != original['media']:
         raise ValueError('Portfolio mobile and desktop candidate breakpoints changed')
     cover = _mobile_cover(output, html, image, quality=UK_COVER_QUALITY if language == 'uk' else QUALITY)
-    uri = asset_data_uri(AVIF_TYPE, cover)
-    inline = (f'<source type="{AVIF_TYPE}" media="{INLINE_MEDIA}" sizes="{original["sizes"]}" '
-              f'srcset="{uri} {WIDTH}w" {COVER_MARKER}>')
-    html = html.replace(source, inline + _replace_attribute(source, 'media', EXTERNAL_MEDIA), 1)
-    html = html.replace(preload, _replace_attribute(preload, 'media', EXTERNAL_MEDIA), 1)
+    digest = sha256(cover).hexdigest()[:12]
+    relative = f'{COVER_DIRECTORY}/{digest}.avif'
+    target = output / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() and target.read_bytes() != cover:
+        raise ValueError('Portfolio compact cover hash collision')
+    target.write_bytes(cover)
+    url = f'/{relative}?v={digest}'
+    compact_source = (f'<source type="{AVIF_TYPE}" media="{COMPACT_MEDIA}" sizes="{original["sizes"]}" '
+                      f'srcset="{url} {WIDTH}w" {COVER_MARKER}>')
+    compact_preload = (f'<link rel="preload" as="image" href="{url}" type="{AVIF_TYPE}" '
+                       f'media="{COMPACT_MEDIA}" fetchpriority="high" {COVER_PRELOAD_MARKER}>')
+    html = html.replace(source, compact_source + _replace_attribute(source, 'media', EXTERNAL_MEDIA), 1)
+    html = html.replace(preload, compact_preload + _replace_attribute(preload, 'media', EXTERNAL_MEDIA), 1)
     html = html.replace(image, _replace_attribute(image, 'decoding', 'sync'), 1)
 
     controller = (output / 'analytics-consent.js').read_text()
@@ -94,7 +107,19 @@ def _optimize_catalog(output, page, language):
     regular = set(map(ord, unescape(' '.join(eyebrows).upper()) + ' ' + title))
     text = critical_characters(font_scope, controller, language, has_notice=False)
     html, _, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
-    html = embed_critical_asset(html, 'source', 'srcset', LOGO, 'image/webp', output, 2)
+    # Use the same logo in the header and footer. Start the one shared image
+    # request early instead of transferring its encoded bytes in the HTML.
+    logo = f'/{LOGO}?v={sha256((output / LOGO).read_bytes()).hexdigest()[:12]}'
+    if html.count(f'srcset="{logo}"') != 2:
+        raise ValueError('Portfolio logo sources do not match the versioned asset')
+    # Keep Chromium from promoting either logo element above the large cover.
+    logo_image = r'(<img\b[^>]*\bsrc="/assets/piskor-logo\.png\?v=[a-f0-9]+"[^>]*)(>)'
+    html, logos = re.subn(logo_image, r'\1 fetchpriority="low"\2', html)
+    if logos != 2:
+        raise ValueError('Unexpected number of portfolio logo images')
+    logo_preload = (f'<link rel="preload" as="image" href="{logo}" type="image/webp" fetchpriority="low" '
+                    f'{LOGO_PRELOAD_MARKER}>')
+    html = html.replace('<style data-catalog-styles', logo_preload + '<style data-catalog-styles', 1)
     icon = r'<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0-9]+" sizes="any">'
     html, count = re.subn(icon, '', html)
     if count != 1:

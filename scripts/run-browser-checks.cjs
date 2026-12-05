@@ -66,11 +66,11 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       await probeContext.close();
     }
     for (const route of ['/portfolio/', '/en/portfolio/']) {
-      const inlineCoverContext = await browser.newContext({
+      const compactCoverContext = await browser.newContext({
         viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75
       });
       try {
-        const probe = await inlineCoverContext.newPage();
+        const probe = await compactCoverContext.newPage();
         const requests = [];
         probe.on('request', request => requests.push(request.url()));
         await probe.goto(origin + route);
@@ -78,19 +78,23 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
         const delivery = await cover.evaluate(async image => {
           await image.decode();
           const { width, height } = image.getBoundingClientRect();
-          const original = image.closest('picture').querySelector('source:not([data-portfolio-inline-cover])');
-          return { inline: image.currentSrc.startsWith('data:image/avif;base64,'),
+          const original = image.closest('picture').querySelector('source:not([data-portfolio-compact-cover])');
+          const preload = document.querySelector('link[data-portfolio-compact-preload]');
+          return { source: image.currentSrc, preload: preload.href,
+            initiators: performance.getEntriesByName(image.currentSrc).map(entry => entry.initiatorType),
             width, height, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
             originalMedia: original.media };
         });
-        assert.equal(delivery.inline, true);
+        assert.equal(delivery.source, delivery.preload);
+        assert.deepEqual(delivery.initiators, ['link']);
+        assert.equal(requests.filter(url => url === delivery.source).length, 1);
         assert.ok(Math.abs(delivery.width / delivery.height - 1.42) < 0.01);
         assert.equal(delivery.naturalWidth, 364);
         assert.ok(Math.abs(delivery.naturalWidth / delivery.naturalHeight - 1.42) < 0.01);
         assert.ok(!requests.some(url => url.includes('/vienna-classic-apartment/view-16-')));
         preloadChecks.push({ route, deviceScaleFactor: 1.75, ...delivery });
       } finally {
-        await inlineCoverContext.close();
+        await compactCoverContext.close();
       }
     }
     const mobileLcpChecks = [];
@@ -107,11 +111,11 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
         await image.evaluate(image => image.decode());
         const result = await image.evaluate(image => ({
           source: image.currentSrc,
-          candidates: image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-inline-cover])')?.srcset
+          candidates: image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-compact-cover])')?.srcset
             .split(',').map(candidate => new URL(candidate.trim().split(/\s+/)[0], location.href).href) || [],
           matchingPreload: [...document.querySelectorAll('link[rel="preload"][imagesrcset]')]
             .some(link => link.getAttribute('imagesrcset') ===
-              image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-inline-cover])')?.getAttribute('srcset')),
+              image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-compact-cover])')?.getAttribute('srcset')),
           initiators: performance.getEntriesByName(image.currentSrc).map(entry => entry.initiatorType)
         }));
         const selectedPath = new URL(result.source).pathname;
@@ -172,18 +176,16 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       await page.goto(origin + prefix + '/portfolio/');
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 844 });
-        const inline = width === 390;
         const extension = width === 390 ? '.avif' : '.webp';
-        await page.waitForFunction(({ inline, extension }) => {
+        await page.waitForFunction(extension => {
           const image = document.querySelector('.portfolio-card-cover');
           if (!image.complete || !image.naturalWidth) return false;
-          return inline ? image.currentSrc.startsWith('data:image/avif;base64,') :
-            new URL(image.currentSrc).pathname.endsWith(extension);
-        }, { inline, extension });
+          return new URL(image.currentSrc).pathname.endsWith(extension);
+        }, extension);
         const image = page.locator('.portfolio-card-cover').first();
         await image.evaluate(image => image.decode());
         const selected = await image.evaluate(image => image.currentSrc);
-        assert.ok(inline ? selected.startsWith('data:image/avif;base64,') : selected.includes(extension + '?'));
+        assert.ok(selected.includes(extension + '?'));
       }
       await page.setViewportSize({ width: 390, height: 844 });
       const scripts = [];

@@ -1,6 +1,4 @@
 """Enforce media, discovery and accessibility contracts on the whole public artifact."""
-from base64 import b64decode
-from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 from urllib.parse import urlsplit, parse_qs
@@ -15,8 +13,9 @@ from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
 from mobile_lcp_cover_delivery import validate_mobile_lcp_cover
 from portfolio_picture_delivery import PORTFOLIO_PROFILES, expand_portfolio_pictures
-from portfolio_first_paint import (ASPECT, COVER_MARKER, EXTERNAL_MEDIA, INLINE_MEDIA,
-                                   MAX_COVER_BYTES, WIDTH)
+from portfolio_first_paint import (ASPECT, COMPACT_MEDIA, COVER_DIRECTORY, COVER_MARKER,
+                                   COVER_PRELOAD_MARKER, EXTERNAL_MEDIA,
+                                   LOGO, LOGO_PRELOAD_MARKER, MAX_COVER_BYTES, WIDTH)
 
 
 def card_label_text(node):
@@ -170,33 +169,50 @@ for page in output.rglob('*.html'):
         pictures = root.find(lambda n: n.tag == 'picture' and n.find(lambda child: child.has_class('portfolio-card-cover')))
         assert len(pictures) == len(page_cards), str(page) + ': missing responsive format fallback'
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
-        assert len(preloads) == 1, str(page) + ': preload only the first mobile cover'
-        preload = preloads[0].attrs
+        compact = relative in PORTFOLIO_PROFILES
+        assert len(preloads) == (3 if compact else 1), str(page) + ': unexpected catalog image preloads'
+        preload, = (node.attrs for node in preloads if 'data-catalog-cover-preload' in node.attrs)
         first_sources = pictures[0].find(lambda n: n.tag == 'source')
-        inline = relative in PORTFOLIO_PROFILES
-        assert len(first_sources) == (2 if inline else 1), str(page) + ': first-card source count'
-        if inline:
+        assert len(first_sources) == (2 if compact else 1), str(page) + ': first-card source count'
+        if compact:
             attrs = first_sources[0].attrs
-            assert COVER_MARKER in attrs and attrs.get('media') == INLINE_MEDIA
+            assert COVER_MARKER in attrs and attrs.get('media') == COMPACT_MEDIA
             assert attrs.get('sizes') == first_sources[1].attrs.get('sizes') and attrs.get('type') == 'image/avif'
-            uri, descriptor = attrs['srcset'].split()
-            assert uri.startswith('data:image/avif;base64,') and descriptor == f'{WIDTH}w'
-            payload = b64decode(uri.split(',', 1)[1], validate=True)
-            assert len(payload) <= MAX_COVER_BYTES, str(page) + ': inline cover byte budget'
-            with Image.open(BytesIO(payload)) as opened:
+            url, descriptor = attrs['srcset'].split()
+            location = urlsplit(url)
+            assert not (location.scheme or location.netloc or location.fragment)
+            assert descriptor == f'{WIDTH}w' and location.path.startswith(f'/{COVER_DIRECTORY}/')
+            resource = output / location.path.lstrip('/')
+            payload = resource.read_bytes()
+            digest = hashlib.sha256(payload).hexdigest()[:12]
+            assert resource.name == f'{digest}.avif' and location.query == f'v={digest}'
+            assert len(payload) <= MAX_COVER_BYTES, str(page) + ': compact cover byte budget'
+            with Image.open(resource) as opened:
                 assert opened.format == 'AVIF' and opened.size == (WIDTH, round(WIDTH / ASPECT))
                 opened.verify()
+            low_density, = (node.attrs for node in preloads if COVER_PRELOAD_MARKER in node.attrs)
+            assert low_density.get('href') == url and low_density.get('type') == attrs.get('type')
+            assert low_density.get('media') == COMPACT_MEDIA and low_density.get('fetchpriority') == 'high'
+            viewport = html.index('name="viewport"')
+            assert viewport < html.index(COVER_PRELOAD_MARKER) < html.index('data-catalog-styles')
+            logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
+            assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
+            assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo
+            assert logo.get('fetchpriority') == 'low'
+            logo_images = root.find(lambda n: n.tag == 'img' and urlsplit(n.attrs.get('src', '')).path
+                                    == '/assets/piskor-logo.png')
+            assert len(logo_images) == 2 and all(n.attrs.get('fetchpriority') == 'low' for n in logo_images)
         first_source = first_sources[-1].attrs
         for link_key, source_key in [('imagesrcset', 'srcset'), ('imagesizes', 'sizes'), ('type', 'type'), ('media', 'media')]:
             assert preload.get(link_key) == first_source[source_key], str(page) + ': preload does not match selected cover'
         assert preload.get('fetchpriority') == 'high' and 'href' not in preload
         assert html.index('name="viewport"') < html.index('data-catalog-cover-preload')
-        if not inline:
+        if not compact:
             assert html.index('data-catalog-cover-preload') < html.index('as="font"')
         for index, picture in enumerate(pictures):
             sources = picture.find(lambda n: n.tag == 'source' and COVER_MARKER not in n.attrs)
             fallback = picture.find(lambda n: n.tag == 'img')[0]
-            expected_media = EXTERNAL_MEDIA if inline and index == 0 else '(max-width: 700px)'
+            expected_media = EXTERNAL_MEDIA if compact and index == 0 else '(max-width: 700px)'
             assert len(sources) == 1 and sources[0].attrs.get('type') == 'image/avif'
             assert sources[0].attrs.get('media') == expected_media
             assert sources[0].attrs.get('sizes') == fallback.attrs['sizes']

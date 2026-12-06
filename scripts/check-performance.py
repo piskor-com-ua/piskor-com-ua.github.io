@@ -1,4 +1,6 @@
 """Enforce media, discovery and accessibility contracts on the whole public artifact."""
+from base64 import b64decode
+from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 from urllib.parse import urlsplit, parse_qs
@@ -14,8 +16,8 @@ from deferred_mobile_media import validate_deferred_mobile_media
 from mobile_lcp_cover_delivery import validate_mobile_lcp_cover
 from portfolio_picture_delivery import PORTFOLIO_PROFILES, expand_portfolio_pictures
 from portfolio_first_paint import (ASPECT, COMPACT_MEDIA, COVER_DIRECTORY, COVER_MARKER,
-                                   COVER_PRELOAD_MARKER, EXTERNAL_MEDIA,
-                                   LOGO, LOGO_PRELOAD_MARKER, MAX_COVER_BYTES, WIDTH)
+                                   EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
+                                   MAX_COVER_BYTES, WIDTH)
 
 
 def card_label_text(node):
@@ -170,7 +172,7 @@ for page in output.rglob('*.html'):
         assert len(pictures) == len(page_cards), str(page) + ': missing responsive format fallback'
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
         compact = relative in PORTFOLIO_PROFILES
-        assert len(preloads) == (3 if compact else 1), str(page) + ': unexpected catalog image preloads'
+        assert len(preloads) == (2 if compact else 1), str(page) + ': unexpected catalog image preloads'
         preload, = (node.attrs for node in preloads if 'data-catalog-cover-preload' in node.attrs)
         first_sources = pictures[0].find(lambda n: n.tag == 'source')
         assert len(first_sources) == (2 if compact else 1), str(page) + ': first-card source count'
@@ -178,23 +180,17 @@ for page in output.rglob('*.html'):
             attrs = first_sources[0].attrs
             assert COVER_MARKER in attrs and attrs.get('media') == COMPACT_MEDIA
             assert attrs.get('sizes') == first_sources[1].attrs.get('sizes') and attrs.get('type') == 'image/avif'
-            url, descriptor = attrs['srcset'].split()
-            location = urlsplit(url)
-            assert not (location.scheme or location.netloc or location.fragment)
-            assert descriptor == f'{WIDTH}w' and location.path.startswith(f'/{COVER_DIRECTORY}/')
-            resource = output / location.path.lstrip('/')
-            payload = resource.read_bytes()
+            uri, descriptor = attrs['srcset'].split()
+            assert uri.startswith('data:image/avif;base64,') and descriptor == f'{WIDTH}w'
+            payload = b64decode(uri.split(',', 1)[1], validate=True)
             digest = hashlib.sha256(payload).hexdigest()[:12]
-            assert resource.name == f'{digest}.avif' and location.query == f'v={digest}'
+            assert (output / COVER_DIRECTORY / f'{digest}.avif').read_bytes() == payload
             assert len(payload) <= MAX_COVER_BYTES, str(page) + ': compact cover byte budget'
-            with Image.open(resource) as opened:
+            with Image.open(BytesIO(payload)) as opened:
                 assert opened.format == 'AVIF' and opened.size == (WIDTH, round(WIDTH / ASPECT))
                 opened.verify()
-            low_density, = (node.attrs for node in preloads if COVER_PRELOAD_MARKER in node.attrs)
-            assert low_density.get('href') == url and low_density.get('type') == attrs.get('type')
-            assert low_density.get('media') == COMPACT_MEDIA and low_density.get('fetchpriority') == 'high'
-            viewport = html.index('name="viewport"')
-            assert viewport < html.index(COVER_PRELOAD_MARKER) < html.index('data-catalog-styles')
+            icon, = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'icon')
+            assert urlsplit(icon.attrs['href']).path == '/assets/favicon-32.png'
             logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
             assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
             assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo

@@ -8,9 +8,8 @@ from urllib.parse import urlsplit
 from PIL import Image, ImageOps
 
 from case_minification import minify_fragment
-from critical_roboto import consent_copy, critical_characters, inline_critical_roboto
+from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from first_paint import generated_root, validate_page_inline_scripts
-from interior_first_paint import embed_critical_asset
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
 from mobile_lcp_cover_delivery import _attributes, _catalog_cover_tags, _replace_attribute
 from portfolio_picture_delivery import GROUP, PORTFOLIO_PROFILES, pack_portfolio_pictures
@@ -18,7 +17,6 @@ from zabava_first_paint import transform_critical_payload
 
 PORTFOLIO_TOOLS_MARKER = 'data-portfolio-lazy-agent-tools'
 COVER_MARKER = 'data-portfolio-compact-cover'
-COVER_PRELOAD_MARKER = 'data-portfolio-compact-preload'
 COMPACT_MEDIA = '(width <= 420px) and (resolution <= 1.75dppx)'
 EXTERNAL_MEDIA = '(width <= 700px) and ((width > 420px) or (resolution > 1.75dppx))'
 AVIF_TYPE = 'image/avif'
@@ -69,6 +67,8 @@ def _optimize_catalog(output, page, language):
     if original.get('media') != '(max-width: 700px)' or _attributes(preload).get('media') != original['media']:
         raise ValueError('Portfolio mobile and desktop candidate breakpoints changed')
     cover = _mobile_cover(output, html, image, quality=UK_COVER_QUALITY if language == 'uk' else QUALITY)
+    # Keep the published file for cached HTML. The same bytes are inline for
+    # the small mobile viewport so the largest image can paint with the HTML.
     digest = sha256(cover).hexdigest()[:12]
     relative = f'{COVER_DIRECTORY}/{digest}.avif'
     target = output / relative
@@ -76,13 +76,11 @@ def _optimize_catalog(output, page, language):
     if target.exists() and target.read_bytes() != cover:
         raise ValueError('Portfolio compact cover hash collision')
     target.write_bytes(cover)
-    url = f'/{relative}?v={digest}'
+    uri = asset_data_uri(AVIF_TYPE, cover)
     compact_source = (f'<source type="{AVIF_TYPE}" media="{COMPACT_MEDIA}" sizes="{original["sizes"]}" '
-                      f'srcset="{url} {WIDTH}w" {COVER_MARKER}>')
-    compact_preload = (f'<link rel="preload" as="image" href="{url}" type="{AVIF_TYPE}" '
-                       f'media="{COMPACT_MEDIA}" fetchpriority="high" {COVER_PRELOAD_MARKER}>')
+                      f'srcset="{uri} {WIDTH}w" {COVER_MARKER}>')
     html = html.replace(source, compact_source + _replace_attribute(source, 'media', EXTERNAL_MEDIA), 1)
-    html = html.replace(preload, compact_preload + _replace_attribute(preload, 'media', EXTERNAL_MEDIA), 1)
+    html = html.replace(preload, _replace_attribute(preload, 'media', EXTERNAL_MEDIA), 1)
     html = html.replace(image, _replace_attribute(image, 'decoding', 'sync'), 1)
 
     controller = (output / 'analytics-consent.js').read_text()
@@ -124,7 +122,6 @@ def _optimize_catalog(output, page, language):
     html, count = re.subn(icon, '', html)
     if count != 1:
         raise ValueError('Unexpected portfolio favicon markup')
-    html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
     html = pack_portfolio_pictures(output, page, html)
 
     script, = CONSENT_SCRIPT.finditer(html)

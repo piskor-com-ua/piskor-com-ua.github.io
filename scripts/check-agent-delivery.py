@@ -244,20 +244,20 @@ def jobs(site, worker_static_queries=False):
         '/private-house-architecture/', '/en/private-house-architecture/',
         '/interior-design/', '/en/interior-design/',
         '/commercial-interiors/', '/en/commercial-interiors/') if route in mapping)
-    static_queries = ('/', '/en/', *landing_routes)
-    for route in (*static_queries, '/portfolio/', '/en/portfolio/'):
+    static_queries = ('/', '/en/', *landing_routes, '/portfolio/', '/en/portfolio/')
+    for route in static_queries:
         path = route.lstrip('/') + 'index.html'
         for values in ([], ['*/*'], ['text/markdown;q=1'], ['text/markdown;q=0'], ['text/html,text/markdown'],
                        ['text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'],
                        ['text/markdown', 'text/markdown']):
             add(route, path, 'text/html', values, 'negative-accept')
         for query in ('utm_source=delivery-verifier', 'lang=en', 'lang=uk', 'lang=en&lang=uk', 'lang=uk&lang=en'):
-            if worker_static_queries and route in static_queries and query == 'utm_source=delivery-verifier':
+            if worker_static_queries and query == 'utm_source=delivery-verifier':
                 add(route + '?' + query, mapping[route].lstrip('/'), 'text/markdown', ['text/markdown'],
                     'negotiated', markdown=mapping[route])
             else:
                 add(route + '?' + query, path, 'text/html', ['text/markdown'], 'negative-query')
-        if worker_static_queries and route in static_queries:
+        if worker_static_queries:
             for query in ('freshness=delivery-verifier&x=1&x=2', '%6cang=en', 'utm_source=test&lang=en'):
                 if query == 'freshness=delivery-verifier&x=1&x=2':
                     add(route + '?' + query, mapping[route].lstrip('/'), 'text/markdown', ['text/markdown'],

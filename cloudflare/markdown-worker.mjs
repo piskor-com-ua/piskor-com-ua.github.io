@@ -2,8 +2,10 @@ import {handleMcp} from './mcp-server.mjs';
 // PUBLIC_PAGE_DATA is prepended by the artifact-only deterministic generator.
 const DISCOVERY = '</.well-known/ard.json>; rel="ard"; type="application/ard+json", </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </llms.txt>; rel="describedby"; type="text/plain"';
 const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
+const PORTFOLIO_CATALOGS = new Set(['/portfolio/', '/en/portfolio/']);
 const STATIC_MARKDOWN_PAGES = new Set([
   '/', '/en/',
+  ...PORTFOLIO_CATALOGS,
   '/private-house-architecture/', '/en/private-house-architecture/',
   '/interior-design/', '/en/interior-design/',
   '/commercial-interiors/', '/en/commercial-interiors/',
@@ -130,12 +132,13 @@ function precompressedHtml(request, data, env) {
 }
 
 export function diagnosticParameters(request, env, revision, nowSeconds) {
-  const url = new URL(request.url);
   const raw = env.MD_DIAGNOSTIC_START;
-  if (url.origin !== 'https://piskor.com.ua' || url.pathname !== '/' || request.method !== 'GET' ||
-      typeof raw !== 'string' || !/^\d{10}$/.test(raw)) return null;
+  if (typeof raw !== 'string' || !/^\d{10}$/.test(raw) || request.method !== 'GET') return null;
   const start = Number(raw);
   if (nowSeconds < start || nowSeconds >= start + 180) return null;
+  const url = new URL(request.url);
+  if (url.origin !== 'https://piskor.com.ua' ||
+      (url.pathname !== '/' && !PORTFOLIO_CATALOGS.has(url.pathname))) return null;
   const accept = request.headers.get('Accept');
   const classification = accept === null ? 'missing' : accept === 'text/markdown' ? 'exact' :
     accept.includes('text/html') ? 'html' : 'other';
@@ -188,8 +191,14 @@ export async function handle(request, env, context, data, dependencies = {}) {
       'Link': DISCOVERY,
       'X-Piskor-Markdown-Version': data.revision,
     });
-    return publicDocumentResponse(request, env, {path: markdown, body: document.body},
+    const response = await publicDocumentResponse(request, env, {path: markdown, body: document.body},
       headers, documentCache);
+    // The diagnostic belongs to the client response, never the stored copy.
+    if (PORTFOLIO_CATALOGS.has(url.pathname)) {
+      const diagnostic = diagnosticParameters(request, env, data.revision, nowSeconds);
+      if (diagnostic) response.headers.set('Content-Type', headers.get('Content-Type') + diagnostic);
+    }
+    return response;
   }
   const html = precompressedHtml(request, data, env);
   if (html) return html;

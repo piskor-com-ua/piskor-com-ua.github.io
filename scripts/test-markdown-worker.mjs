@@ -15,7 +15,8 @@ for (const [url, body, language] of [['/agent-markdown/index.md', '# Прост�
 const landingRoutes = ['/private-house-architecture/', '/en/private-house-architecture/',
   '/interior-design/', '/en/interior-design/',
   '/commercial-interiors/', '/en/commercial-interiors/'];
-for (const route of landingRoutes) {
+const portfolioRoutes = ['/portfolio/', '/en/portfolio/'];
+for (const route of [...landingRoutes, ...portfolioRoutes, '/portfolio/2026/', '/en/portfolio/2026/']) {
   const language = route.startsWith('/en/') ? 'en' : 'uk';
   const path = '/agent-markdown' + route + 'index.md';
   const body = '# ' + route + '\n';
@@ -194,7 +195,7 @@ test('negative Accept, duplicate combined values, query and unknown routes prese
 });
 
 test('static page query negotiation preserves exact language, Accept and decoded lang behavior', async () => {
-  const routes = ['/', '/en/', ...landingRoutes];
+  const routes = ['/', '/en/', ...landingRoutes, ...portfolioRoutes];
   for (const root of routes) for (const method of ['GET', 'HEAD']) {
     const expected = data.documents[data.pages[root].markdown];
     for (const query of ['?utm_source=test', '?cache=123&other=yes', '?arbitrary=a%20b', '?q=lang%3Den']) {
@@ -214,7 +215,7 @@ test('static page query negotiation preserves exact language, Accept and decoded
       assert.equal(result.actual, result.response);
     }
   }
-  for (const route of ['/portfolio/?cache=1', '/en/portfolio/?cache=1', '/agent-markdown/en/index.md?cache=1', '/unknown/?cache=1']) {
+  for (const route of ['/portfolio/2026/?cache=1', '/en/portfolio/2026/?cache=1', '/agent-markdown/en/index.md?cache=1', '/unknown/?cache=1']) {
     const result = await passthrough(route, {headers: {Accept: 'text/markdown'}});
     assert.equal(result.actual, result.response);
   }
@@ -244,7 +245,7 @@ test('bounded root HTML diagnostic adds only fixed Content-Type parameters, no a
   const ct = result.actual.headers.get('Content-Type');
   assert.match(ct, /query-present=yes; method=GET; accept-class=html; accept-length=\d+$/);
   assert.equal(ct.includes('secret'), false);
-  assert.equal(diagnosticParameters(new Request(origin + '/portfolio/'), env, data.revision, 1800000001), null);
+  assert.equal(diagnosticParameters(new Request(origin + '/portfolio/2026/'), env, data.revision, 1800000001), null);
   assert.equal(diagnosticParameters(new Request(origin + '/'), {MD_DIAGNOSTIC_START: 'invalid'}, data.revision, 1800000001), null);
 });
 
@@ -257,6 +258,26 @@ class PublicDocumentCache {
   async delete(request) {return this.entries.delete(request.url);}
 }
 const edgeEnv = {PUBLIC_EDGE_CACHE_ENABLED: 'true', HTML_PRECOMPRESSED_DISABLED: 'true'};
+
+test('portfolio diagnostic marks a query on the negotiated response without changing the edge copy', async () => {
+  const cache = new PublicDocumentCache();
+  const env = {...edgeEnv, MD_DIAGNOSTIC_START: '1800000000'};
+  for (const route of portfolioRoutes) {
+    const request = new Request(origin + route + '?probe=not-reflected', {headers: {
+      Accept: 'text/markdown', 'Cache-Control': 'no-cache',
+    }});
+    const noOrigin = () => { throw Error('Unexpected origin request'); };
+    const active = await handle(request, env, {}, data, {cache, fetch: noOrigin, nowSeconds: 1800000001});
+    assert.match(active.headers.get('Content-Type'), /^text\/markdown; charset=utf-8; piskor-md-version=1{40}; query-present=yes; method=GET; accept-class=exact; accept-length=13$/);
+    assert.equal(await active.text(), data.documents[data.pages[route].markdown].body);
+    const stored = cache.entries.get(origin + active.headers.get('X-Piskor-Edge-Key'));
+    assert.equal(stored.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
+    const canonical = new Request(origin + route, {headers: {Accept: 'text/markdown'}});
+    const later = await handle(canonical, env, {}, data, {cache, fetch: noOrigin, nowSeconds: 1800000180});
+    assert.equal(later.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
+    assert.equal(later.headers.get('X-Piskor-Edge-Cache'), 'HIT');
+  }
+});
 
 test('public Markdown uses a month edge copy, shared GET/HEAD key and fresh release headers', async () => {
   const cache = new PublicDocumentCache();
@@ -356,7 +377,7 @@ test('empty authorization and presence marker bypass an already warm public docu
 
 test('strict negotiation runs before caching; negative Accept and query variants remain origin responses', async () => {
   const cache = new PublicDocumentCache();
-  for (const [route, accept] of [['/', 'text/markdown;q=1'], ['/', 'text/markdown, text/markdown'], ['/portfolio/?x=1', 'text/markdown']]) {
+  for (const [route, accept] of [['/', 'text/markdown;q=1'], ['/', 'text/markdown, text/markdown'], ['/portfolio/2026/?x=1', 'text/markdown']]) {
     const original = new Response('<html>Origin</html>');
     const response = await handle(new Request(origin + route, {headers: {Accept: accept}}), edgeEnv, {}, data, {cache, fetch: () => original});
     assert.equal(response, original);

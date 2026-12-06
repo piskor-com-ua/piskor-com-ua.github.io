@@ -10,6 +10,7 @@
   },
   "response_header_rule": {
     "phase": "http_response_headers_transform",
+    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/private-house-architecture/\" \"/en/private-house-architecture/\" \"/interior-design/\" \"/en/interior-design/\" \"/commercial-interiors/\" \"/en/commercial-interiors/\" \"/portfolio/\" \"/en/portfolio/\"} and http.response.content_type.media_type eq \"text/html\")",
     "description": "Omit Speed Brain fetch on service landings",
     "action": "rewrite",
     "action_parameters": {

@@ -79,15 +79,12 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
           await image.decode();
           const { width, height } = image.getBoundingClientRect();
           const original = image.closest('picture').querySelector('source:not([data-portfolio-compact-cover])');
-          const preload = document.querySelector('link[data-portfolio-compact-preload]');
-          return { source: image.currentSrc, preload: preload.href,
-            initiators: performance.getEntriesByName(image.currentSrc).map(entry => entry.initiatorType),
+          return { inline: image.currentSrc.startsWith('data:image/avif;base64,'),
             width, height, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
             originalMedia: original.media };
         });
-        assert.equal(delivery.source, delivery.preload);
-        assert.deepEqual(delivery.initiators, ['link']);
-        assert.equal(requests.filter(url => url === delivery.source).length, 1);
+        assert.equal(delivery.inline, true);
+        assert.ok(!requests.some(url => url.includes('/case-cover/catalog/compact/')));
         assert.ok(Math.abs(delivery.width / delivery.height - 1.42) < 0.01);
         assert.equal(delivery.naturalWidth, 364);
         assert.ok(Math.abs(delivery.naturalWidth / delivery.naturalHeight - 1.42) < 0.01);
@@ -180,12 +177,13 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
         await page.waitForFunction(extension => {
           const image = document.querySelector('.portfolio-card-cover');
           if (!image.complete || !image.naturalWidth) return false;
-          return new URL(image.currentSrc).pathname.endsWith(extension);
+          return extension === '.avif' ? image.currentSrc.startsWith('data:image/avif;base64,') :
+            new URL(image.currentSrc).pathname.endsWith(extension);
         }, extension);
         const image = page.locator('.portfolio-card-cover').first();
         await image.evaluate(image => image.decode());
         const selected = await image.evaluate(image => image.currentSrc);
-        assert.ok(selected.includes(extension + '?'));
+        assert.ok(selected.startsWith('data:image/avif;base64,') || selected.includes(extension + '?'));
       }
       await page.setViewportSize({ width: 390, height: 844 });
       const scripts = [];

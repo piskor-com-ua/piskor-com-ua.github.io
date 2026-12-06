@@ -132,9 +132,14 @@ def _optimize_catalog(output, page, language):
     html = html[:script.start(2)] + consent + html[script.end(2):]
     html = transform_critical_payload(output, html, marker=PORTFOLIO_TOOLS_MARKER)
 
-    # Below all cards, the contact masks and footer can wait until the visitor
-    # scrolls or follows the contact link. Leave both sections in the document.
-    html = html.replace('</style>', '#contact,.footer{content-visibility:auto;'
+    # The shared aspect ratio already reserves each image frame. Skip rendering
+    # offscreen pictures without estimating card heights or delaying the LCP cover.
+    # The contact and footer retain their existing offscreen layout policy.
+    html = html.replace('</style>',
+                        '.catalog-projects article+article .portfolio-card-image,'
+                        '.catalog-year-group+.catalog-year-group .portfolio-card-image'
+                        '{content-visibility:auto}'
+                        '#contact,.footer{content-visibility:auto;'
                         'contain-intrinsic-block-size:auto 360px}</style>', 1)
     structured, = re.findall(r'<script type="application/ld\+json">.*?</script>', html, re.S)
     controller_start = html.index('<script data-inline-page-critical="agent-tools.js"')

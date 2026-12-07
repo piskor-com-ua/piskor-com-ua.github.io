@@ -16,7 +16,8 @@ const landingRoutes = ['/private-house-architecture/', '/en/private-house-archit
   '/interior-design/', '/en/interior-design/',
   '/commercial-interiors/', '/en/commercial-interiors/'];
 const portfolioRoutes = ['/portfolio/', '/en/portfolio/'];
-for (const route of [...landingRoutes, ...portfolioRoutes, '/portfolio/2026/', '/en/portfolio/2026/']) {
+const vashaRoute = '/en/portfolio/2021/vasha-terasa-showroom/';
+for (const route of [...landingRoutes, ...portfolioRoutes, vashaRoute, '/portfolio/2026/', '/en/portfolio/2026/']) {
   const language = route.startsWith('/en/') ? 'en' : 'uk';
   const path = '/agent-markdown' + route + 'index.md';
   const body = '# ' + route + '\n';
@@ -195,7 +196,7 @@ test('negative Accept, duplicate combined values, query and unknown routes prese
 });
 
 test('static page query negotiation preserves exact language, Accept and decoded lang behavior', async () => {
-  const routes = ['/', '/en/', ...landingRoutes, ...portfolioRoutes];
+  const routes = ['/', '/en/', ...landingRoutes, ...portfolioRoutes, vashaRoute];
   for (const root of routes) for (const method of ['GET', 'HEAD']) {
     const expected = data.documents[data.pages[root].markdown];
     for (const query of ['?utm_source=test', '?cache=123&other=yes', '?arbitrary=a%20b', '?q=lang%3Den']) {

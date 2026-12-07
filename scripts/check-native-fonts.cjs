@@ -6,10 +6,12 @@ module.exports = async function checkNativeFonts(browser, origin) {
   const routes = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
     "import json,sys;sys.path.insert(0,'scripts');from collect_pagespeed import inventory;print(json.dumps([p['route'] for p in inventory('_site','https://piskor.com.ua','font-contract')['pages']]))",
   ], { encoding: 'utf8' }));
+  const vashaRoute = '/en/portfolio/2021/vasha-terasa-showroom/';
   const inlineRoutes = new Set([
     '/portfolio/',
     '/en/portfolio/',
     '/en/portfolio/2022/zabava-restaurant-sambir/',
+    vashaRoute,
     '/interior-design/',
     '/en/interior-design/',
     '/private-house-architecture/',
@@ -48,19 +50,28 @@ module.exports = async function checkNativeFonts(browser, origin) {
             .filter(rule => rule.type === CSSRule.FONT_FACE_RULE)
             .map(rule => ({family: rule.style.fontFamily, weight: rule.style.fontWeight,
               display: rule.style.fontDisplay, range: rule.style.unicodeRange,
-              inline: rule.style.src.includes('data:font/woff2;base64,')})),
+              inline: rule.style.src.match(/data:font\/woff2;base64,[A-Za-z0-9+/=]+/)?.[0] ?? null})),
           preloads: [...document.querySelectorAll('link[rel="preload"][as="font"]')]
-            .map(link => ({ href: link.getAttribute('href'), media: link.media })),
+            .map(link => ({ href: link.getAttribute('href'), media: link.media, type: link.type,
+              crossOrigin: link.crossOrigin })),
         }));
         assert.ok(result.family.includes('Roboto'), route + ': original font family changed');
         if (inlineRoutes.has(route)) {
-          assert.deepEqual(result.preloads, [], route + ': inline font must not retain an unused preload');
           const faces = result.faces.filter(face => face.family.replace(/["']/g, '') === 'Roboto');
           assert.equal(faces.length, 4, route + ': original complementary faces missing');
           const critical = faces.filter(face => face.inline);
           assert.equal(critical.length, 2);
           assert.deepEqual(critical.map(face => face.weight).sort(), ['300', '400']);
           assert.ok(faces.every(face => face.display === 'swap'));
+          if (route === vashaRoute) {
+            assert.equal(result.preloads.length, 1, route + ': exactly one shared inline Roboto preload is required');
+            const [preload] = result.preloads;
+            assert.equal(preload.type, 'font/woff2');
+            assert.equal(preload.crossOrigin, 'anonymous');
+            assert.ok(critical.every(face => face.inline === preload.href), route + ': preload does not match both faces');
+          } else {
+            assert.deepEqual(result.preloads, [], route + ': inline font must not retain an unused preload');
+          }
           for (const weight of ['300', '400']) {
             const fallback = faces.filter(face => face.weight === weight && !face.inline);
             assert.equal(fallback.length, 1);

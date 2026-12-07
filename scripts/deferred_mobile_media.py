@@ -28,6 +28,7 @@ COMMERCIAL_ROUTES = frozenset('/' + path.removesuffix('index.html') for path in 
 # The commercial gallery fixes each image's aspect ratio in CSS. A shared
 # transparent pixel lets the Ukrainian preview decode one placeholder instead of eight.
 COMMERCIAL_UK_ROUTE = '/commercial-interiors/'
+COMPACT_GALLERY_ROUTE = '/en/portfolio/2021/vasha-terasa-showroom/'
 TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 CONTROLLER = Path(__file__).with_name('deferred-mobile-media-controller.js')
 SCRIPT_MARKER = 'data-piskor-deferred-media-controller'
@@ -276,7 +277,7 @@ def _picture_img(original, require_lazy=True):
     return images[0], attrs
 
 
-def _prepare_picture(original, kind, placeholder=None):
+def _prepare_picture(original, kind, placeholder=None, *, compact=False):
     image, attrs = _picture_img(original)
     if kind == 'catalog' and attrs.get('fetchpriority') == 'high':
         raise ValueError('The eager catalog cover must not be deferred')
@@ -296,6 +297,9 @@ def _prepare_picture(original, kind, placeholder=None):
         return tag
 
     active = re.sub(r'<(?:img|source)\b[^>]*>', defer_tag, original, flags=re.I)
+    if compact:
+        active = re.sub(r'<source\b[^>]*>', '', active, flags=re.I)
+        active = re.sub(r' data-piskor-(?:srcset|src)="[^"]+"', '', active)
     if PICTURE_MARKER in active:
         raise ValueError('Picture was already transformed')
     active = active.replace('<picture', '<picture ' + PICTURE_MARKER, 1)
@@ -309,21 +313,45 @@ def _controller_tag(controller, root_margin='250px 0px'):
             + controller + '</script>')
 
 
+DEFERRED_PICTURE_PAIR = re.compile(
+    r'(<picture\b[^>]*\b' + PICTURE_MARKER + r'[^>]*>.*?</picture>)'
+    r'<noscript\b[^>]*\b' + FALLBACK_MARKER + r'[^>]*>(.*?)</noscript>', re.S)
+
+
+def _controller_for_route(source, route):
+    if route != COMPACT_GALLERY_ROUTE:
+        return source
+    # The native fallback already holds the complete responsive picture.
+    # Parse that static markup in an inert template when the picture activates.
+    activation = re.search(r"^      for \(const node of picture\.querySelectorAll\('\[data-piskor-srcset\]'\)\).*?"
+                           r"^      observer\?\.unobserve\(image\);$", source, re.M | re.S)
+    if not activation:
+        raise ValueError('Compact gallery no longer matches the deferred controller')
+    return source[:activation.start()] + '''      const fallback = picture.nextElementSibling;
+      if (!fallback?.hasAttribute('data-piskor-deferred-media-fallback')) return;
+      const template = document.createElement('template');
+      template.innerHTML = fallback.textContent;
+      const original = template.content.firstElementChild;
+      if (original?.tagName !== 'PICTURE') return;
+      observer?.unobserve(picture.querySelector('img'));
+      picture.removeAttribute('data-piskor-deferred-media');
+      picture.replaceWith(original);''' + source[activation.end():]
+
+
 def restore_deferred_mobile_media(html):
     """Restore original pictures for exact compatibility-content comparison."""
     if PICTURE_MARKER not in html and SCRIPT_MARKER not in html and FALLBACK_MARKER not in html:
         return html
-    pattern = re.compile(
-        r'(<picture\b[^>]*\b' + PICTURE_MARKER + r'[^>]*>.*?</picture>)'
-        r'<noscript\b[^>]*\b' + FALLBACK_MARKER + r'[^>]*>(.*?)</noscript>', re.S)
-    matches = list(pattern.finditer(html))
+    matches = list(DEFERRED_PICTURE_PAIR.finditer(html))
     if not matches or len(matches) != html.count(FALLBACK_MARKER):
         raise ValueError('Cannot normalize deferred pictures for compatibility validation')
-    html = pattern.sub(lambda match: match[2], html)
+    html = DEFERRED_PICTURE_PAIR.sub(lambda match: match[2], html)
     html = re.sub(r'<noscript\b[^>]*\b' + STYLE_MARKER + r'[^>]*>.*?</noscript>', '', html, flags=re.S)
     tag = re.search(r'<script\b[^>]*\b' + SCRIPT_MARKER + r'[^>]*>', html)
     attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', tag[0])) if tag else {}
-    script = _controller_tag(CONTROLLER.read_text(),
+    canonical = re.search(r'<link rel="canonical" href="https://piskor\.com\.ua([^"]+)">', html)
+    source = _controller_for_route(CONTROLLER.read_text(), canonical[1] if canonical else None)
+    script = _controller_tag(source,
                              attrs.get('data-piskor-deferred-media-root-margin', '250px 0px'))
     if html.count(script) != 1:
         raise ValueError('Cannot normalize changed deferred-media controller')
@@ -364,11 +392,13 @@ def transform_page(html, controller, route=None):
 
     placeholder = TRANSPARENT_PIXEL if route == COMMERCIAL_UK_ROUTE else None
     for start, end, original, kind in reversed(selected):
-        html = html[:start] + _prepare_picture(original, kind, placeholder) + html[end:]
+        rendered = _prepare_picture(original, kind, placeholder, compact=route == COMPACT_GALLERY_ROUTE)
+        html = html[:start] + rendered + html[end:]
     if html.count('</head>') != 1 or html.count('</body>') != 1:
         raise ValueError('Expected one document head/body')
     html = html.replace('</head>', FALLBACK_STYLE + '</head>', 1)
-    script = _controller_tag(controller, target_root_margin(route) if route else '250px 0px')
+    script = _controller_tag(_controller_for_route(controller, route),
+                             target_root_margin(route) if route else '250px 0px')
     # Keep each route's contiguous DOM-ready payload in its original order.
     # Engineering runs its scene controller before registering agent tools.
     critical = re.search(r'<script\b[^>]*\bdata-inline-page-critical=["\'](?:engineering-automation|agent-tools)\.js["\']', html)
@@ -439,7 +469,7 @@ def validate_deferred_mobile_media(output, page, html):
 
     from agent_catalog import Document
     from case_minification import minify_fragment
-    script = _controller_tag(CONTROLLER.read_text(), target_root_margin(route))
+    script = _controller_tag(_controller_for_route(CONTROLLER.read_text(), route), target_root_margin(route))
     if script not in html and minify_fragment(script) not in html:
         raise ValueError('Deferred-media controller source/hash differs from reviewed source')
     root = Document(html).root
@@ -451,6 +481,13 @@ def validate_deferred_mobile_media(output, page, html):
         raise ValueError('Deferred image/controller coverage differs')
     if len(styles) != 1 or 'picture[' + PICTURE_MARKER + ']{display:none!important}' not in html:
         raise ValueError('Missing native no-JavaScript image fallback styling')
+    if route == COMPACT_GALLERY_ROUTE:
+        pairs = list(DEFERRED_PICTURE_PAIR.finditer(html))
+        if len(pairs) != len(active) or any(
+                pair[0] != _prepare_picture(pair[2], 'gallery', compact=True) for pair in pairs):
+            raise ValueError('Compact gallery placeholder differs from its native fallback')
+        return
+
     fallback_pictures = []
     for fallback in fallbacks:
         pictures = fallback.find(lambda node: node.tag == 'picture')

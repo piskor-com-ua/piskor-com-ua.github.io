@@ -174,11 +174,24 @@ print(json.dumps(result))
           for (const image of document.querySelectorAll('.project-cover img,.gallery-grid img,.portfolio-card-cover')) {
             const errors = [];
             try {
-              const deferred = image.hasAttribute('data-piskor-src');
-              const source = [...(image.closest('picture')?.querySelectorAll('source') || [])].find(source =>
+              const picture = image.closest('picture');
+              const deferred = picture?.hasAttribute('data-piskor-deferred-media') ?? false;
+              let recipe = picture;
+              let fallbackImage = image;
+              if (deferred && !image.hasAttribute('data-piskor-src')) {
+                const fallback = picture.nextElementSibling;
+                if (!fallback?.hasAttribute('data-piskor-deferred-media-fallback')) {
+                  throw Error('Missing native picture fallback');
+                }
+                const template = document.createElement('template');
+                template.innerHTML = fallback.textContent;
+                recipe = template.content.firstElementChild;
+                fallbackImage = recipe.querySelector('img');
+              }
+              const source = [...(recipe?.querySelectorAll('source') || [])].find(source =>
                 (!source.media || matchMedia(source.media).matches) && ['image/avif', 'image/webp'].includes(source.type));
               const srcset = source?.getAttribute('srcset') || source?.getAttribute('data-piskor-srcset') ||
-                image.getAttribute('data-piskor-srcset') || image.srcset;
+                fallbackImage.getAttribute('data-piskor-srcset') || fallbackImage.srcset;
               const candidates = srcset ? parseGeneratedSrcset(srcset).map(({ url, width }) => {
                 const size = dimensions[filePath(url)];
                 if (!size || size[0] !== width) throw Error('Descriptor does not match image header');
@@ -194,7 +207,7 @@ print(json.dumps(result))
               const sourceHeightWidth = boxHeight * native.width / native.height;
               const referenceWidth = style.objectFit === 'cover' ? Math.max(boxWidth, sourceHeightWidth)
                 : style.objectFit === 'contain' ? Math.min(boxWidth, sourceHeightWidth) : boxWidth;
-              const declared = declaredWidth(source?.sizes || image.sizes);
+              const declared = declaredWidth(source?.sizes || fallbackImage.sizes);
               const fullNative = candidates.length === 1 && !!source;
               if (!fullNative && declared + 1 < referenceWidth) errors.push('sizes understates cropped source width');
               const requiredPixels = Math.min(native.width, referenceWidth * dpr);
@@ -203,7 +216,7 @@ print(json.dumps(result))
               if (selected && selected[0] + 2 < requiredPixels) errors.push('Selected candidate undersamples cropped source');
               const predicted = [...candidates].sort((a, b) => a.width - b.width).find(candidate => candidate.width >= declared * dpr) || native;
               if (predicted.width + 2 < requiredPixels) errors.push('Declared candidates would undersample cropped source');
-              output.push({ source: image.getAttribute('data-piskor-src') || image.getAttribute('src'), deferred,
+              output.push({ source: fallbackImage.getAttribute('data-piskor-src') || fallbackImage.getAttribute('src'), deferred,
                 section: image.closest('[id]')?.id || null,
                 objectFit: style.objectFit, aspectRatio: style.aspectRatio, boxWidth, boxHeight,
                 sourceNative: [native.width, native.height], referenceWidth, declaredWidth: declared,

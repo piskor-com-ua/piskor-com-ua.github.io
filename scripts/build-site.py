@@ -27,7 +27,7 @@ from commercial_first_paint import optimize_commercial_landings
 from landing_minification import minify_landing_pages
 from private_house_first_paint import inline_private_house_assets
 from portfolio_first_paint import optimize_portfolio_catalogs
-from vasha_cover_delivery import optimize_vasha_first_paint
+from case_cover_first_paint import optimize_case_cover_first_paint
 from cache_policy import write_report as write_cache_report
 
 parser = argparse.ArgumentParser()
@@ -75,7 +75,7 @@ print(f'Optimized route-scoped LCP media: {delivery_optimization["unused"]} unus
 print(f'Re-versioned {fingerprint_resources(out)} media/font resources')
 print(f'Mobile SI cohort offscreen media: {defer_mobile_media(out)}')
 print(f'Portfolio compact covers (bytes): {optimize_portfolio_catalogs(out)}')
-print(f'Vasha Terasa EN compact cover (bytes): {optimize_vasha_first_paint(out)}')
+print(f'English case compact covers (bytes): {optimize_case_cover_first_paint(out)}')
 agent_pages = generate_agent_content(out)
 print(f'Compiled service landing pages: {minify_landing_pages(out)}')
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')

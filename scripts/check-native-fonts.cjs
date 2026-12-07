@@ -6,12 +6,15 @@ module.exports = async function checkNativeFonts(browser, origin) {
   const routes = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
     "import json,sys;sys.path.insert(0,'scripts');from collect_pagespeed import inventory;print(json.dumps([p['route'] for p in inventory('_site','https://piskor.com.ua','font-contract')['pages']]))",
   ], { encoding: 'utf8' }));
-  const vashaRoute = '/en/portfolio/2021/vasha-terasa-showroom/';
+  const sharedInlinePreloadRoutes = new Set([
+    '/en/portfolio/2021/vasha-terasa-showroom/',
+    '/en/portfolio/2024/fitme-fitness-club/',
+  ]);
   const inlineRoutes = new Set([
     '/portfolio/',
     '/en/portfolio/',
     '/en/portfolio/2022/zabava-restaurant-sambir/',
-    vashaRoute,
+    ...sharedInlinePreloadRoutes,
     '/interior-design/',
     '/en/interior-design/',
     '/private-house-architecture/',
@@ -63,7 +66,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
           assert.equal(critical.length, 2);
           assert.deepEqual(critical.map(face => face.weight).sort(), ['300', '400']);
           assert.ok(faces.every(face => face.display === 'swap'));
-          if (route === vashaRoute) {
+          if (sharedInlinePreloadRoutes.has(route)) {
             assert.equal(result.preloads.length, 1, route + ': exactly one shared inline Roboto preload is required');
             const [preload] = result.preloads;
             assert.equal(preload.type, 'font/woff2');

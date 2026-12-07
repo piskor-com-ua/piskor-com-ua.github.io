@@ -244,9 +244,10 @@ def jobs(site, worker_static_queries=False):
         '/private-house-architecture/', '/en/private-house-architecture/',
         '/interior-design/', '/en/interior-design/',
         '/commercial-interiors/', '/en/commercial-interiors/') if route in mapping)
-    vasha = '/en/portfolio/2021/vasha-terasa-showroom/'
-    static_queries = ('/', '/en/', *landing_routes, '/portfolio/', '/en/portfolio/',
-                      *(route for route in (vasha,) if route in mapping))
+    static_cases = tuple(route for route in (
+        '/en/portfolio/2021/vasha-terasa-showroom/',
+        '/en/portfolio/2024/fitme-fitness-club/') if route in mapping)
+    static_queries = ('/', '/en/', *landing_routes, '/portfolio/', '/en/portfolio/', *static_cases)
     for route in static_queries:
         path = route.lstrip('/') + 'index.html'
         for values in ([], ['*/*'], ['text/markdown;q=1'], ['text/markdown;q=0'], ['text/html,text/markdown'],

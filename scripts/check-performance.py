@@ -14,6 +14,7 @@ from first_paint import (HOME_INLINE_PAGES, HOME_INLINE_MARKER, PAGE_INLINE_MARK
 from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
 from mobile_lcp_cover_delivery import validate_mobile_lcp_cover
+from vasha_cover_delivery import validate_vasha_cover
 from portfolio_picture_delivery import PORTFOLIO_PROFILES, expand_portfolio_pictures
 from portfolio_first_paint import (ASPECT, COMPACT_MEDIA, COVER_DIRECTORY, COVER_MARKER,
                                    EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
@@ -68,6 +69,7 @@ for page in output.rglob('*.html'):
     validate_zabava_gallery(output, page, html)
     validate_deferred_mobile_media(output, page, html)
     validate_mobile_lcp_cover(output, page, html)
+    validate_vasha_cover(output, page, html)
     semantic_html = re.sub(
         r'<noscript data-piskor-deferred-media-fallback>.*?</noscript>',
         '', html, flags=re.S)

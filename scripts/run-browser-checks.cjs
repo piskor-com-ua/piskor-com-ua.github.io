@@ -228,7 +228,7 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
     ]);
     for (const route of [...new Set([
       '/portfolio/', '/en/portfolio/', '/en/portfolio/2020/sholts-restaurant-drohobych/',
-      ...followupRoutes, ...top10Routes, ...highSiRoutes
+      '/en/portfolio/2021/vasha-terasa-showroom/', ...followupRoutes, ...top10Routes, ...highSiRoutes
     ])]) {
       const probeContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
       try {
@@ -256,7 +256,16 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
           Array.prototype.indexOf.call(document.images, image));
         const initial = await pending.evaluate(picture => {
           const image = picture.querySelector('img');
-          return { top: picture.getBoundingClientRect().top, source: image.getAttribute('data-piskor-src'),
+          const top = picture.getBoundingClientRect().top;
+          const fallback = picture.nextElementSibling;
+          if (!image.hasAttribute('data-piskor-src') &&
+              fallback?.hasAttribute('data-piskor-deferred-media-fallback')) {
+            const template = document.createElement('template');
+            template.innerHTML = fallback.textContent;
+            return { top, source: template.content.querySelector('img').getAttribute('src'),
+              srcsets: [...template.content.querySelectorAll('[srcset]')].map(node => node.getAttribute('srcset')) };
+          }
+          return { top, source: image.getAttribute('data-piskor-src'),
             srcsets: [...picture.querySelectorAll('[data-piskor-srcset]')]
               .map(node => node.getAttribute('data-piskor-srcset')) };
         });

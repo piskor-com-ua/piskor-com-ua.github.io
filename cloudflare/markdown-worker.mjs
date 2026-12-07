@@ -10,6 +10,7 @@ const STATIC_MARKDOWN_PAGES = new Set([
   '/interior-design/', '/en/interior-design/',
   '/commercial-interiors/', '/en/commercial-interiors/',
   '/en/portfolio/2021/vasha-terasa-showroom/',
+  '/en/portfolio/2024/fitme-fitness-club/',
 ]);
 const decodedHtml = new WeakMap();
 export const PUBLIC_EDGE_TTL = 2678400;

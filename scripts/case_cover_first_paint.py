@@ -22,6 +22,7 @@ class CaseCover:
     marker: str
     quality: int
     max_bytes: int
+    inline_header_logo: bool = False
 
 
 CASES = {
@@ -36,6 +37,7 @@ CASES = {
         'data-fitme-inline-cover',
         quality=40,
         max_bytes=13_200,
+        inline_header_logo=True,
     ),
 }
 COVER_MEDIA = '(width <= 420px) and (resolution <= 1.75dppx)'
@@ -109,9 +111,17 @@ def _optimize_case(output, page, profile):
     ])))
     characters = critical_characters(html, controller, 'en', has_notice=False)
     html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular)
-    # Both logo elements share the existing cacheable WebP. Keep the logo
-    # lower-priority than the cover and avoid carrying its bytes in the HTML.
+    # Keep logo requests below the cover priority. FitMe embeds the shared
+    # WebP in the header so it appears without a second network round trip.
     html, logos = LOGO_IMAGE.subn(r'\1 fetchpriority="low"\2', html)
+    if profile.inline_header_logo:
+        header, end_header, content = html.partition('</header>')
+        header = embed_critical_asset(header, 'source', 'srcset', LOGO, 'image/webp', output, 1)
+        header, header_logos = LOGO_IMAGE.subn(r'\1 decoding="sync"\2', header)
+        content, footer_logos = LOGO_IMAGE.subn(r'\1 loading="lazy"\2', content)
+        if not end_header or header_logos != 1 or footer_logos != 1:
+            raise ValueError(f'Expected one header logo and one footer logo: {page}')
+        html = header + end_header + content
     html = embed_critical_asset(html, 'link', 'href', FAVICON_PNG, 'image/png', output, 1)
     html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
     # Use the exact URL shared by both scoped Roboto faces. This starts font
@@ -154,9 +164,18 @@ def validate_case_cover_first_paint(output, page, html):
         cover.verify()
     logos = LOGO_IMAGE.findall(html)
     logo_sources = re.findall(r'<source\b[^>]*\bsrcset="/' + re.escape(LOGO) + r'\?v=[a-f0-9]+"', html)
-    if len(logos) != 2 or len(logo_sources) != 2 or any(
+    if len(logos) != 2 or any(
             _attributes(image).get('fetchpriority') != 'low' for image, _ in logos):
         raise ValueError(f'Case must use the original shared logo at low priority: {page}')
+    if profile.inline_header_logo:
+        header, _, content = html.partition('</header>')
+        logo = asset_data_uri('image/webp', (output / LOGO).read_bytes())
+        if (header.count(f'srcset="{logo}"') != 1 or len(logo_sources) != 1 or
+                logo_sources[0] not in content or _attributes(logos[0][0]).get('decoding') != 'sync' or
+                _attributes(logos[1][0]).get('loading') != 'lazy'):
+            raise ValueError(f'Expected the exact inline header logo and lazy footer logo: {page}')
+    elif len(logo_sources) != 2:
+        raise ValueError(f'Case must retain both versioned logo sources: {page}')
     metadata = Document(html).root
     icons = metadata.find(lambda node: node.tag == 'link' and node.attrs.get('rel') == 'icon')
     inline_png = asset_data_uri('image/png', (output / FAVICON_PNG).read_bytes())

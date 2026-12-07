@@ -9,6 +9,7 @@ const STATIC_MARKDOWN_PAGES = new Set([
   '/private-house-architecture/', '/en/private-house-architecture/',
   '/interior-design/', '/en/interior-design/',
   '/commercial-interiors/', '/en/commercial-interiors/',
+  '/en/portfolio/2021/vasha-terasa-showroom/',
 ]);
 const decodedHtml = new WeakMap();
 export const PUBLIC_EDGE_TTL = 2678400;

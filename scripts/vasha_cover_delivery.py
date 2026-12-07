@@ -24,6 +24,7 @@ COVER_MARKER = 'data-vasha-compact-cover'
 MAX_BYTES = 12_000
 GEOMETRY = '.project-cover img{width:100%;height:min(72vw,730px);object-fit:cover;object-position:center 58%}'
 LOGO = 'assets/responsive/piskor-logo.webp'
+LOGO_IMAGE = re.compile(r'(<img\b[^>]*\bsrc="/assets/piskor-logo\.png\?v=[a-f0-9]+"[^>]*)(>)')
 FAVICON_PNG = 'assets/favicon-32.png'
 FAVICON_ICO = re.compile(r'(<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0-9]+" sizes="any")>')
 DESKTOP_ICON_MEDIA = '(min-width: 701px)'
@@ -84,10 +85,9 @@ def optimize_vasha_first_paint(output):
     ])))
     characters = critical_characters(html, controller, 'en', has_notice=False)
     html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular)
-    # Keep the existing image pixels and make the mobile logo and tab icon
-    # available with the document. A late standalone request for either can
-    # occupy a connection that the browser needs during the first render.
-    html = embed_critical_asset(html, 'source', 'srcset', LOGO, 'image/webp', output, 2)
+    # Both logo elements share the existing cacheable WebP. Keep the logo
+    # lower-priority than the cover and avoid carrying its bytes in the HTML.
+    html, logos = LOGO_IMAGE.subn(r'\1 fetchpriority="low"\2', html)
     html = embed_critical_asset(html, 'link', 'href', FAVICON_PNG, 'image/png', output, 1)
     html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
     # Use the exact URL shared by both scoped Roboto faces. This starts font
@@ -95,8 +95,8 @@ def optimize_vasha_first_paint(output):
     hint = (f'<link rel="preload" as="font" type="font/woff2" crossorigin '
             f'href="{asset_data_uri("font/woff2", font)}">')
     html, viewports = VIEWPORT.subn(lambda tag: tag[0] + hint, html)
-    if icons != 1 or viewports != 1:
-        raise ValueError('Vasha Terasa is missing its desktop icon or viewport')
+    if logos != 2 or icons != 1 or viewports != 1:
+        raise ValueError('Vasha Terasa is missing its logos, desktop icon or viewport')
     page.write_text(html)
     return len(encoded)
 
@@ -124,10 +124,11 @@ def validate_vasha_cover(output, page, html):
         if cover.format != 'AVIF' or cover.size != COVER_SIZE:
             raise ValueError('Vasha Terasa inline cover has unexpected dimensions')
         cover.verify()
-    logos = re.findall(r'<source\b[^>]*\bsrcset="(data:image/webp;base64,[^"]+)"', html)
-    inline_logo = asset_data_uri('image/webp', (output / LOGO).read_bytes())
-    if logos != [inline_logo, inline_logo]:
-        raise ValueError('Vasha Terasa logo differs from the original asset')
+    logos = LOGO_IMAGE.findall(html)
+    logo_sources = re.findall(r'<source\b[^>]*\bsrcset="/' + re.escape(LOGO) + r'\?v=[a-f0-9]+"', html)
+    if len(logos) != 2 or len(logo_sources) != 2 or any(
+            _attributes(image).get('fetchpriority') != 'low' for image, _ in logos):
+        raise ValueError('Vasha Terasa must use the original shared logo at low priority')
     metadata = Document(html).root
     icons = metadata.find(lambda node: node.tag == 'link' and node.attrs.get('rel') == 'icon')
     inline_png = asset_data_uri('image/png', (output / FAVICON_PNG).read_bytes())

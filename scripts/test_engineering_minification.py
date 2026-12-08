@@ -1,11 +1,46 @@
+from base64 import b64decode
 from pathlib import Path
 import tempfile
 import unittest
 
-from engineering_minification import minify_engineering_pages, validate_engineering_consent, ROUTES
+from agent_catalog import Document
+from engineering_minification import (HERO_SIZES, MOBILE_FRAME, ROUTES,
+                                      inline_engineering_mobile_frame,
+                                      minify_engineering_pages, validate_engineering_consent)
 
 
 class EngineeringMinificationTest(unittest.TestCase):
+    def test_inline_mobile_frame_reuses_bytes_and_disables_only_the_matching_preload(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / '.nojekyll').touch()
+            candidate = root / MOBILE_FRAME
+            candidate.parent.mkdir(parents=True)
+            candidate.write_bytes(b'original 640w AVIF bytes')
+            srcset = f'/{MOBILE_FRAME.as_posix()}?v=example 640w, /assets/living-day-960.avif?v=example 960w'
+            html = (f'<link rel="preload" as="image" type="image/avif" imagesrcset="{srcset}" '
+                    f'imagesizes="{HERO_SIZES}" fetchpriority="high" data-engineering-hero-preload>'
+                    f'<picture><source type="image/avif" srcset="{srcset}" sizes="{HERO_SIZES}">'
+                    '<img src="/assets/living-day.webp" alt="Вітальня" data-engineering-hero></picture>')
+            uk, en = (root / route for route in ROUTES)
+            for page in (uk, en):
+                page.parent.mkdir(parents=True)
+                page.write_text(html)
+
+            self.assertEqual(inline_engineering_mobile_frame(root), len(candidate.read_bytes()))
+            document = Document(uk.read_text()).root
+            inline, native = (node.attrs for node in document.find(lambda n: n.tag == 'source'))
+            preload, = document.find(lambda n: n.tag == 'link')
+            uri, descriptor = inline['srcset'].split()
+            self.assertEqual(inline['media'], '(width <= 413px) and (resolution <= 1.75dppx)')
+            self.assertEqual(descriptor, '640w')
+            self.assertEqual(b64decode(uri.removeprefix('data:image/avif;base64,')), candidate.read_bytes())
+            self.assertEqual(preload.attrs['media'], '(width > 413px) or (resolution > 1.75dppx)')
+            self.assertEqual(preload.attrs['imagesrcset'], native['srcset'])
+            self.assertEqual(preload.attrs['imagesizes'], native['sizes'])
+            self.assertEqual(document.find(lambda n: n.tag == 'img')[0].attrs['alt'], 'Вітальня')
+            self.assertEqual(en.read_text(), html)
+
     def test_exact_consent_transform_scoped_pages_and_atomic_failure(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

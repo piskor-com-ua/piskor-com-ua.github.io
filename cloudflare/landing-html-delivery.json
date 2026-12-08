@@ -10,7 +10,7 @@
   },
   "response_header_rule": {
     "phase": "http_response_headers_transform",
-    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/private-house-architecture/\" \"/en/private-house-architecture/\" \"/interior-design/\" \"/en/interior-design/\" \"/commercial-interiors/\" \"/en/commercial-interiors/\" \"/portfolio/\" \"/en/portfolio/\" \"/en/portfolio/2021/vasha-terasa-showroom/\" \"/en/portfolio/2022/shingle-house-pidriasne/\" \"/en/portfolio/2024/fitme-fitness-club/\"} and http.response.content_type.media_type eq \"text/html\")",
+    "expression": "(http.host eq \"piskor.com.ua\" and http.request.method in {\"GET\" \"HEAD\"} and http.request.uri.path in {\"/private-house-architecture/\" \"/en/private-house-architecture/\" \"/interior-design/\" \"/en/interior-design/\" \"/commercial-interiors/\" \"/en/commercial-interiors/\" \"/portfolio/\" \"/en/portfolio/\" \"/en/portfolio/2021/vasha-terasa-showroom/\" \"/en/portfolio/2022/shingle-house-pidriasne/\" \"/en/portfolio/2024/fitme-fitness-club/\" \"/engineering-automation/\"} and http.response.content_type.media_type eq \"text/html\")",
     "description": "Omit Speed Brain fetch on service landings",
     "action": "rewrite",
     "action_parameters": {

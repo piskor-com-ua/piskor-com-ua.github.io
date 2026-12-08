@@ -2,6 +2,8 @@ import {handleMcp} from './mcp-server.mjs';
 // PUBLIC_PAGE_DATA is prepended by the artifact-only deterministic generator.
 const DISCOVERY = '</.well-known/ard.json>; rel="ard"; type="application/ard+json", </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </llms.txt>; rel="describedby"; type="text/plain"';
 const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
+const ENGINEERING_HTML_ROUTE = '/engineering-automation/';
+const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-automation.br';
 const PORTFOLIO_CATALOGS = new Set(['/portfolio/', '/en/portfolio/']);
 const STATIC_MARKDOWN_PAGES = new Set([
   '/', '/en/',
@@ -90,32 +92,81 @@ function explicitlyAcceptsBrotli(value) {
   return Boolean(match) && (match[1] === undefined || Number(match[1]) > 0);
 }
 
-function precompressedHtml(request, data, env) {
-  if (env.HTML_PRECOMPRESSED_DISABLED === 'true') return null;
+async function cachedEngineeringHtml(body, item, etag, headers, cache) {
+  if (!cache || typeof cache.match !== 'function' || typeof cache.put !== 'function') {
+    headers.set('X-Piskor-Edge-Cache', 'UNAVAILABLE');
+    return body;
+  }
+  const url = new URL(ENGINEERING_BROTLI_CACHE_PATH, 'https://piskor.com.ua');
+  url.searchParams.set('v', item.encodedSha256);
+  const key = new Request(url, {method: 'GET'});
+  let state = 'MISS';
+  try {
+    const hit = await cache.match(key);
+    if (hit) {
+      const stored = new Uint8Array(await hit.arrayBuffer());
+      const maxAge = /(?:^|,)\s*max-age=(\d+)(?:\s*,|$)/.exec(hit.headers.get('Cache-Control') || '');
+      if (hit.status === 200 && hit.headers.get('ETag') === etag && Number(maxAge?.[1]) >= PUBLIC_EDGE_TTL &&
+          stored.length === body.length && stored.every((byte, index) => byte === body[index])) {
+        body = stored;
+        state = 'HIT';
+      } else {
+        state = 'REPAIRED';
+        await cache.delete?.(key);
+      }
+    }
+    if (state !== 'HIT') {
+      // Store the exact Brotli bytes as binary. Rebuild negotiated HTML headers
+      // for the current release on each response, including when Cache API hits.
+      await cache.put(key, new Response(body, {headers: {
+        'Content-Type': 'application/octet-stream', 'ETag': etag,
+        'Cache-Control': `public, max-age=${PUBLIC_EDGE_TTL}, no-transform`,
+      }}));
+    }
+    headers.set('X-Piskor-Edge-Cache', state);
+    headers.set('X-Piskor-Edge-TTL', String(PUBLIC_EDGE_TTL));
+    headers.set('X-Piskor-Edge-Key', url.pathname + url.search);
+    headers.set('X-Piskor-Edge-Purge-Prefix', url.host + url.pathname);
+  } catch {
+    headers.set('X-Piskor-Edge-Cache', 'ERROR');
+  }
+  return body;
+}
+
+async function precompressedHtml(request, data, env, cache) {
   const url = new URL(request.url);
+  const engineering = url.pathname === ENGINEERING_HTML_ROUTE;
+  if (engineering) {
+    if (env.ENGINEERING_HTML_PRECOMPRESSED_DISABLED === 'true' || env.PUBLIC_EDGE_CACHE_ENABLED !== 'true' ||
+        request.headers.has('Authorization') || request.headers.has('X-Piskor-Authorization-Present')) return null;
+  } else if (url.pathname !== HTML_ROUTE || env.HTML_PRECOMPRESSED_DISABLED === 'true') return null;
   // Cloudflare normalizes the header to br,gzip. Only its original client
   // value establishes consent to Brotli; missing/null/empty CF values do not.
   // Plain Fetch Request environments have no cf property and use the header.
   const clientEncoding = request.cf === undefined
     ? request.headers.get('Accept-Encoding') : request.cf?.clientAcceptEncoding;
-  if (url.origin !== 'https://piskor.com.ua' || url.pathname !== HTML_ROUTE || url.search ||
+  if (url.origin !== 'https://piskor.com.ua' || url.search ||
       !['GET', 'HEAD'].includes(request.method) || request.headers.get('Accept') === 'text/markdown' ||
       !explicitlyAcceptsBrotli(clientEncoding)) return null;
-  const item = data.html?.[HTML_ROUTE];
-  if (!item || item.encoding !== 'br' || item.language !== 'en' || item.revision !== data.revision ||
+  const item = data.html?.[url.pathname];
+  const language = engineering ? 'uk' : 'en';
+  if (!item || item.encoding !== 'br' || item.language !== language || item.revision !== data.revision ||
+      (engineering && item.quality !== 11) ||
       !/^[a-f0-9]{64}$/.test(item.sha256) || !/^[a-f0-9]{64}$/.test(item.encodedSha256) ||
       !Number.isSafeInteger(item.bytes) || item.bytes <= 0 ||
       !Number.isSafeInteger(item.encodedBytes) || item.encodedBytes <= 0 ||
       typeof item.bodyBase64 !== 'string') return null;
   const etag = `"sha256-${item.encodedSha256}-br"`;
   const headers = new Headers({
-    'Content-Type': 'text/html; charset=utf-8', 'Content-Language': 'en',
-    'Content-Encoding': 'br', 'Cache-Control': 'public, max-age=600, no-transform',
+    'Content-Type': 'text/html; charset=utf-8', 'Content-Language': language,
+    'Content-Encoding': 'br', 'Cache-Control': engineering ?
+      'public, max-age=0, must-revalidate, no-transform' : 'public, max-age=600, no-transform',
     'Vary': 'Accept, Accept-Encoding', 'ETag': etag,
     'Access-Control-Allow-Origin': '*',
     'Content-Signal': 'ai-input=yes, ai-train=no, search=yes',
     'Link': DISCOVERY, 'X-Piskor-HTML-Version': data.revision, 'X-Piskor-HTML-SHA256': item.sha256,
   });
+  if (engineering) headers.set('X-Piskor-HTML-Brotli-Quality', String(item.quality));
   const condition = request.headers.get('If-None-Match');
   const unchanged = condition?.split(',').some(part => part.trim() === '*' || part.trim().replace(/^W\//, '') === etag);
   const status = unchanged ? 304 : 200;
@@ -128,6 +179,7 @@ function precompressedHtml(request, data, env) {
       if (body.byteLength !== item.encodedBytes) return null;
       decodedHtml.set(item, body);
     }
+    if (engineering) body = await cachedEngineeringHtml(body, item, etag, headers, cache);
   }
   // Cloudflare requires manual for already encoded bytes. No Content-Length:
   // Workers derives the actual transmitted size from this fixed Uint8Array.
@@ -164,6 +216,9 @@ export async function handle(request, env, context, data, dependencies = {}) {
   const originFetch = dependencies.fetch ?? fetch;
   const nowSeconds = dependencies.nowSeconds ?? Date.now() / 1000;
   const url = new URL(request.url);
+  if (url.origin === 'https://piskor.com.ua' && url.pathname === ENGINEERING_BROTLI_CACHE_PATH) {
+    return new Response(null, {status: 404, headers: {'Cache-Control': 'no-store'}});
+  }
   const readable = request.method === 'GET' || request.method === 'HEAD';
   let markdown = null;
   if (url.origin === 'https://piskor.com.ua' && readable) {
@@ -203,7 +258,7 @@ export async function handle(request, env, context, data, dependencies = {}) {
     }
     return response;
   }
-  const html = precompressedHtml(request, data, env);
+  const html = await precompressedHtml(request, data, env, documentCache);
   if (html) return html;
   const response = await originFetch(request);
   const diagnostic = diagnosticParameters(request, env, data.revision, nowSeconds);

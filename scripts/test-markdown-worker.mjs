@@ -264,6 +264,59 @@ class PublicDocumentCache {
 }
 const edgeEnv = {PUBLIC_EDGE_CACHE_ENABLED: 'true', HTML_PRECOMPRESSED_DISABLED: 'true'};
 
+test('engineering Brotli 11 stores only public binary bytes in a separate month cache', async () => {
+  const route = '/engineering-automation/';
+  const cache = new PublicDocumentCache();
+  const body = Buffer.from('<html lang="uk"><p>Інженерна автоматизація</p></html>');
+  const encoded = brotliCompressSync(body, {params: {[constants.BROTLI_PARAM_QUALITY]: 11}});
+  const item = {...htmlItem, bodyBase64: encoded.toString('base64'), quality: 11, language: 'uk',
+    bytes: body.length, sha256: digest(body), encodedBytes: encoded.length, encodedSha256: digest(encoded)};
+  const source = {...data, pages: {...data.pages, [route]: {markdown: '/agent-markdown/index.md'}}, html: {[route]: item}};
+  const request = new Request(origin + route, {headers: {'Accept-Encoding': 'br', Accept: 'text/html'}});
+  const noOrigin = () => {throw Error('Unexpected origin request');};
+  const expectedKey = '/.well-known/piskor-cache/engineering-automation.br?v=' + digest(encoded);
+  for (const state of ['MISS', 'HIT']) {
+    const result = await handle(request, edgeEnv, {}, source, {cache, fetch: noOrigin});
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get('Content-Language'), 'uk');
+    assert.equal(result.headers.get('Content-Encoding'), 'br');
+    assert.equal(result.headers.get('X-Piskor-HTML-Brotli-Quality'), '11');
+    assert.equal(result.headers.get('Cache-Control'), 'public, max-age=0, must-revalidate, no-transform');
+    assert.equal(result.headers.get('X-Piskor-Edge-Cache'), state);
+    assert.equal(result.headers.get('X-Piskor-Edge-TTL'), '2678400');
+    assert.equal(result.headers.get('X-Piskor-Edge-Key'), expectedKey);
+    assert.deepEqual(Buffer.from(await result.arrayBuffer()), encoded);
+  }
+  const stored = cache.entries.get(origin + expectedKey);
+  assert.equal(stored.headers.get('Content-Encoding'), null);
+  assert.equal(stored.headers.get('Content-Type'), 'application/octet-stream');
+  assert.equal(stored.headers.get('Cache-Control'), 'public, max-age=2678400, no-transform');
+  assert.equal(cache.writes, 1);
+  const inaccessible = await handle(new Request(origin + expectedKey), edgeEnv, {}, source, {cache, fetch: noOrigin});
+  assert.equal(inaccessible.status, 404);
+  assert.equal(inaccessible.headers.get('Cache-Control'), 'no-store');
+
+  const hits = cache.matches;
+  const fallback = () => new Response('origin');
+  for (const [path, headers, environment] of [
+    [route, {Authorization: 'Bearer test'}, edgeEnv],
+    [route, {Authorization: ''}, edgeEnv],
+    [route, {'X-Piskor-Authorization-Present': '1'}, edgeEnv],
+    [route + '?v=1', {}, edgeEnv],
+    [route, {'Accept-Encoding': 'gzip, br;q=0'}, edgeEnv],
+    [route, {}, {...edgeEnv, ENGINEERING_HTML_PRECOMPRESSED_DISABLED: 'true'}],
+  ]) {
+    const control = await handle(new Request(origin + path, {headers: {'Accept-Encoding': 'br', ...headers}}),
+      environment, {}, source, {cache, fetch: fallback});
+    assert.equal(await control.text(), 'origin');
+  }
+  assert.equal(cache.matches, hits);
+  const markdown = await handle(new Request(origin + route, {headers: {Accept: 'text/markdown', 'Accept-Encoding': 'br'}}),
+    edgeEnv, {}, source, {cache, fetch: noOrigin});
+  assert.equal(markdown.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
+  assert.notEqual(markdown.headers.get('X-Piskor-Edge-Key'), expectedKey);
+});
+
 test('portfolio diagnostic marks a query on the negotiated response without changing the edge copy', async () => {
   const cache = new PublicDocumentCache();
   const env = {...edgeEnv, MD_DIAGNOSTIC_START: '1800000000'};

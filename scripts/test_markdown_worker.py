@@ -87,7 +87,7 @@ class MarkdownWorkerBuild(unittest.TestCase):
                               (b'<meta charset=', b'<meta http-equiv="refresh" content="0;url=/"><meta charset=')):
             with self.subTest(after=after):
                 page.write_bytes(original.replace(before, after))
-                with self.assertRaisesRegex(ValueError, 'canonical English'):
+                with self.assertRaisesRegex(ValueError, 'indexable canonical page'):
                     worker.build(self.site, self.root / 'bad', REVISION)
         page.unlink()
         with self.assertRaisesRegex(ValueError, 'Missing/escaping'):

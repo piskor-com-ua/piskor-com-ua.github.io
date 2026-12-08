@@ -108,7 +108,19 @@ for page in output.rglob('*.html'):
                         if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-regular-subset.woff2']
         assert len(regular_font) == 1 and 'crossorigin' in regular_font[0].attrs, (
             str(page) + ': PSI critical request chain font must be preloaded once with CORS')
-    if relative_page in {'engineering-automation/index.html', 'en/engineering-automation/index.html'}:
+    if relative_page == 'engineering-automation/index.html':
+        inline_roboto = re.findall(
+            r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
+            r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
+        assert len(inline_roboto) == 2 and {weight for _, weight in inline_roboto} == {'300', '400'}, (
+            str(page) + ': use both exact inline Roboto weights')
+        assert len({source for source, _ in inline_roboto}) == 1, str(page) + ': reuse one inline Roboto payload'
+        assert (len(font_preloads) == 1 and font_preloads[0].attrs.get('href') == inline_roboto[0][0] and
+                'crossorigin' in font_preloads[0].attrs), str(page) + ': preload exactly the inline Roboto bytes'
+        for weight in ('light', 'regular'):
+            assert re.search(r'/assets/fonts/roboto-' + weight + r'-subset\.woff2\?v=[a-f0-9]+', html), (
+                str(page) + ': preserve the original Roboto coverage outside the inline subset')
+    elif relative_page == 'en/engineering-automation/index.html':
         critical_light = [node for node in font_preloads
                           if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-light-subset.woff2']
         regular_font = [node for node in font_preloads

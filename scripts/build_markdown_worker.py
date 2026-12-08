@@ -21,9 +21,11 @@ MCP_DISCOVERY = ROOT / 'scripts/mcp_discovery.py'
 MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
 MAX_BUNDLE_BYTES = 3 * 1024 * 1024  # Conservative local budget, not Cloudflare's 64 MiB limit.
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
+ENGINEERING_HTML_ROUTE = '/engineering-automation/'
 # Local guard for the measured Zabava payload/model; not a production timing
 # guarantee. Raising it requires renewed performance verification.
 MAX_HTML_BROTLI_BYTES = 43_200
+HTML_PROFILES = {HTML_ROUTE: ('en', MAX_HTML_BROTLI_BYTES), ENGINEERING_HTML_ROUTE: ('uk', 42_000)}
 
 
 def sha(body):
@@ -34,16 +36,11 @@ def canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
 
 
-def html_representation(site, pages, revision):
-    """Freeze final canonical bytes with a 43,200-byte Brotli local guard.
-
-    The guard bounds this page's measured delivery model, not production timing.
-    """
+def html_representation(site, route, language, byte_budget, revision):
+    """Freeze the exact final canonical bytes within the reviewed Brotli budget."""
     from html.parser import HTMLParser
 
-    if HTML_ROUTE not in pages:
-        return {}
-    relative = HTML_ROUTE.lstrip('/') + 'index.html'
+    relative = route.lstrip('/') + 'index.html'
     path = (site / relative).resolve()
     if not path.is_relative_to(site) or not path.is_file():
         raise ValueError('Missing/escaping precompressed HTML artifact')
@@ -68,20 +65,20 @@ def html_representation(site, pages, revision):
 
     metadata = Metadata()
     metadata.feed(body.decode('utf-8'))
-    if (metadata.languages != ['en'] or metadata.canonicals != ['https://piskor.com.ua' + HTML_ROUTE]
+    if (metadata.languages != [language] or metadata.canonicals != ['https://piskor.com.ua' + route]
             or metadata.robots != [{'index', 'follow', 'max-image-preview:large'}] or metadata.redirect):
-        raise ValueError('Precompressed HTML must be the indexable canonical English page')
+        raise ValueError(f'Precompressed HTML must be the indexable canonical page for {route}')
     encoded = brotli.compress(body, quality=11, mode=brotli.MODE_TEXT)
-    if len(encoded) > MAX_HTML_BROTLI_BYTES:
-        raise ValueError('Precompressed Zabava HTML exceeds the 43,200-byte local Brotli budget; '
+    if len(encoded) > byte_budget:
+        raise ValueError(f'Precompressed HTML for {route} exceeds the {byte_budget:,}-byte local Brotli budget; '
                          'renew performance verification before changing this guard')
     if brotli.decompress(encoded) != body:
         raise ValueError('Precompressed HTML bytes must round-trip exactly')
-    return {HTML_ROUTE: {'bodyBase64': base64.b64encode(encoded).decode('ascii'),
-                        'encoding': 'br', 'quality': 11, 'language': 'en',
-                        'bytes': len(body), 'sha256': sha(body),
-                        'encodedBytes': len(encoded), 'encodedSha256': sha(encoded),
-                        'sourcePath': relative, 'revision': revision}}
+    return {'bodyBase64': base64.b64encode(encoded).decode('ascii'),
+            'encoding': 'br', 'quality': 11, 'language': language,
+            'bytes': len(body), 'sha256': sha(body),
+            'encodedBytes': len(encoded), 'encodedSha256': sha(encoded),
+            'sourcePath': relative, 'revision': revision}
 
 
 def build(site, out, revision):
@@ -112,8 +109,8 @@ def build(site, out, revision):
             raise ValueError('Unsupported authored route: ' + route)
         if route in pages or language not in ('uk', 'en'):
             raise ValueError('Duplicate route or unsupported language')
-        if route == HTML_ROUTE and language != 'en':
-            raise ValueError('Precompressed route must use the English inventory entry')
+        if route in HTML_PROFILES and language != HTML_PROFILES[route][0]:
+            raise ValueError(f'Precompressed route has the wrong inventory language: {route}')
         html = parsed.path.lstrip('/') + ('index.html' if parsed.path.endswith('/') else '')
         expected_md = '/agent-markdown/' + str(Path(html).with_suffix('.md'))
         if route == '/404.html?lang=en':
@@ -138,7 +135,8 @@ def build(site, out, revision):
     if '/404.html' in pages:
         pages['/404.html?lang=uk'] = pages['/404.html'].copy()
     mcp = generate_mcp_data(site, revision)
-    html = html_representation(site, pages, revision)
+    html = {route: html_representation(site, route, language, budget, revision)
+            for route, (language, budget) in HTML_PROFILES.items() if route in pages}
     data = {'revision': revision, 'pages': pages, 'documents': documents, 'mcp': mcp, 'html': html}
     handler, mcp_handler = HANDLER.read_bytes(), MCP_HANDLER.read_bytes()
     # Exact, checked composition keeps the deployed module self-contained without a

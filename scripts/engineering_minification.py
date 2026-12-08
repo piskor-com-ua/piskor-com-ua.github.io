@@ -1,13 +1,100 @@
-"""Compile only the two approved service pages with the pinned HTML transform."""
+"""Prepare the engineering service pages for first paint."""
 import hashlib
+from html import escape
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
+from agent_catalog import Document
 from case_minification import minify_fragment
+from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
+from first_paint import generated_root
+from interior_first_paint import embed_critical_asset
+from mobile_lcp_cover_delivery import _attributes
 
-ROUTES = ('engineering-automation/index.html', 'en/engineering-automation/index.html')
+UK_ROUTE = 'engineering-automation/index.html'
+ROUTES = (UK_ROUTE, 'en/engineering-automation/index.html')
 CONSENT_SHA256 = 'e185c2ef8a0c2e0831438de7507ae33aec631355517fcea4ffe5359fd186ebae'
 CONSENT = re.compile(r'(<script\b[^>]*\bdata-consent-inline\b[^>]*>)([\s\S]*?)(</script>)', re.I)
+HERO_SOURCE = re.compile(r'<picture>(<source\b[^>]*>)(?=<img\b[^>]*\bdata-engineering-hero\b[^>]*>)')
+HERO_PRELOAD = re.compile(r'<link\b[^>]*\bdata-engineering-hero-preload\b[^>]*>')
+HERO_SIZES = '(max-width: 700px) calc(100vw - 48px), 91vw'
+MOBILE_FRAME = Path('assets/responsive/engineering-hero/engineering-demo/living-day-1536-640.avif')
+LOGO = re.compile(r'(<img\b[^>]*src="/assets/piskor-logo\.png\?v=[a-f0-9]+"[^>]*)(>)')
+DESKTOP_ICON = re.compile(r'(<link\b[^>]*href="/assets/favicon\.ico\?v=[a-f0-9]+"[^>]*)(>)')
+VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
+
+
+def inline_engineering_mobile_frame(output):
+    """Reuse Chrome's existing 640w frame in the initial Ukrainian HTML."""
+    output = generated_root(output)
+    page = output / UK_ROUTE
+    html = page.read_text()
+    pictures = list(HERO_SOURCE.finditer(html))
+    preloads = list(HERO_PRELOAD.finditer(html))
+    if len(pictures) != 1 or len(preloads) != 1:
+        raise ValueError('Expected one responsive engineering frame and preload')
+    picture, = pictures
+    preload, = preloads
+    source = _attributes(picture[1])
+    hint = _attributes(preload[0])
+    if (source.get('sizes') != HERO_SIZES or hint.get('imagesizes') != HERO_SIZES or
+            hint.get('imagesrcset') != source.get('srcset') or
+            source.get('type') != 'image/avif' or hint.get('type') != 'image/avif' or
+            'media' in source or 'media' in hint):
+        raise ValueError('Engineering frame and preload no longer share the reviewed responsive profile')
+    references = [entry.strip().split() for entry in source['srcset'].split(',')]
+    candidates = [urlsplit(url).path for url, width in references if width == '640w']
+    if candidates != ['/' + MOBILE_FRAME.as_posix()]:
+        raise ValueError('Expected the existing 640w AVIF of the initial living room')
+    image = (output / MOBILE_FRAME).read_bytes()
+    if not 0 < len(image) <= 10_500:
+        raise ValueError('The initial engineering frame exceeds the inline byte budget')
+
+    # (413 - 48) CSS px at 1.75 DPR still fits the existing 640w candidate.
+    inline_media = escape('(width <= 413px) and (resolution <= 1.75dppx)', quote=True)
+    native_media = escape('(width > 413px) or (resolution > 1.75dppx)', quote=True)
+    uri = asset_data_uri('image/avif', image)
+    inline = (f'<source type="image/avif" media="{inline_media}" '
+              f'sizes="calc(100vw - 48px)" srcset="{uri} 640w">')
+    html = html[:picture.start(1)] + inline + html[picture.start(1):]
+    html = html.replace(preload[0], f'{preload[0][:-1]} media="{native_media}">', 1)
+    page.write_text(html)
+    return len(image)
+
+
+def inline_engineering_first_paint_assets(output):
+    """Keep the initial typography and icon available with the Ukrainian page."""
+    output = generated_root(output)
+    page = output / UK_ROUTE
+    html = page.read_text()
+    controller = (output / 'analytics-consent.js').read_text()
+    document = Document(html).root
+    eyebrows = [node.text() for node in document.find(lambda node: node.has_class('eyebrow'))]
+    bold = [node.text() for node in document.find(lambda node: node.tag in {'b', 'strong'})]
+    consent_title = consent_copy(controller, 'uk', has_notice=False)['title']
+    # Chromium can lay out the video's initial 0:00 timer in the regular
+    # weight before the first frame even when the video is below the viewport.
+    regular = set(map(ord, ' '.join([consent_title, '0:', *bold, *eyebrows,
+                                   *(text.upper() for text in eyebrows)])))
+    # The live thermostat adds the degree sign and Celsius suffix to its output.
+    characters = critical_characters(html, controller, 'uk', has_notice=False) | set(map(ord, '°C'))
+    html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular)
+    if len(font) > 13_200:
+        raise ValueError('The exact engineering Roboto subset exceeds the first-paint byte budget')
+    # Give the same inline bytes to the preload scanner so Chromium can start
+    # decoding the font before the first layout without adding a network request.
+    preload = ('<link rel="preload" as="font" type="font/woff2" crossorigin '
+               f'href="{asset_data_uri("font/woff2", font)}">')
+    html, viewports = VIEWPORT.subn(lambda match: match[0] + preload, html)
+
+    html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
+    html, icons = DESKTOP_ICON.subn(r'\1 media="(min-width: 701px)"\2', html)
+    html, logos = LOGO.subn(r'\1 fetchpriority="low"\2', html)
+    if viewports != 1 or icons != 1 or logos != 2:
+        raise ValueError('Expected the engineering viewport, favicon and two logos')
+    page.write_text(html)
+    return len(font)
 
 
 def validate_engineering_consent(output, html):

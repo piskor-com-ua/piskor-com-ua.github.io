@@ -141,6 +141,9 @@ def purge_plan(current, previous=None):
     if changed or not previous or current['revision'] != previous.get('revision'):
         prefixes.update(urlsplit(current['origin']).netloc + path for path in
                         ('/.well-known/mcp/server-card.json', '/agent-api/mcp.md', '/.well-known/api-catalog'))
+    html_encoding_prefixes = []
+    if 'engineering-automation/index.html' in affected:
+        html_encoding_prefixes.append(urlsplit(current['origin']).netloc + '/.well-known/piskor-cache/engineering-automation.br')
     policy = json.loads(POLICY.read_text())
     # Retire only versions whose underlying bytes changed or disappeared.
     # Query strings remain part of the key; don't purge an unchanged version.
@@ -169,7 +172,8 @@ def purge_plan(current, previous=None):
             'obsolete_versioned_urls': sorted(obsolete),
             'url_batches': [ordered[i:i + size] for i in range(0, len(ordered), size)],
             'cache_tag_batches': [sorted(tags)[i:i + size] for i in range(0, len(tags), size)],
-            'markdown_prefixes': sorted(prefixes), 'purge_everything': False,
+            'markdown_prefixes': sorted(prefixes), 'html_encoding_prefixes': html_encoding_prefixes,
+            'purge_everything': False,
             'note': 'Cache API custom keys require global prefix purge; single-URL purge is not proof of their invalidation.'}
 
 

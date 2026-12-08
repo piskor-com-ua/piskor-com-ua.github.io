@@ -16,6 +16,12 @@
     "logs": { "enabled": true, "head_sampling_rate": 0.05, "invocation_logs": false, "persist": true },
     "traces": { "enabled": false }
   },
+  "ai_search": [
+    {
+      "binding": "MCP_SITE_SEARCH",
+      "instance_name": "piskor-search-language-pilot-20261208"
+    }
+  ],
   "ratelimits": [
     {
       "name": "MCP_EARLY_RATE_LIMITER",
@@ -27,6 +33,14 @@
       "namespace_id": "1782407601",
       "simple": {
         "limit": 120,
+        "period": 60
+      }
+    },
+    {
+      "name": "MCP_SITE_SEARCH_RATE_LIMITER",
+      "namespace_id": "1782407603",
+      "simple": {
+        "limit": 30,
         "period": 60
       }
     }

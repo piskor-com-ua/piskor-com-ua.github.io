@@ -2,6 +2,7 @@
 tmp/
 .playwright-cli/
 output/
+/cloudflare/.wrangler/
 _site/
 concept/.jekyll-cache/
 .jekyll-metadata

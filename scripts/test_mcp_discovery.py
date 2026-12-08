@@ -103,7 +103,8 @@ class McpDiscoveryTests(unittest.TestCase):
             self.assertIn('no-store', guide)
             self.assertIn('server/discover', guide)
             self.assertIn('notifications/initialized', guide)
-            for tool in json.loads(CONTRACT_PATH.read_text())['tools']:
+            contract = json.loads(CONTRACT_PATH.read_text())
+            for tool in [*contract['tools'], contract['siteSearchTool']]:
                 self.assertIn('### `' + tool['name'] + '`', guide)
                 self.assertIn(json.dumps(tool['inputSchema'], ensure_ascii=False,
                                          sort_keys=True, indent=2), guide)

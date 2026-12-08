@@ -285,7 +285,8 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
     assert.equal(result.headers.get('Cache-Control'), 'public, max-age=0, must-revalidate, no-transform');
     assert.equal(result.headers.get('X-Piskor-Edge-Cache'), state);
     assert.equal(result.headers.get('X-Piskor-Edge-TTL'), '2678400');
-    assert.equal(result.headers.get('X-Piskor-Edge-Key'), expectedKey);
+    assert.equal(result.headers.has('X-Piskor-Edge-Key'), false);
+    assert.equal(result.headers.has('X-Piskor-Edge-Purge-Prefix'), false);
     assert.deepEqual(Buffer.from(await result.arrayBuffer()), encoded);
   }
   const stored = cache.entries.get(origin + expectedKey);
@@ -315,7 +316,8 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
   const markdown = await handle(new Request(origin + route, {headers: {Accept: 'text/markdown', 'Accept-Encoding': 'br'}}),
     edgeEnv, {}, source, {cache, fetch: noOrigin});
   assert.equal(markdown.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
-  assert.notEqual(markdown.headers.get('X-Piskor-Edge-Key'), expectedKey);
+  assert.equal(markdown.headers.get('X-Piskor-Edge-Key'), '/agent-markdown/index.md?v=' + digest(Buffer.from('# Простір\n')));
+  assert.equal(markdown.headers.get('X-Piskor-Edge-Purge-Prefix'), 'piskor.com.ua/agent-markdown/index.md');
 });
 
 test('portfolio diagnostic marks a query on the negotiated response without changing the edge copy', async () => {

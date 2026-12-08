@@ -4,8 +4,8 @@ import tempfile
 import unittest
 
 from agent_catalog import Document
-from engineering_minification import (DAY_FRAME_SELECTOR, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
-                                      MOBILE_FRAME, ROUTES,
+from engineering_minification import (DAY_FRAME_SELECTOR, FILM_FIGURE_STYLE, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
+                                      MOBILE_FRAME, MOBILE_STORY_STYLE, ROUTES,
                                       inline_engineering_mobile_frame,
                                       minify_engineering_pages, validate_engineering_consent)
 
@@ -43,6 +43,8 @@ class EngineeringMinificationTest(unittest.TestCase):
             self.assertEqual(document.find(lambda n: n.tag == 'img')[0].attrs['alt'], 'Вітальня')
             self.assertIn(INITIAL_DAY_FRAME_SELECTOR, uk.read_text())
             self.assertNotIn(DAY_FRAME_SELECTOR, uk.read_text())
+            self.assertIn(FILM_FIGURE_STYLE, uk.read_text())
+            self.assertIn(MOBILE_STORY_STYLE, uk.read_text())
             self.assertEqual(en.read_text(), html)
 
     def test_exact_consent_transform_scoped_pages_and_atomic_failure(self):

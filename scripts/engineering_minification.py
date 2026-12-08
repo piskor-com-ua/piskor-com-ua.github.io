@@ -24,6 +24,14 @@ DAY_FRAME_SELECTOR = (':where(.engineering-playground:has(#system-lighting:check
 INITIAL_DAY_FRAME_SELECTOR = (':where(.engineering-playground:has(#system-lighting:checked)'
                               ':not(:has(input[name=state-lighting]:checked:not(#state-lighting-day)))) '
                               '[data-demo-frame=living-day]')
+FILM_FIGURE_STYLE = ('.engineering-film figure{content-visibility:auto;'
+                     'contain-intrinsic-block-size:auto clamp(210px,50vw + 25px,680px)}')
+MOBILE_STORY_STYLE = (
+    '@media screen and (max-width:700px){'
+    '.engineering-scenes,.engineering-area-explorer,.engineering-steps,.engineering-projects{contain:layout}'
+    '.engineering-scene-panel figure,.engineering-area figure,.engineering-project-link figure'
+    '{content-visibility:auto}}'
+)
 MOBILE_FRAME = Path('assets/responsive/engineering-hero/engineering-demo/living-day-1536-640.avif')
 LOGO = re.compile(r'(<img\b[^>]*src="/assets/piskor-logo\.png\?v=[a-f0-9]+"[^>]*)(>)')
 DESKTOP_ICON = re.compile(r'(<link\b[^>]*href="/assets/favicon\.ico\?v=[a-f0-9]+"[^>]*)(>)')
@@ -68,6 +76,10 @@ def inline_engineering_mobile_frame(output):
     # come later. Paint the default day frame before those controls arrive.
     # A checked non-day state still suppresses it, including without JS.
     html = html.replace(DAY_FRAME_SELECTOR, INITIAL_DAY_FRAME_SELECTOR, 1)
+    # Isolate relayout of the story groups. The offscreen figures already have
+    # explicit heights, so defer only their contents and keep the surrounding
+    # headings, controls and links in the initial accessibility tree.
+    html = html.replace('</style>', FILM_FIGURE_STYLE + MOBILE_STORY_STYLE + '</style>', 1)
     page.write_text(html)
     return len(image)
 
@@ -84,7 +96,9 @@ def inline_engineering_first_paint_assets(output):
     consent_title = consent_copy(controller, 'uk', has_notice=False)['title']
     # Chromium can lay out the video's initial 0:00 timer in the regular
     # weight before the first frame even when the video is below the viewport.
-    regular = set(map(ord, ' '.join([consent_title, '0:', *bold, *eyebrows,
+    # The stylesheet renders eyebrows in uppercase. Leave their remaining
+    # lowercase glyphs to the complementary Roboto face.
+    regular = set(map(ord, ' '.join([consent_title, '0:', *bold,
                                    *(text.upper() for text in eyebrows)])))
     # The live thermostat adds the degree sign and Celsius suffix to its output.
     characters = critical_characters(html, controller, 'uk', has_notice=False) | set(map(ord, '°C'))

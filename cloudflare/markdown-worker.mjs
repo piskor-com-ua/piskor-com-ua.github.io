@@ -125,8 +125,6 @@ async function cachedEngineeringHtml(body, item, etag, headers, cache) {
     }
     headers.set('X-Piskor-Edge-Cache', state);
     headers.set('X-Piskor-Edge-TTL', String(PUBLIC_EDGE_TTL));
-    headers.set('X-Piskor-Edge-Key', url.pathname + url.search);
-    headers.set('X-Piskor-Edge-Purge-Prefix', url.host + url.pathname);
   } catch {
     headers.set('X-Piskor-Edge-Cache', 'ERROR');
   }

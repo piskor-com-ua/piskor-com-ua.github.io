@@ -22,6 +22,7 @@ CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js
 CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^"\']*)?["\'][^>]*>', re.I)
 BODY = re.compile(r'<body\b[^>]*>', re.I)
 BODY_END = re.compile(r'</body\s*>', re.I)
+EARLY_CASE_CONSENT = 'en/portfolio/2022/shingle-house-pidriasne/index.html'
 # The performance-maintenance contract approves the 39-route mobile target
 # cohort as a bounded optimization scope. Catalogs and legacy redirect aliases
 # are deliberately excluded; all other pages retain the family CSS union.
@@ -147,7 +148,7 @@ def generated_root(output):
 
 
 def inline_consent(output):
-    """Run consent before deferred scripts, at the interior hero for its in-flow banner."""
+    """Run consent before deferred scripts and before main on the reviewed case."""
     output = generated_root(output)
     controller = (output / 'analytics-consent.js').read_text()
     if '</script' in controller.lower():
@@ -161,7 +162,8 @@ def inline_consent(output):
         measurement = re.search(r'data-measurement-id=["\']([^"\']*)["\']', match[0])
         if not measurement or not BODY.search(html) or not BODY_END.search(html):
             raise ValueError(f'Missing consent configuration or body: {page}')
-        hero_selector = HERO_CONSENT_SELECTORS.get(page.relative_to(output).as_posix())
+        route = page.relative_to(output).as_posix()
+        hero_selector = HERO_CONSENT_SELECTORS.get(route)
         page_controller = interior_consent(controller, hero_selector) if hero_selector else controller
         script = '<script data-consent-inline data-measurement-id="' + escape(measurement[1], quote=True) + '">' + page_controller + '</script>'
         html = html[:match.start()] + html[match.end():]
@@ -169,6 +171,13 @@ def inline_consent(output):
             if html.count(HERO_CONSENT_SLOT) != 1:
                 raise ValueError(f'Missing or duplicated interior hero consent slot: {page}')
             html = html.replace(HERO_CONSENT_SLOT, script, 1)
+        elif route == EARLY_CASE_CONSENT:
+            # This fixed-position banner only needs the body and its own script
+            # attributes. Let it paint with the opening view during HTML transfer.
+            main = re.search(r'<main\b[^>]*\bid="main"[^>]*>', html)
+            if not main:
+                raise ValueError(f'Missing expected case main landmark: {page}')
+            html = html[:main.start()] + script + html[main.start():]
         else:
             html = BODY_END.sub(lambda body: script + body[0], html, count=1)
         page.write_text(html)

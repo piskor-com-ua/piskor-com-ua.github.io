@@ -28,7 +28,10 @@ COMMERCIAL_ROUTES = frozenset('/' + path.removesuffix('index.html') for path in 
 # The commercial gallery fixes each image's aspect ratio in CSS. A shared
 # transparent pixel lets the Ukrainian preview decode one placeholder instead of eight.
 COMMERCIAL_UK_ROUTE = '/commercial-interiors/'
-COMPACT_GALLERY_ROUTE = '/en/portfolio/2021/vasha-terasa-showroom/'
+COMPACT_GALLERY_ROUTES = frozenset({
+    '/en/portfolio/2021/vasha-terasa-showroom/',
+    '/en/portfolio/2022/shingle-house-pidriasne/',
+})
 TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 CONTROLLER = Path(__file__).with_name('deferred-mobile-media-controller.js')
 SCRIPT_MARKER = 'data-piskor-deferred-media-controller'
@@ -167,9 +170,9 @@ def current_si_target_routes():
 
 
 def target_root_margin(route):
-    """Wait until deferred media enters view throughout the approved 39-route cohort."""
+    """Wait until deferred media enters view on the reviewed zero-margin routes."""
     return '0px 0px' if route in (_base_target_routes() | high_si_target_routes() |
-                                  current_si_target_routes()) else '250px 0px'
+                                  current_si_target_routes() | COMPACT_GALLERY_ROUTES) else '250px 0px'
 
 
 def target_routes():
@@ -179,7 +182,8 @@ def target_routes():
     media_top10 = top10_target_routes() - {'/', '/en/'}
     current_media = current_si_target_routes() - {'/', '/en/'}
     return (_base_target_routes() | followup_target_routes() | media_top10 |
-            high_si_target_routes() | current_media | ENGINEERING_ROUTES) - RETIRED_ROUTES
+            high_si_target_routes() | current_media | ENGINEERING_ROUTES |
+            COMPACT_GALLERY_ROUTES) - RETIRED_ROUTES
 
 
 def lcp_target_routes():
@@ -319,7 +323,7 @@ DEFERRED_PICTURE_PAIR = re.compile(
 
 
 def _controller_for_route(source, route):
-    if route != COMPACT_GALLERY_ROUTE:
+    if route not in COMPACT_GALLERY_ROUTES:
         return source
     # The native fallback already holds the complete responsive picture.
     # Parse that static markup in an inert template when the picture activates.
@@ -392,7 +396,7 @@ def transform_page(html, controller, route=None):
 
     placeholder = TRANSPARENT_PIXEL if route == COMMERCIAL_UK_ROUTE else None
     for start, end, original, kind in reversed(selected):
-        rendered = _prepare_picture(original, kind, placeholder, compact=route == COMPACT_GALLERY_ROUTE)
+        rendered = _prepare_picture(original, kind, placeholder, compact=route in COMPACT_GALLERY_ROUTES)
         html = html[:start] + rendered + html[end:]
     if html.count('</head>') != 1 or html.count('</body>') != 1:
         raise ValueError('Expected one document head/body')
@@ -430,7 +434,7 @@ def defer_mobile_media(output):
     return {'pages': len(routes), 'pictures': sum(count for _, _, count in updates),
             'compatibility_alias_routes': len(redirect_aliases()),
             'already_prepared': len(routes) - len(updates),
-            'root_margin': '0px for the approved 39-route cohort; 250px elsewhere'}
+            'root_margin': '0px for the reviewed zero-margin routes; 250px elsewhere'}
 
 
 def _normalized_picture_tokens(picture, deferred, pixel=None):
@@ -481,7 +485,7 @@ def validate_deferred_mobile_media(output, page, html):
         raise ValueError('Deferred image/controller coverage differs')
     if len(styles) != 1 or 'picture[' + PICTURE_MARKER + ']{display:none!important}' not in html:
         raise ValueError('Missing native no-JavaScript image fallback styling')
-    if route == COMPACT_GALLERY_ROUTE:
+    if route in COMPACT_GALLERY_ROUTES:
         pairs = list(DEFERRED_PICTURE_PAIR.finditer(html))
         if len(pairs) != len(active) or any(
                 pair[0] != _prepare_picture(pair[2], 'gallery', compact=True) for pair in pairs):

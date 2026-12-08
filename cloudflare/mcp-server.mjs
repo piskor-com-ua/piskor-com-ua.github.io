@@ -110,8 +110,53 @@ function mcpRunTool(mcp, name, input) {
     .map(({id, name, url, year, summary, label}) => ({id, name, url, year, summary, label}))};
 }
 
+function mcpSearchWords(value) {
+  return typeof value === 'string'
+    ? value.normalize('NFKC').toLowerCase().replace(/[’‘ʼ]/g, "'").match(/[\p{L}\p{N}']+/gu) ?? []
+    : [];
+}
+
+function mcpApartmentCity(word) {
+  if (/^льв(?:ів|ова|ову|овом|ові)$/u.test(word)) return 'львів';
+  if (/^від(?:ень|ня|ню|нем|ні)$/u.test(word)) return 'відень';
+  return null;
+}
+
+function mcpApartmentIntent(query, language) {
+  if (language !== 'uk') return null;
+  const words = mcpSearchWords(query);
+  if (words.some(word => /^дизайн(?:у|ом|і)?$/u.test(word)) &&
+      words.some(word => /^квартир[аиуі]?$/u.test(word)) &&
+      words.some(word => /^(?:вартіст|цін[аиуі]|строк|термін|триваліст|кошту)/u.test(word))) {
+    return {service: true, city: words.map(mcpApartmentCity).find(Boolean)};
+  }
+
+  const short = words.join(' ').match(/^(дизайн|інтер'єр) (?:інтер'єру )?квартир[аиуі]?(?: (?:(?:у|в|з|зі|із) )?([а-яіїєґ]+))?$/u);
+  if (!short) return null;
+  const city = short[2] ? mcpApartmentCity(short[2]) : null;
+  const service = short[1] === 'дизайн';
+  return city || (service && !short[2]) ? {service, city} : null;
+}
+
+function mcpApartmentPriority({service, city}, pathname, metadata) {
+  const title = mcpSearchWords(metadata?.title);
+  const description = mcpSearchWords(metadata?.description);
+  const matchesCity = word => mcpApartmentCity(word) === city;
+  const isService = /^\/[^/]+\/$/u.test(pathname) && pathname !== '/portfolio/' &&
+    title.includes('дизайн') && title.some(word => word.startsWith("інтер'єр")) &&
+    title.some(word => /^(?:квартир|житлов)/u.test(word));
+  if (service && isService && (!city || title.some(matchesCity))) return 2;
+  if (city && /^\/portfolio\/\d{4}\/[^/]+\/$/u.test(pathname) &&
+      [title, description].some(words => words.some(matchesCity) &&
+        words.some(word => word.startsWith('квартир')))) return 1;
+  return 0;
+}
+
 async function mcpSearchSite(binding, data, {query, language}) {
   const locale = language === 'uk' ? 'uk_UA' : 'en_GB';
+  const intent = mcpApartmentIntent(query, language);
+  // Short apartment queries can match repeated catalogue excerpts before the landing page.
+  const maxResults = intent ? 40 : 10;
   let deadline;
   try {
     const timeout = new Promise((_, reject) => {
@@ -120,14 +165,16 @@ async function mcpSearchSite(binding, data, {query, language}) {
     const response = await Promise.race([timeout, binding.search({
       messages: [{role: 'user', content: query.trim()}],
       ai_search_options: {
-        retrieval: {max_num_results: 10, filters: {'og:locale': {$eq: locale}}},
+        retrieval: {max_num_results: maxResults, filters: {'og:locale': {$eq: locale}}},
         cache: {enabled: false},
       },
     })]);
     if (!Array.isArray(response?.chunks)) throw new Error('Invalid site search response');
 
     const results = new Map();
-    for (const chunk of response.chunks.slice(0, 10)) {
+    let preferredUrl;
+    let bestPriority = 0;
+    for (const chunk of response.chunks.slice(0, maxResults)) {
       const key = chunk?.item?.key;
       if (typeof key !== 'string' || typeof chunk.text !== 'string' ||
           !Number.isFinite(chunk.score) || chunk.score < 0 || chunk.score > 1) continue;
@@ -141,9 +188,17 @@ async function mcpSearchSite(binding, data, {query, language}) {
       const excerpt = Array.from(chunk.text.trim()).slice(0, 600).join('');
       if (!excerpt) continue;
       results.set(key, {url: key, excerpt, score: chunk.score});
-      if (results.size === 3) break;
+      if (!intent && results.size === 3) break;
+      const priority = intent ? mcpApartmentPriority(intent, url.pathname, chunk.item.metadata) : 0;
+      if (priority > bestPriority) {
+        bestPriority = priority;
+        preferredUrl = key;
+      }
     }
-    return {results: [...results.values()]};
+    if (!preferredUrl) return {results: [...results.values()].slice(0, 3)};
+    const preferred = results.get(preferredUrl);
+    results.delete(preferredUrl);
+    return {results: [preferred, ...results.values()].slice(0, 3)};
   } finally {
     clearTimeout(deadline);
   }

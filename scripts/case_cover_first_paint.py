@@ -23,6 +23,7 @@ class CaseCover:
     quality: int
     max_bytes: int
     inline_header_logo: bool = False
+    image_decoding: str = 'sync'
 
 
 CASES = {
@@ -38,6 +39,8 @@ CASES = {
         quality=40,
         max_bytes=13_200,
         inline_header_logo=True,
+        # Keep the first frame eligible to paint while its embedded images decode.
+        image_decoding='async',
     ),
 }
 COVER_MEDIA = '(width <= 420px) and (resolution <= 1.75dppx)'
@@ -98,7 +101,7 @@ def _optimize_case(output, page, profile):
     # responsive preload and fallback checks continue to use the same pair.
     html = html.replace(source, _replace_attribute(source, 'media', ORIGINAL_MEDIA) + compact, 1)
     html = html.replace(preload, _replace_attribute(preload, 'media', ORIGINAL_MEDIA), 1)
-    html = html.replace(image, image[:-1] + ' decoding="sync">', 1)
+    html = html.replace(image, f'{image[:-1]} decoding="{profile.image_decoding}">', 1)
     controller = (output / 'analytics-consent.js').read_text()
     document = Document(html).root
     headings = document.find(lambda node: node.tag == 'h3')
@@ -117,7 +120,8 @@ def _optimize_case(output, page, profile):
     if profile.inline_header_logo:
         header, end_header, content = html.partition('</header>')
         header = embed_critical_asset(header, 'source', 'srcset', LOGO, 'image/webp', output, 1)
-        header, header_logos = LOGO_IMAGE.subn(r'\1 decoding="sync"\2', header)
+        header, header_logos = LOGO_IMAGE.subn(
+            lambda tag: f'{tag[1]} decoding="{profile.image_decoding}"{tag[2]}', header)
         content, footer_logos = LOGO_IMAGE.subn(r'\1 loading="lazy"\2', content)
         if not end_header or header_logos != 1 or footer_logos != 1:
             raise ValueError(f'Expected one header logo and one footer logo: {page}')
@@ -151,7 +155,7 @@ def validate_case_cover_first_paint(output, page, html):
     if (attrs.get('media') != COVER_MEDIA or attrs.get('sizes') != COVER_SIZES or
             attrs.get('type') != 'image/avif' or
             any(unescape(_attributes(tag).get('media', '')) != ORIGINAL_MEDIA for tag in (source, preload)) or
-            _attributes(image).get('decoding') != 'sync' or GEOMETRY not in html):
+            _attributes(image).get('decoding') != profile.image_decoding or GEOMETRY not in html):
         raise ValueError(f'Case responsive cover or preload changed: {page}')
     uri, width = attrs['srcset'].split()
     mime, data = uri.split(',', 1)
@@ -171,7 +175,8 @@ def validate_case_cover_first_paint(output, page, html):
         header, _, content = html.partition('</header>')
         logo = asset_data_uri('image/webp', (output / LOGO).read_bytes())
         if (header.count(f'srcset="{logo}"') != 1 or len(logo_sources) != 1 or
-                logo_sources[0] not in content or _attributes(logos[0][0]).get('decoding') != 'sync' or
+                logo_sources[0] not in content or
+                _attributes(logos[0][0]).get('decoding') != profile.image_decoding or
                 _attributes(logos[1][0]).get('loading') != 'lazy'):
             raise ValueError(f'Expected the exact inline header logo and lazy footer logo: {page}')
     elif len(logo_sources) != 2:

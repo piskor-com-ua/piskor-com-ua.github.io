@@ -19,6 +19,11 @@ CONSENT = re.compile(r'(<script\b[^>]*\bdata-consent-inline\b[^>]*>)([\s\S]*?)(<
 HERO_SOURCE = re.compile(r'<picture>(<source\b[^>]*>)(?=<img\b[^>]*\bdata-engineering-hero\b[^>]*>)')
 HERO_PRELOAD = re.compile(r'<link\b[^>]*\bdata-engineering-hero-preload\b[^>]*>')
 HERO_SIZES = '(max-width: 700px) calc(100vw - 48px), 91vw'
+DAY_FRAME_SELECTOR = (':where(.engineering-playground:has(#system-lighting:checked)'
+                      ':has(#state-lighting-day:checked)) [data-demo-frame=living-day]')
+INITIAL_DAY_FRAME_SELECTOR = (':where(.engineering-playground:has(#system-lighting:checked)'
+                              ':not(:has(input[name=state-lighting]:checked:not(#state-lighting-day)))) '
+                              '[data-demo-frame=living-day]')
 MOBILE_FRAME = Path('assets/responsive/engineering-hero/engineering-demo/living-day-1536-640.avif')
 LOGO = re.compile(r'(<img\b[^>]*src="/assets/piskor-logo\.png\?v=[a-f0-9]+"[^>]*)(>)')
 DESKTOP_ICON = re.compile(r'(<link\b[^>]*href="/assets/favicon\.ico\?v=[a-f0-9]+"[^>]*)(>)')
@@ -32,8 +37,8 @@ def inline_engineering_mobile_frame(output):
     html = page.read_text()
     pictures = list(HERO_SOURCE.finditer(html))
     preloads = list(HERO_PRELOAD.finditer(html))
-    if len(pictures) != 1 or len(preloads) != 1:
-        raise ValueError('Expected one responsive engineering frame and preload')
+    if len(pictures) != 1 or len(preloads) != 1 or html.count(DAY_FRAME_SELECTOR) != 1:
+        raise ValueError('Expected one responsive engineering frame, preload and day-state selector')
     picture, = pictures
     preload, = preloads
     source = _attributes(picture[1])
@@ -59,6 +64,10 @@ def inline_engineering_mobile_frame(output):
               f'sizes="calc(100vw - 48px)" srcset="{uri} 640w">')
     html = html[:picture.start(1)] + inline + html[picture.start(1):]
     html = html.replace(preload[0], f'{preload[0][:-1]} media="{native_media}">', 1)
+    # The lighting picker precedes the frame, but its day/evening controls
+    # come later. Paint the default day frame before those controls arrive.
+    # A checked non-day state still suppresses it, including without JS.
+    html = html.replace(DAY_FRAME_SELECTOR, INITIAL_DAY_FRAME_SELECTOR, 1)
     page.write_text(html)
     return len(image)
 

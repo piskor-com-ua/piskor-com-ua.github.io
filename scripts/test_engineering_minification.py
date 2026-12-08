@@ -4,7 +4,8 @@ import tempfile
 import unittest
 
 from agent_catalog import Document
-from engineering_minification import (HERO_SIZES, MOBILE_FRAME, ROUTES,
+from engineering_minification import (DAY_FRAME_SELECTOR, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
+                                      MOBILE_FRAME, ROUTES,
                                       inline_engineering_mobile_frame,
                                       minify_engineering_pages, validate_engineering_consent)
 
@@ -18,7 +19,8 @@ class EngineeringMinificationTest(unittest.TestCase):
             candidate.parent.mkdir(parents=True)
             candidate.write_bytes(b'original 640w AVIF bytes')
             srcset = f'/{MOBILE_FRAME.as_posix()}?v=example 640w, /assets/living-day-960.avif?v=example 960w'
-            html = (f'<link rel="preload" as="image" type="image/avif" imagesrcset="{srcset}" '
+            html = (f'<style>{DAY_FRAME_SELECTOR}{{display:block}}</style>'
+                    f'<link rel="preload" as="image" type="image/avif" imagesrcset="{srcset}" '
                     f'imagesizes="{HERO_SIZES}" fetchpriority="high" data-engineering-hero-preload>'
                     f'<picture><source type="image/avif" srcset="{srcset}" sizes="{HERO_SIZES}">'
                     '<img src="/assets/living-day.webp" alt="Вітальня" data-engineering-hero></picture>')
@@ -39,6 +41,8 @@ class EngineeringMinificationTest(unittest.TestCase):
             self.assertEqual(preload.attrs['imagesrcset'], native['srcset'])
             self.assertEqual(preload.attrs['imagesizes'], native['sizes'])
             self.assertEqual(document.find(lambda n: n.tag == 'img')[0].attrs['alt'], 'Вітальня')
+            self.assertIn(INITIAL_DAY_FRAME_SELECTOR, uk.read_text())
+            self.assertNotIn(DAY_FRAME_SELECTOR, uk.read_text())
             self.assertEqual(en.read_text(), html)
 
     def test_exact_consent_transform_scoped_pages_and_atomic_failure(self):

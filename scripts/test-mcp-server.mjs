@@ -436,3 +436,64 @@ test('site search isolates empty results, upstream failure and its own rate limi
   const normal = await serve(request('tools/call', {name: 'search_projects', arguments: {language: 'en'}}), data, limited);
   assert.equal((await normal.json()).result.structuredContent.total, 1);
 });
+
+test('Ukrainian apartment searches promote the matching case or service beyond catalogue chunks', async () => {
+  const paths = {
+    catalogue: '/portfolio/',
+    year: '/portfolio/2026/',
+    commercial: '/commercial-interiors/',
+    vienna: '/portfolio/2026/vienna-apartment/',
+    lviv: '/portfolio/2026/lviv-apartment/',
+    service: '/interior-design/',
+  };
+  const site = {
+    ...data,
+    pages: Object.fromEntries(Object.values(paths).map(path => [path, {markdown: path}])),
+    documents: Object.fromEntries(Object.values(paths).map(path => [path, {language: 'uk'}])),
+  };
+  const chunk = (path, title, description, locale = 'uk_UA') => ({
+    item: {key: 'https://piskor.com.ua' + path, metadata: {'og:locale': locale, title, description}},
+    text: title,
+    score: 0.9,
+  });
+  const catalogue = chunk(paths.catalogue, 'Портфоліо', 'Дизайн квартири у Львові та Відні');
+  const chunks = [
+    catalogue,
+    chunk(paths.year, 'Проєкти 2026', 'Дизайн квартири у Відні'),
+    chunk(paths.commercial, 'Дизайн комерційних інтер’єрів у Львові', 'Дизайн закладів'),
+    chunk(paths.vienna, 'Класика', 'Дизайн квартири у Відні', 'en_GB'),
+    chunk(paths.lviv, 'Світла квартира у Львові', 'Дизайн квартири'),
+    ...Array(20).fill(catalogue),
+    chunk(paths.service, 'Дизайн інтер’єру у Львові: квартири й будинки', 'Перегляньте кейс квартири у Відні'),
+    chunk(paths.vienna, 'Віденська класика', 'Дизайн квартири у Відні'),
+  ];
+  for (const [query, first, maxResults] of [
+    ['Інтер’єр квартири Відень', paths.vienna, 40],
+    ['Інтер’єр квартири у Відні', paths.vienna, 40],
+    ['Інтер’єр квартири з Відня', paths.vienna, 40],
+    ['Дизайн квартири у Відні', paths.vienna, 40],
+    ['Дизайн квартири Львів', paths.service, 40],
+    ['Дизайн квартири у Львові', paths.service, 40],
+    ['Від чого залежать вартість і строки дизайну квартири?', paths.service, 40],
+    ['Дворівневий лофт у Львові', paths.catalogue, 10],
+  ]) {
+    const env = {
+      ...allowEnv,
+      MCP_SITE_SEARCH_RATE_LIMITER: allowEnv.MCP_RATE_LIMITER,
+      MCP_SITE_SEARCH: {search: async options => {
+        assert.deepEqual(options.ai_search_options.retrieval, {
+          max_num_results: maxResults, filters: {'og:locale': {$eq: 'uk_UA'}},
+        });
+        return {chunks: chunks.slice(0, maxResults)};
+      }},
+    };
+    const response = await serve(request('tools/call', {name: 'search_site', arguments: {query, language: 'uk'}}), site, env);
+    const {result} = await response.json();
+    const hits = result.structuredContent.results;
+    assert.deepEqual(hits.map(hit => new URL(hit.url).pathname), [
+      first,
+      ...(first === paths.catalogue ? [paths.year, paths.commercial] : [paths.catalogue, paths.year]),
+    ], query);
+    assert.ok(hits.every(hit => hit.score === 0.9));
+  }
+});

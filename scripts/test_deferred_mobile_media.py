@@ -41,8 +41,11 @@ class DeferredMobileMediaTests(unittest.TestCase):
             '/en/portfolio/2024/markosoli-store/',
             '/en/portfolio/2025/vesteros-house/',
         }))
-        self.assertEqual(len(target_routes()), 54)
+        self.assertEqual(len(target_routes()), 55)
         self.assertTrue(followup.issubset(target_routes()))
+        self.assertIn('/en/portfolio/2022/shingle-house-pidriasne/', target_routes())
+        self.assertNotIn('/portfolio/2022/shingle-house-pidriasne/', target_routes())
+        self.assertEqual(target_root_margin('/en/portfolio/2022/shingle-house-pidriasne/'), '0px 0px')
 
     def test_high_speed_index_routes_are_exactly_scoped_and_use_zero_margin(self):
         routes = high_si_target_routes()

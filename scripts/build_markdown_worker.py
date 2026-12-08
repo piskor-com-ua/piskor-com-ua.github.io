@@ -22,6 +22,10 @@ MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
 MAX_BUNDLE_BYTES = 3 * 1024 * 1024  # Conservative local budget, not Cloudflare's 64 MiB limit.
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
 ENGINEERING_HTML_ROUTE = '/engineering-automation/'
+ENGINEERING_FIRST_FRAME = re.compile(
+    rb'<div class="engineering-demo-frame is-active" data-demo-frame="living-day">'
+    rb'<picture>[^<]*(?:<(?!/div>)[^<]*)*</div>(?=<div class="engineering-demo-frame" data-demo-frame=)'
+)
 # Local guard for the measured Zabava payload/model; not a production timing
 # guarantee. Raising it requires renewed performance verification.
 MAX_HTML_BROTLI_BYTES = 43_200
@@ -34,6 +38,20 @@ def sha(body):
 
 def canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode('utf-8')
+
+
+def compress_html(body, route):
+    options = {'quality': 11, 'mode': brotli.MODE_TEXT}
+    if route != ENGINEERING_HTML_ROUTE:
+        return brotli.compress(body, **options)
+
+    frames = list(ENGINEERING_FIRST_FRAME.finditer(body))
+    if len(frames) != 1:
+        raise ValueError('Expected the initial living-room frame before the remaining engineering controls')
+    boundary = frames[0].end()
+    compressor = brotli.Compressor(**options)
+    initial = compressor.process(body[:boundary]) + compressor.flush()
+    return initial + compressor.process(body[boundary:]) + compressor.finish()
 
 
 def html_representation(site, route, language, byte_budget, revision):
@@ -68,7 +86,7 @@ def html_representation(site, route, language, byte_budget, revision):
     if (metadata.languages != [language] or metadata.canonicals != ['https://piskor.com.ua' + route]
             or metadata.robots != [{'index', 'follow', 'max-image-preview:large'}] or metadata.redirect):
         raise ValueError(f'Precompressed HTML must be the indexable canonical page for {route}')
-    encoded = brotli.compress(body, quality=11, mode=brotli.MODE_TEXT)
+    encoded = compress_html(body, route)
     if len(encoded) > byte_budget:
         raise ValueError(f'Precompressed HTML for {route} exceeds the {byte_budget:,}-byte local Brotli budget; '
                          'renew performance verification before changing this guard')

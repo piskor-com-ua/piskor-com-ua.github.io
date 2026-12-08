@@ -516,7 +516,7 @@ test('actual generated artifact: every generated route/mode and direct MD matche
       else globalThis.caches = originalCaches;
     }
   }
-  for (const root of ['/', '/en/']) for (const method of ['GET', 'HEAD']) {
+  for (const root of ['/', '/en/', '/engineering-automation/']) for (const method of ['GET', 'HEAD']) {
     const request = new Request(origin + root + '?arbitrary=opaque&another=1', {method, headers: {Accept: 'text/markdown'}});
     const response = await module.default.fetch(request, {}, {});
     const row = rows.find(row => row.url === root);

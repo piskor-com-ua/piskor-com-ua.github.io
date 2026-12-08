@@ -100,7 +100,7 @@ def _guide(contract, projects, revision):
     tools = '\n\n'.join('### `' + tool['name'] + '`\n\n' + tool['description'] +
                            '\n\n```json\n' + json.dumps(tool['inputSchema'], ensure_ascii=False,
                                                          sort_keys=True, indent=2) + '\n```'
-                           for tool in contract['tools'])
+                           for tool in [*contract['tools'], contract['siteSearchTool']])
     return f'''# PISKOR public read-only HTTP MCP
 
 Connect to `{contract['endpoint']}` using Streamable HTTP, JSON-only, stateless POST.
@@ -131,9 +131,9 @@ and negotiated capabilities, following the pinned Server Card extension schema.
 
 This bundle contains {len(projects)} language-specific project records:
 {languages['uk']} Ukrainian (`uk`) and {languages['en']} English (`en`). Shared project
-IDs link the language variants. Data comes only from this release's final public
-`project-catalog.json` and homepage `#contact` links; no private files or request-time
-external fetches are used. Case and section URLs are relative to `{ORIGIN}`.
+IDs link the language variants. Portfolio and contact tools read this release's
+final public `project-catalog.json` and homepage `#contact` links.
+Case and section URLs are relative to `{ORIGIN}`.
 The matching source revision is `{revision}`; HTTP responses expose it in
 `X-Piskor-MCP-Version`. Data changes require a new matching site/Worker release.
 
@@ -155,6 +155,12 @@ Use a returned ID with `get_project_details`; its ID is at most 100 lowercase le
 digits or hyphens. An unknown ID/language pair fails. Unknown argument properties fail.
 `get_contact_options` takes an empty object and returns published names and phone,
 WhatsApp and Viber URLs. Reading a link never calls, opens a messenger or sends a message.
+
+`search_site` is available when it appears in `tools/list`. It requires an explicit
+`uk` or `en` language and a nonblank query up to 200 characters. It searches an index
+of public site pages with a locale filter. Results contain up to three distinct
+absolute URLs with excerpts and scores. An empty result means no eligible page
+matched. An unavailable index returns a tool error.
 
 ## Current tool input schemas
 

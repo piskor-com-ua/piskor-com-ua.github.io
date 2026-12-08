@@ -309,9 +309,15 @@ test('Free WAF rule and Worker bindings retain the documented bounded scope', ()
   assert.equal(config.observability.logs.persist, true);
   assert.equal(config.observability.traces.enabled, false);
   assert.equal(config.observability.head_sampling_rate, 0.05);
+  assert.deepEqual(config.ai_search, [{
+    binding: 'MCP_SITE_SEARCH', instance_name: 'piskor-search-language-pilot-20261208'
+  }]);
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, false);
   assert.deepEqual(config.ratelimits.map(({name, namespace_id, simple}) => ({name, namespace_id, simple})), [
     {name:'MCP_EARLY_RATE_LIMITER', namespace_id:'1782407602', simple:{limit:120, period:60}},
-    {name:'MCP_RATE_LIMITER', namespace_id:'1782407601', simple:{limit:120, period:60}}
+    {name:'MCP_RATE_LIMITER', namespace_id:'1782407601', simple:{limit:120, period:60}},
+    {name:'MCP_SITE_SEARCH_RATE_LIMITER', namespace_id:'1782407603', simple:{limit:30, period:60}}
   ]);
 });
 
@@ -334,4 +340,99 @@ test('query-bearing denied and unavailable requests never emit a custom log', as
     assert.equal(response.status, 429);
     assert.deepEqual(messages.map(JSON.parse), [{event:'mcp_limit', scope:'post', outcome:'denied'}]);
   } finally { console.log = original; }
+});
+
+test('site search is listed only with its private binding and validates arguments before retrieval', async () => {
+  let calls = 0;
+  const env = {
+    ...allowEnv,
+    MCP_SITE_SEARCH: {search: async () => { calls++; return {chunks: []}; }},
+    MCP_SITE_SEARCH_RATE_LIMITER: allowEnv.MCP_RATE_LIMITER,
+  };
+  const plain = await serve(request());
+  assert.deepEqual((await plain.json()).result.tools, contract.tools);
+  const configured = await serve(request(), data, env);
+  assert.deepEqual((await configured.json()).result.tools, [...contract.tools, contract.siteSearchTool]);
+  for (const args of [
+    {query: 'Vienna'},
+    {query: 'Vienna', language: 'de'},
+    {query: '  \n ', language: 'uk'},
+    {query: '🙂'.repeat(201), language: 'uk'},
+    {query: 'Vienna', language: 'en', locale: 'uk_UA'},
+  ]) {
+    const response = await serve(request('tools/call', {name: 'search_site', arguments: args}), data, env);
+    assert.equal((await response.json()).result.isError, true);
+  }
+  assert.equal(calls, 0);
+});
+
+test('site search sends an exact locale filter and returns three unique current pages in Cloudflare order', async () => {
+  const origin = 'https://piskor.com.ua';
+  const paths = ['/first/', '/en/wrong-language/', '/second/', '/third/', '/fourth/'];
+  const site = {
+    ...data,
+    pages: Object.fromEntries(paths.map(path => [path, {markdown: path}])),
+    documents: Object.fromEntries(paths.map(path => [path, {language: path.startsWith('/en/') ? 'en' : 'uk'}])),
+  };
+  const chunk = (key, text, locale = 'uk_UA') => ({item: {key, metadata: {'og:locale': locale}}, text, score: 0.9});
+  const requests = [], rateCalls = [];
+  const env = {
+    ...allowEnv,
+    MCP_SITE_SEARCH_RATE_LIMITER: {limit: async value => { rateCalls.push(value); return {success: true}; }},
+    MCP_SITE_SEARCH: {search: async value => {
+      requests.push(value);
+      return {chunks: [
+        chunk(origin + '/en/wrong-language/', 'Other language injected'),
+        chunk(origin + '/first/', '🙂'.repeat(601)),
+        chunk(origin + '/first/', 'Second chunk for the same page'),
+        chunk(origin + '/second/#anchor', 'A noncanonical key'),
+        chunk(origin + '/removed/', 'A stale result from the index'),
+        chunk(origin + '/second/', 'Wrong metadata', 'en_GB'),
+        chunk(origin + '/second/', 'From the second page'),
+        chunk(origin + '/third/', 'From the third page'),
+        chunk(origin + '/fourth/', 'From the fourth page'),
+      ]};
+    }},
+  };
+  const response = await serve(request('tools/call', {name: 'search_site', arguments: {query: '  Львів  ', language: 'uk'}}), site, env);
+  securityHeaders(response);
+  const {result} = await response.json();
+  assert.deepEqual(result.structuredContent.results, [
+    {url: origin + '/first/', excerpt: '🙂'.repeat(600), score: 0.9},
+    {url: origin + '/second/', excerpt: 'From the second page', score: 0.9},
+    {url: origin + '/third/', excerpt: 'From the third page', score: 0.9},
+  ]);
+  assert.deepEqual(rateCalls, [{key: 'mcp:search-site:v1:missing'}]);
+  assert.deepEqual(requests, [{
+    messages: [{role: 'user', content: 'Львів'}],
+    ai_search_options: {
+      retrieval: {max_num_results: 10, filters: {'og:locale': {$eq: 'uk_UA'}}},
+      cache: {enabled: false},
+    },
+  }]);
+});
+
+test('site search isolates empty results, upstream failure and its own rate limit', async () => {
+  const invocation = () => request('tools/call', {name: 'search_site', arguments: {query: 'Vienna', language: 'en'}});
+  const env = {
+    ...allowEnv,
+    MCP_SITE_SEARCH_RATE_LIMITER: allowEnv.MCP_RATE_LIMITER,
+    MCP_SITE_SEARCH: {search: async options => {
+      assert.deepEqual(options.ai_search_options.retrieval.filters, {'og:locale': {$eq: 'en_GB'}});
+      return {chunks: []};
+    }},
+  };
+  const empty = await serve(invocation(), data, env);
+  assert.deepEqual((await empty.json()).result.structuredContent, {results: []});
+  const failure = await serve(invocation(), data, {
+    ...env, MCP_SITE_SEARCH: {search: async () => { throw Error('Private upstream details'); }},
+  });
+  assert.equal(failure.status, 200);
+  const {result} = await failure.json();
+  assert.equal(result.isError, true);
+  assert.deepEqual(result.content, [{type: 'text', text: 'Site search is temporarily unavailable.'}]);
+  const limited = {...env, MCP_SITE_SEARCH_RATE_LIMITER: {limit: async () => ({success: false})}};
+  assert.equal((await serve(invocation(), data, limited)).status, 429);
+  const normal = await serve(request('tools/call', {name: 'search_projects', arguments: {language: 'en'}}), data, limited);
+  assert.equal((await normal.json()).result.structuredContent.total, 1);
 });

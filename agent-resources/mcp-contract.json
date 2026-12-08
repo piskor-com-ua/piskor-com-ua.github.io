@@ -99,5 +99,33 @@
         "openWorldHint": false
       }
     }
-  ]
+  ],
+  "siteSearchTool": {
+    "name": "search_site",
+    "description": "Search published PISKOR pages and case studies in the requested language. Returns excerpts and links for up to three pages, in relevance order.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "\\S",
+          "description": "A question or keywords that include at least one non-whitespace character."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["uk", "en"],
+          "description": "Required content language: Ukrainian (uk) or English (en)."
+        }
+      },
+      "required": ["query", "language"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
 }

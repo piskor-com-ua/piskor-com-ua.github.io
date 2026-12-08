@@ -1,5 +1,5 @@
-// Public, stateless JSON-only Streamable HTTP MCP. All facts come from the matching
-// final Pages artifact embedded by build_markdown_worker.py; this module never fetches.
+// Public, stateless JSON-only Streamable HTTP MCP. The optional site search queries
+// a bound private index. The portfolio and contacts read the matching Pages artifact.
 const MCP_ORIGIN = 'https://piskor.com.ua';
 const MCP_CURRENT = '2026-07-28';
 const MCP_LEGACY = '2025-11-25';
@@ -109,6 +109,46 @@ function mcpRunTool(mcp, name, input) {
   return {total: projects.length, projects: projects.slice(0, input.limit ?? 10)
     .map(({id, name, url, year, summary, label}) => ({id, name, url, year, summary, label}))};
 }
+
+async function mcpSearchSite(binding, data, {query, language}) {
+  const locale = language === 'uk' ? 'uk_UA' : 'en_GB';
+  let deadline;
+  try {
+    const timeout = new Promise((_, reject) => {
+      deadline = setTimeout(() => reject(new Error('Site search timed out')), 8000);
+    });
+    const response = await Promise.race([timeout, binding.search({
+      messages: [{role: 'user', content: query.trim()}],
+      ai_search_options: {
+        retrieval: {max_num_results: 10, filters: {'og:locale': {$eq: locale}}},
+        cache: {enabled: false},
+      },
+    })]);
+    if (!Array.isArray(response?.chunks)) throw new Error('Invalid site search response');
+
+    const results = new Map();
+    for (const chunk of response.chunks.slice(0, 10)) {
+      const key = chunk?.item?.key;
+      if (typeof key !== 'string' || typeof chunk.text !== 'string' ||
+          !Number.isFinite(chunk.score) || chunk.score < 0 || chunk.score > 1) continue;
+      const url = URL.parse(key);
+      if (!url || url.href !== key || url.origin !== MCP_ORIGIN || url.username || url.password ||
+          url.search || url.hash || results.has(key)) continue;
+      const page = data.pages?.[url.pathname];
+      const indexedLocale = chunk.item.metadata?.['og:locale'];
+      if (data.documents?.[page?.markdown]?.language !== language ||
+          indexedLocale !== locale) continue;
+      const excerpt = Array.from(chunk.text.trim()).slice(0, 600).join('');
+      if (!excerpt) continue;
+      results.set(key, {url: key, excerpt, score: chunk.score});
+      if (results.size === 3) break;
+    }
+    return {results: [...results.values()]};
+  } finally {
+    clearTimeout(deadline);
+  }
+}
+
 function mcpAcceptsJson(request) {
   const accepted = new Set();
   for (const item of (request.headers.get('Accept') || '').split(',')) {
@@ -252,15 +292,18 @@ export async function handleMcp(request, data, env = {}) {
     if (!only([])) return invalidParams();
     return mcpResult(data, id, version, {});
   }
+  const {tools, siteSearchTool} = data.mcp.contract;
+  const siteSearch = typeof env.MCP_SITE_SEARCH?.search === 'function' ? siteSearchTool : undefined;
   if (method === 'tools/list') {
-    // This fixed three-tool catalog has no pagination cursor or continuation state.
+    // The bounded catalog has no pagination cursor or continuation state.
     if (!only(['cursor']) || params.cursor !== undefined) return invalidParams();
-    return mcpResult(data, id, version, {tools: data.mcp.contract.tools,
+    return mcpResult(data, id, version, {tools: siteSearch ? [...tools, siteSearch] : tools,
       ...(version === MCP_CURRENT ? {ttlMs: 0, cacheScope: 'public'} : {})});
   }
   if (method === 'tools/call') {
     if (!only(['name', 'arguments']) || typeof params.name !== 'string') return invalidParams();
-    const tool = data.mcp.contract.tools.find(tool => tool.name === params.name);
+    const usesSiteSearch = siteSearch?.name === params.name;
+    const tool = usesSiteSearch ? siteSearch : tools.find(tool => tool.name === params.name);
     if (!tool) return mcpError(data, id, -32602, 'Unknown tool name.');
     const input = params.arguments === undefined ? {} : params.arguments;
     if (!mcpObject(input)) return invalidParams();
@@ -268,18 +311,30 @@ export async function handleMcp(request, data, env = {}) {
     if (argumentError) return mcpResult(data, id, version, {isError: true,
       content: [{type: 'text', text: argumentError}]});
     // A separate per-client budget limits actual tool execution, per location.
+    const scope = usesSiteSearch ? 'search_site' : 'tools';
+    const limiter = usesSiteSearch ? env.MCP_SITE_SEARCH_RATE_LIMITER : env.MCP_RATE_LIMITER;
+    const key = (usesSiteSearch ? 'mcp:search-site:v1:' : 'mcp:tools:v2:') + mcpClientKey(request);
     let allowed;
-    try { allowed = await mcpLimit(env.MCP_RATE_LIMITER, 'mcp:tools:v2:' + mcpClientKey(request)); }
+    try { allowed = await mcpLimit(limiter, key); }
     catch {
-      mcpLimitEvent('tools', 'unavailable');
+      mcpLimitEvent(scope, 'unavailable');
       return mcpError(data, id, -32603, 'Tool invocation limiting is temporarily unavailable.', 503);
     }
     if (!allowed) {
-      mcpLimitEvent('tools', 'denied');
+      mcpLimitEvent(scope, 'denied');
       return mcpError(data, id, -42901, 'Tool invocation rate limit exceeded. Retry after 60 seconds.',
         429, undefined, {'Retry-After': '60'});
     }
-    const value = mcpRunTool(data.mcp, tool.name, input);
+    let value;
+    if (usesSiteSearch) {
+      try { value = await mcpSearchSite(env.MCP_SITE_SEARCH, data, input); }
+      catch {
+        return mcpResult(data, id, version, {isError: true,
+          content: [{type: 'text', text: 'Site search is temporarily unavailable.'}]});
+      }
+    } else {
+      value = mcpRunTool(data.mcp, tool.name, input);
+    }
     if (value === null) return mcpResult(data, id, version, {isError: true,
       content: [{type: 'text', text: 'Project not found in the selected language.'}]});
     return mcpResult(data, id, version, {content: [{type: 'text', text: JSON.stringify(value)}], structuredContent: value});

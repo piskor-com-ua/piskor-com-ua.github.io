@@ -71,6 +71,11 @@ export async function checkHttpMcp({ site, expectedRevision, out, origin = 'http
   let expected;
   try {
     expected = JSON.parse(execFileSync('python3', ['-c', 'import json,sys; sys.path.insert(0,"scripts"); from mcp_discovery import generate_mcp_data; print(json.dumps(generate_mcp_data(sys.argv[1],sys.argv[2]),ensure_ascii=False))', site, expectedRevision], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }));
+    const config = JSON.parse(readFileSync(new URL('../cloudflare/wrangler.jsonc', import.meta.url)));
+    const toolsExpected = [...expected.contract.tools];
+    if (config.ai_search?.some(binding => binding.binding === 'MCP_SITE_SEARCH')) {
+      toolsExpected.push(expected.contract.siteSearchTool);
+    }
     const version = '2026-07-28';
     const meta = { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientInfo': { name: 'piskor-release-check', version: '1' }, 'io.modelcontextprotocol/clientCapabilities': {} };
     const rpc = async (method, params = {}, override = {}) => {
@@ -112,7 +117,7 @@ export async function checkHttpMcp({ site, expectedRevision, out, origin = 'http
       assert.deepEqual(card.remotes, [{ type: 'streamable-http', url: 'https://piskor.com.ua/mcp', supportedProtocolVersions: expected.contract.protocolVersions }]);
       assert.equal(card.version, expected.contract.serverInfo.version + '+' + expectedRevision);
     });
-    await check('modern discovery and tools/list implement the same exact three-tool contract', async () => {
+    await check('modern discovery and tools/list match the configured tool contract', async () => {
       const discovery = await rpc('server/discover');
       assert.equal(discovery.response.status, 200); headers(discovery.response);
       assert.equal(discovery.json.result.resultType, 'complete');
@@ -121,7 +126,7 @@ export async function checkHttpMcp({ site, expectedRevision, out, origin = 'http
       assert.equal(discovery.json.result._meta['io.modelcontextprotocol/serverInfo'].version, expected.contract.serverInfo.version + '+' + expectedRevision);
       const listing = await rpc('tools/list');
       assert.equal(listing.response.status, 200); headers(listing.response);
-      assert.deepEqual(listing.json.result.tools, expected.contract.tools);
+      assert.deepEqual(listing.json.result.tools, toolsExpected);
     });
     const tools = [];
     const browserSource = readFileSync('concept/agent-tools.js', 'utf8');
@@ -171,8 +176,9 @@ export async function checkHttpMcp({ site, expectedRevision, out, origin = 'http
       assert.equal(result.json.result.resultType, 'complete');
       assert.ok(result.json.result.content[0].text);
     });
-    await check('official SDK 1.32.1 legacy client works over real HTTP for all tools and both languages', async () => {
-      report.sdk = await exerciseSdk(origin + '/mcp', expected, observedFetch, expectedRevision);
+    await check('official SDK 1.32.1 discovers the configured tools and exercises the original tools in both languages', async () => {
+      const sdkExpected = {...expected, contract: {...expected.contract, tools: toolsExpected}};
+      report.sdk = await exerciseSdk(origin + '/mcp', sdkExpected, observedFetch, expectedRevision);
     });
   } catch (error) { report.failures.push({ name: 'verifier setup or execution', error: String(error), stack: error.stack }); }
   finally { report.finishedAt = new Date().toISOString(); report.passed = report.failures.length === 0; persist(); }

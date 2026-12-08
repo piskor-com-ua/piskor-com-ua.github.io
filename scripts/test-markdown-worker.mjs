@@ -18,6 +18,7 @@ const landingRoutes = ['/private-house-architecture/', '/en/private-house-archit
 const portfolioRoutes = ['/portfolio/', '/en/portfolio/'];
 const staticCaseRoutes = [
   '/en/portfolio/2021/vasha-terasa-showroom/',
+  '/engineering-automation/',
   '/en/portfolio/2022/shingle-house-pidriasne/',
   '/en/portfolio/2024/fitme-fitness-club/',
 ];

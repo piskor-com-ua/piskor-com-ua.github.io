@@ -6,7 +6,7 @@ const ENGINEERING_HTML_ROUTE = '/engineering-automation/';
 const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-automation.br';
 const PORTFOLIO_CATALOGS = new Set(['/portfolio/', '/en/portfolio/']);
 const STATIC_MARKDOWN_PAGES = new Set([
-  '/', '/en/',
+  '/', '/en/', ENGINEERING_HTML_ROUTE,
   ...PORTFOLIO_CATALOGS,
   '/private-house-architecture/', '/en/private-house-architecture/',
   '/interior-design/', '/en/interior-design/',

@@ -16,6 +16,10 @@ from interior_first_paint import embed_critical_asset
 from mobile_lcp_cover_delivery import _attributes, _cover_tags, _replace_attribute
 
 
+COVER_SIZE = (672, 544)
+GEOMETRY = '.project-cover img{width:100%;height:min(72vw,730px);object-fit:cover;object-position:center 58%}'
+
+
 @dataclass(frozen=True)
 class CaseCover:
     cover: str
@@ -24,6 +28,19 @@ class CaseCover:
     max_bytes: int
     inline_header_logo: bool = False
     image_decoding: str = 'sync'
+    size: tuple[int, int] = COVER_SIZE
+    mobile_width: int = 420
+    sizes: str = '89vw'
+    frame_css: str = GEOMETRY
+    native_source: str | None = None
+
+    @property
+    def cover_media(self):
+        return f'(width <= {self.mobile_width}px) and (resolution <= 1.75dppx)'
+
+    @property
+    def original_media(self):
+        return f'(width <= 700px) and ((width > {self.mobile_width}px) or (resolution > 1.75dppx))'
 
 
 CASES = {
@@ -32,6 +49,20 @@ CASES = {
         'data-vasha-compact-cover',
         quality=34,
         max_bytes=12_000,
+    ),
+    Path('en/portfolio/2022/shingle-house-pidriasne/index.html'): CaseCover(
+        '/assets/portfolio/shingle-house-pidriasne/house-garden-day-1440.webp',
+        'data-shingle-inline-cover',
+        quality=36,
+        max_bytes=10_000,
+        inline_header_logo=True,
+        image_decoding='async',
+        size=(640, 320),
+        # The original 640w candidate covers (413 - 48) CSS px at 1.75 DPR.
+        mobile_width=413,
+        sizes='calc(100vw - 48px)',
+        frame_css='.project-cover img{object-position:center;aspect-ratio:2/1;height:auto}',
+        native_source='/assets/portfolio/shingle-house-pidriasne/house-garden-day-2200.webp',
     ),
     Path('en/portfolio/2024/fitme-fitness-club/index.html'): CaseCover(
         '/assets/portfolio/fitme-fitness-club/fitme-fitness-club-03-1440.webp',
@@ -43,11 +74,6 @@ CASES = {
         image_decoding='async',
     ),
 }
-COVER_MEDIA = '(width <= 420px) and (resolution <= 1.75dppx)'
-ORIGINAL_MEDIA = '(width <= 700px) and ((width > 420px) or (resolution > 1.75dppx))'
-COVER_SIZE = (672, 544)
-COVER_SIZES = '89vw'
-GEOMETRY = '.project-cover img{width:100%;height:min(72vw,730px);object-fit:cover;object-position:center 58%}'
 LOGO = 'assets/responsive/piskor-logo.webp'
 LOGO_IMAGE = re.compile(r'(<img\b[^>]*\bsrc="/assets/piskor-logo\.png\?v=[a-f0-9]+"[^>]*)(>)')
 FAVICON_PNG = 'assets/favicon-32.png'
@@ -58,21 +84,30 @@ FONT_URI = re.compile(r'data:font/woff2;base64,[A-Za-z0-9+/=]+')
 
 
 def _compact_cover(output, image, profile):
-    # At 420px the shared frame is 372 × 302.4 CSS px. Keep the full source
-    # height and the centered horizontal crop that covers it at up to 1.75 DPR.
-    reference = urlsplit(_attributes(image)['src']).path
+    attrs = _attributes(image)
+    reference = urlsplit(attrs['src']).path
     if reference != profile.cover:
         raise ValueError(f'Reviewed case cover source has changed: {reference}')
+    if profile.native_source:
+        candidates = {urlsplit(entry.strip().split()[0]).path for entry in attrs['srcset'].split(',')}
+        if profile.native_source not in candidates:
+            raise ValueError(f'Native cover is no longer a responsive source: {profile.native_source}')
+        reference = profile.native_source
+
+    target_width, target_height = profile.size
     with Image.open(output / reference.lstrip('/')) as original:
         width, height = original.size
-        crop_width = round(height * COVER_SIZE[0] / COVER_SIZE[1])
-        margin = (width - crop_width) // 2
-        if margin <= 0 or height < COVER_SIZE[1]:
+        if profile.native_source and width * target_height != height * target_width:
+            raise ValueError(f'Native cover aspect ratio has changed: {reference}')
+        # Preserve the original 2:1 frame or the reviewed centered crop.
+        margin = (width - round(height * target_width / target_height)) // 2
+        if (margin < 0 or (margin == 0 and not profile.native_source) or
+                height < target_height or width < target_width):
             raise ValueError(f'Cover cannot supply its existing mobile crop: {reference}')
         bounds = (margin, 0, width - margin, height)
-        frame = original.convert('RGB').crop(bounds).resize(COVER_SIZE, Image.Resampling.LANCZOS)
+        frame = original.convert('RGB').crop(bounds).resize(profile.size, Image.Resampling.LANCZOS)
     payload = BytesIO()
-    frame.save(payload, 'AVIF', quality=profile.quality, speed=1, max_threads=1)
+    frame.save(payload, 'AVIF', quality=profile.quality, speed=0 if profile.native_source else 1, max_threads=1)
     encoded = payload.getvalue()
     if len(encoded) > profile.max_bytes:
         raise ValueError(f'Compact cover exceeded its byte budget: {reference}')
@@ -88,19 +123,19 @@ def optimize_case_cover_first_paint(output):
 def _optimize_case(output, page, profile):
     html = page.read_text()
     _, source, image, preload, _ = _cover_tags(html)
-    if (GEOMETRY not in html or
+    if (profile.frame_css not in html or
             _attributes(source).get('media') != '(max-width: 700px)' or
             _attributes(preload).get('media') != '(max-width: 700px)'):
         raise ValueError(f'Cover no longer matches its reviewed frame or breakpoint: {page}')
 
     encoded = _compact_cover(output, image, profile)
     uri = asset_data_uri('image/avif', encoded)
-    compact = (f'<source type="image/avif" media="{COVER_MEDIA}" '
-               f'srcset="{uri} {COVER_SIZE[0]}w" sizes="{COVER_SIZES}" {profile.marker}>')
+    compact = (f'<source type="image/avif" media="{profile.cover_media}" '
+               f'srcset="{uri} {profile.size[0]}w" sizes="{profile.sizes}" {profile.marker}>')
     # The original candidates stay first for their media range so the standard
     # responsive preload and fallback checks continue to use the same pair.
-    html = html.replace(source, _replace_attribute(source, 'media', ORIGINAL_MEDIA) + compact, 1)
-    html = html.replace(preload, _replace_attribute(preload, 'media', ORIGINAL_MEDIA), 1)
+    html = html.replace(source, _replace_attribute(source, 'media', profile.original_media) + compact, 1)
+    html = html.replace(preload, _replace_attribute(preload, 'media', profile.original_media), 1)
     html = html.replace(image, f'{image[:-1]} decoding="{profile.image_decoding}">', 1)
     controller = (output / 'analytics-consent.js').read_text()
     document = Document(html).root
@@ -114,7 +149,7 @@ def _optimize_case(output, page, profile):
     ])))
     characters = critical_characters(html, controller, 'en', has_notice=False)
     html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular)
-    # Keep logo requests below the cover priority. FitMe embeds the shared
+    # Keep logo requests below the cover priority. Reviewed cases can embed the shared
     # WebP in the header so it appears without a second network round trip.
     html, logos = LOGO_IMAGE.subn(r'\1 fetchpriority="low"\2', html)
     if profile.inline_header_logo:
@@ -152,18 +187,18 @@ def validate_case_cover_first_paint(output, page, html):
     picture, source, image, preload, _ = _cover_tags(html)
     compact, = re.findall(r'<source[^>]*\b' + profile.marker + r'\b[^>]*>', picture)
     attrs = _attributes(compact)
-    if (attrs.get('media') != COVER_MEDIA or attrs.get('sizes') != COVER_SIZES or
+    if (attrs.get('media') != profile.cover_media or attrs.get('sizes') != profile.sizes or
             attrs.get('type') != 'image/avif' or
-            any(unescape(_attributes(tag).get('media', '')) != ORIGINAL_MEDIA for tag in (source, preload)) or
-            _attributes(image).get('decoding') != profile.image_decoding or GEOMETRY not in html):
+            any(unescape(_attributes(tag).get('media', '')) != profile.original_media for tag in (source, preload)) or
+            _attributes(image).get('decoding') != profile.image_decoding or profile.frame_css not in html):
         raise ValueError(f'Case responsive cover or preload changed: {page}')
     uri, width = attrs['srcset'].split()
     mime, data = uri.split(',', 1)
     encoded = b64decode(data, validate=True)
-    if mime != 'data:image/avif;base64' or width != f'{COVER_SIZE[0]}w' or len(encoded) > profile.max_bytes:
+    if mime != 'data:image/avif;base64' or width != f'{profile.size[0]}w' or len(encoded) > profile.max_bytes:
         raise ValueError(f'Inline cover has an unexpected descriptor or payload: {page}')
     with Image.open(BytesIO(encoded)) as cover:
-        if cover.format != 'AVIF' or cover.size != COVER_SIZE:
+        if cover.format != 'AVIF' or cover.size != profile.size:
             raise ValueError(f'Inline cover has unexpected dimensions: {page}')
         cover.verify()
     logos = LOGO_IMAGE.findall(html)

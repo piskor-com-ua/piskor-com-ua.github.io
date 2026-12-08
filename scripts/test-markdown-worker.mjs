@@ -16,7 +16,11 @@ const landingRoutes = ['/private-house-architecture/', '/en/private-house-archit
   '/interior-design/', '/en/interior-design/',
   '/commercial-interiors/', '/en/commercial-interiors/'];
 const portfolioRoutes = ['/portfolio/', '/en/portfolio/'];
-const staticCaseRoutes = ['/en/portfolio/2021/vasha-terasa-showroom/', '/en/portfolio/2024/fitme-fitness-club/'];
+const staticCaseRoutes = [
+  '/en/portfolio/2021/vasha-terasa-showroom/',
+  '/en/portfolio/2022/shingle-house-pidriasne/',
+  '/en/portfolio/2024/fitme-fitness-club/',
+];
 for (const route of [...landingRoutes, ...portfolioRoutes, ...staticCaseRoutes, '/portfolio/2026/', '/en/portfolio/2026/']) {
   const language = route.startsWith('/en/') ? 'en' : 'uk';
   const path = '/agent-markdown' + route + 'index.md';

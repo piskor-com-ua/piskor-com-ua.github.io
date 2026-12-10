@@ -1,0 +1,615 @@
+{
+  "pages": {
+    "https://piskor.com.ua/": {
+      "digest": "af85b8aebae0fe350b1312a6fa5a7a2bd1db3936a9a4124e63f17a89b86b8c6a",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/commercial-interiors/": {
+      "digest": "894e18c73744c4796a0e6dd308828196ff3962abc291b4c472eb5ab1d957592f",
+      "lastmod": "2026-12-02T11:04:46Z",
+      "revision": "16dfede7033f487d6bcd4fda945c74b7817a89df"
+    },
+    "https://piskor.com.ua/en/": {
+      "digest": "19dd378b41fe36978d04bf4e755c1c5ef37ad7c0988951fd99b835a5dee16747",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/en/commercial-interiors/": {
+      "digest": "7a2ce153023360384c3a095cb5ccf2e4c7808df2ac127c627947e10834f6c375",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/en/engineering-automation/": {
+      "digest": "6f7d6d02fd9f2e819c8fd57cefca5ffc69b5bd3302eb6bf3231bce9b11369381",
+      "lastmod": "2026-10-23T18:24:23Z",
+      "revision": "bff1ae5f3d4230931550043dc015f6f30b199415"
+    },
+    "https://piskor.com.ua/en/interior-design/": {
+      "digest": "60192b2a95b2120e925918604e55cfe04ee93486e6bd3ea31c5d408d20f5877c",
+      "lastmod": "2026-12-04T11:29:10Z",
+      "revision": "c3b657a7bd5cb537a7ce123cdbfae4e757f0875c"
+    },
+    "https://piskor.com.ua/en/portfolio/": {
+      "digest": "36c010eb7aadafdbab142bad88a06ac6b96e2560cd0b1ad67af77446fbc14ebe",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/": {
+      "digest": "27ac0343ba6f45ff3e4b8b045916016eb65643c55828a9d592a68ae2f61715c1",
+      "lastmod": "2026-10-22T09:55:36Z",
+      "revision": "4b3d68f16a843dcc679f6098a2dfc484643a8a1c"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/bartativ-house-reconstruction/": {
+      "digest": "17c12c6a1cf4ecbfecc694de9b071526ac4b4bc4bd45fb6187a7e7b1d1984a62",
+      "lastmod": "2026-10-16T08:16:47Z",
+      "revision": "34714f7f4dbffcc38d5f337fc096e0ac640e2d37"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/bortnianskoho-apartment/": {
+      "digest": "feaa56fe7775f5c11bcef13d60af60467b7f85b56b94fc51a70314f375659a38",
+      "lastmod": "2026-10-13T12:53:29Z",
+      "revision": "554c121f1553d4668796a1bc3c69e29c79d5758b"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/dolce-flower-lviv/": {
+      "digest": "edf37cda8642865328effa2e5a3723ebe8ceec8b1c237e4f2bbb7c5b59fc2956",
+      "lastmod": "2026-10-14T09:28:51Z",
+      "revision": "91c62a434684a60ef859dd9678406806c39ebf11"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/family-house-solonka/": {
+      "digest": "ad18954c9609362942f6aa0349f3283bff5ecee5986515802849ad416b46c4b8",
+      "lastmod": "2026-10-13T11:52:44Z",
+      "revision": "0b28489c2757a84042cce4959f42f4e5f1db05c3"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/green-accent-loft-apartment/": {
+      "digest": "0ef9f57978d4a1901649c4d7d5cb1767f28e6a7c83b1b151290e6405cb2fc06b",
+      "lastmod": "2026-10-16T10:18:49Z",
+      "revision": "b46a806b4ea5aa8237f4af9fb50e7a7215fd19cc"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/meduza-lounge-lviv/": {
+      "digest": "96aff725fc30310daeebbf889d8d1779b156ec45aaf4eb47413da0803d53e525",
+      "lastmod": "2026-10-14T08:30:36Z",
+      "revision": "75249c546a5b48e735d50c007b1728cb061c1abc"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/shenc-park-yavoriv/": {
+      "digest": "27a4be1eb71bff177fa9f46f57f6788907729e0b571448b2463f8e5253aff73a",
+      "lastmod": "2026-10-14T16:07:05Z",
+      "revision": "3a8506f30426bd174e3caa61b09e3eef8a18bab2"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/sholts-restaurant-drohobych/": {
+      "digest": "fd543ae611beb7c4d8330de0623170210413d2d617e0d984e61465c5f4f01b70",
+      "lastmod": "2026-10-14T07:39:03Z",
+      "revision": "688132509173c81cc230dd4ea8ca497757a58c2d"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/urban-loft-odesa/": {
+      "digest": "defd554d54194bc6045dc53c0bd40cb7124ce796cd363ddde90e6734c4ca5abc",
+      "lastmod": "2026-10-13T11:20:34Z",
+      "revision": "a118ead16998034772ab6a36d39b886503e55ff6"
+    },
+    "https://piskor.com.ua/en/portfolio/2020/zhyvyi-khlib-bakery-lviv/": {
+      "digest": "6457070c924dc07fe904c6b46b67cbf0c001fa61d224952fbbc7e60bc65c8a76",
+      "lastmod": "2026-10-15T08:51:55Z",
+      "revision": "37b237f1fb1c92c3d22585f68ecdbaf49bad8cc9"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/": {
+      "digest": "7527ea2dc5053d7de8c45ecdf4dc1ecf9ed1a2c0a1f016a28cae6c272a3b2891",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/aurum-blue-apartment-lviv/": {
+      "digest": "5208b26909f119a58f6c54c0d80e48ef793ac987b84ad840b42a7d52a0d42319",
+      "lastmod": "2026-10-16T08:56:11Z",
+      "revision": "d4ab892f67f982c63aa3cc67ef15217b25a7d30f"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/berloha-lounge-bar-lviv/": {
+      "digest": "1879878bcd40a1df60d2d2d61e772f64824273effeaf191e262717d541b16fb2",
+      "lastmod": "2026-10-16T09:44:55Z",
+      "revision": "e6091a351424bfc767ec4986596fe9b80b210137"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/davydiv-house/": {
+      "digest": "ceb720b3c43b68886336468b8fc22c7e23974c858787be0fda1d7eeb4ec27a3b",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/light-classic-apartment-briukhovychi/": {
+      "digest": "a8e03eb289d2b6a68ea9456f741ca1ef060441fb9e1b1c7e13fd4723fa2cc4c4",
+      "lastmod": "2026-10-14T06:34:45Z",
+      "revision": "92a08872bab5ba6169eab7cc20d79536cecb841f"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/marko-luxe-restaurant-lviv/": {
+      "digest": "1eb301db401d137460276d5719a4217108a39df75a5281675b5a39869ba5c0ff",
+      "lastmod": "2026-10-15T07:27:25Z",
+      "revision": "d861b804858472ecdfe6cfbad82d1686010f1087"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/pine-house-soluky/": {
+      "digest": "27a17b2ee6b42ff26bbb1d099908cfa3496e0960f64d815a31e99d7845585821",
+      "lastmod": "2026-10-16T07:22:18Z",
+      "revision": "1e02ddf782219368238347d1b97402494e68c14b"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/turquoise-home-briukhovychi/": {
+      "digest": "09f4ff0a45caa7766df7df82a16356dc62c26b4eaced43de936e0f698fafa2eb",
+      "lastmod": "2026-10-13T16:56:02Z",
+      "revision": "24d1227f58d6dbda8a393dba0ad05e150f8acf35"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/two-level-loft-lviv/": {
+      "digest": "8d0ce7984da8b44c2d09ae7dc96438aa1b7a49a45f889b7d006b5ba255eff90d",
+      "lastmod": "2026-10-16T10:55:37Z",
+      "revision": "1560adcd808ee1d1e7f46ecba2d8c7b391783654"
+    },
+    "https://piskor.com.ua/en/portfolio/2021/vasha-terasa-showroom/": {
+      "digest": "e0f3b74c47ccb28e240343b44883b3316d780d39d334b3004cffd1b7752cf25b",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/en/portfolio/2022/": {
+      "digest": "ea757d7c26ba78d1d531dc1b958b2efbd473fd046ac2ab692a9d470d3f442520",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/en/portfolio/2022/childcare-centre-lviv/": {
+      "digest": "52f655069f7bb8746d1cc53e4bfdc4c1fdfac15707ba7a91e2c036c50c1e1900",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2022/shingle-house-pidriasne/": {
+      "digest": "4172635a83a798b378f3d45a6cd4231c385f63918b2592150b9bbf4745616cfb",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/en/portfolio/2022/zabava-restaurant-sambir/": {
+      "digest": "d1645fd542903338c5e9abd749fb2a87190a2ee4f09509710942900a342eb833",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/": {
+      "digest": "b584c7e69b0e7daea56812083ed82e33985b63c2d2a71bb8fce18fa8c0db0c1a",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/apartment-shevchenka-lviv/": {
+      "digest": "65cf9b4be121f05a126d3ee062e90abf03b8779439aeecd98a4210f4d56f27a9",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/avalon-flex-apartment/": {
+      "digest": "c85dd32f839c4ce71ed9bc08b160cc84a8cf04f5a2f06ad25e9bbd02f6e069c7",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/avalon-holiday-apartment/": {
+      "digest": "fda2c9a267397302e46f24df74e34157c212c18c84bfd00f2cee09afb54caed0",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/coffee-power-lviv/": {
+      "digest": "803477d4b71ce1e02bd01189985051dc458ac252254967759f1f74a6dac16b57",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/private-house-briukhovychi/": {
+      "digest": "8ce041384a26d2bb901345573e1a99d85d75c903df92a268db09a01f3560be87",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/troyanda-zhytomyr/": {
+      "digest": "ce883b7940a22ccd1926730ef5bafaf8e07a0429fb8fe4b4899ea88cda22ce39",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/troyanda/": {
+      "digest": "ed02e22ae09114ebea7d66791d783824343eb2a478fb52d39675997771da3a44",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/two-storey-house-briukhovychi/": {
+      "digest": "480dc3910aadb13f308d9a337c176b6f3cf3e7cb82383f885c2e6dd33cf08485",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2023/zamartynivska-40-apartment/": {
+      "digest": "fc8a42e254f26d54b7178ffa3b53cfeebaf9eadd0c21a44fb75823b073995b67",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2024/": {
+      "digest": "12eb9386e4ac1429098732f4ffe8ae07509b337ef21aa92b9fa241e2bf1da877",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/en/portfolio/2024/domazhyr-house/": {
+      "digest": "df4244cda39b5fd879f325aac5827b4d75f9e61eabdd77a8b9f237bac24e02ae",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2024/fitme-fitness-club/": {
+      "digest": "04829245f1c72e7bb11ec3f0e6daf85fcbed0ab151f125a67ade189e1915357a",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/en/portfolio/2024/markosoli-store/": {
+      "digest": "109e1b92e4149567da0bf97e7723e84074a321f17a6ee574912b3f914e3f9912",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2024/markosoli-vault-store/": {
+      "digest": "cec4da9ddb076bb562f4dea7364b3c32fcf61375ad8aa5fb2ee4de2538f34d81",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2024/rosa-store/": {
+      "digest": "492b5f2fe9fb03c275749e41b0bba89cad8976392b14036a458694edab1e167f",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2024/stavova-apartment/": {
+      "digest": "b412cb367e4fc15d4723c0f01aa9281c448b0a4ec0732db4fb4be414bdcf6421",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/": {
+      "digest": "4624b0ea0dab42b7f6a3483ff588c2cc6b0f5cdf9c688a106c461293a9033eb7",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/continental-apartment/": {
+      "digest": "6f8912298bd15bb2d84dc87eefb0b7287fe6b622e4f3931341642fce57075817",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/franka-apartment/": {
+      "digest": "90f3b6d201d3f5aa491f2af8f50757c006865ed7deb1e6fd5aa9705737c64cef",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/gogolya-apartment/": {
+      "digest": "ae33d23870ee048634c15e328e3df42474ac2c30b84e5eb56877d7eee235f9b0",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/lviv-apartment/": {
+      "digest": "f0ccd6ce76ae4bf0a24badf22d23710d7cc4896e6f6cb834e90a1afa6650d4d2",
+      "lastmod": "2026-12-04T09:39:59Z",
+      "revision": "4e3fc540280b5a2e7e26ec5264f08493e36a51aa"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/neoclassic-apartment/": {
+      "digest": "768f7547c33c4cdbe064a18ef750704a73bbbef59a30b8d94b80103a032bee70",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/vesteros-house/": {
+      "digest": "44a3ea1ab74c94c263792e70d207cee2a437fe44928be1fe89580cd27a525762",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2025/zamartynivska-apartment/": {
+      "digest": "2eba2eef4d8146587298118470ca4c6f1cca6f22e64f1105da74e46ffe3eab7d",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2026/": {
+      "digest": "d7b32984bfc0fe540e5f94d42594480dcff82c58eb10d9a6a58fe2ee4836b75e",
+      "lastmod": "2026-10-30T12:16:25Z",
+      "revision": "119979c81597a0f12b3266b1e9256ba6d80d064f"
+    },
+    "https://piskor.com.ua/en/portfolio/2026/briukhovychi-house/": {
+      "digest": "4180f5b02b7e976ced8f63ecaf9f4800ca05f04e1be3c6a1c52e7ff51bf23ee3",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2026/gloss-nail-bar-lviv/": {
+      "digest": "f1a026d889095df312739756b501adb07e44bf6a8885bdc7d04f57d32af7a833",
+      "lastmod": "2026-10-30T12:16:25Z",
+      "revision": "119979c81597a0f12b3266b1e9256ba6d80d064f"
+    },
+    "https://piskor.com.ua/en/portfolio/2026/roksoliany-apartment/": {
+      "digest": "fb0c8584f063e0fac7c0d3dc3eef93b0c3afad33ebf98cbdcd010fbb667828fb",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/en/portfolio/2026/vienna-classic-apartment/": {
+      "digest": "08b6ab6c6499b5752cd8fa48f5bf4378ac57205b30124a5a8fcbe32e540cb5b1",
+      "lastmod": "2026-12-04T11:29:10Z",
+      "revision": "c3b657a7bd5cb537a7ce123cdbfae4e757f0875c"
+    },
+    "https://piskor.com.ua/en/private-house-architecture/": {
+      "digest": "69a7b083a927763cba6af743b6794fc2263635385709c17ecbd1b799edd3ff70",
+      "lastmod": "2026-11-30T19:03:34Z",
+      "revision": "fe97bff40cec3ad11a2c4d9a9a878b43df81704a"
+    },
+    "https://piskor.com.ua/engineering-automation/": {
+      "digest": "fa618b7b548dfad5004d92ad51bb8368b2e783032ac3f0a41d2a858b63eb7f20",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/interior-design/": {
+      "digest": "116146bf8798433df82dbce8aaf0be94e77f2d42a8692da0bd8a24adf6801454",
+      "lastmod": "2026-12-04T09:39:59Z",
+      "revision": "4e3fc540280b5a2e7e26ec5264f08493e36a51aa"
+    },
+    "https://piskor.com.ua/portfolio/": {
+      "digest": "ede978199ed20e8d32e775ea7f7e93d3bb78815e03df860857103f26232b4f32",
+      "lastmod": "2026-12-04T11:44:35Z",
+      "revision": "c6fcdbbb1cffee3076dda040680e3a9fce1b8d46"
+    },
+    "https://piskor.com.ua/portfolio/2020/": {
+      "digest": "147f0126a31c8171ae3719202c72045c51383516f1d0503e22c8009c4153cb65",
+      "lastmod": "2026-10-22T09:55:36Z",
+      "revision": "4b3d68f16a843dcc679f6098a2dfc484643a8a1c"
+    },
+    "https://piskor.com.ua/portfolio/2020/bartativ-house-reconstruction/": {
+      "digest": "624dd9afa94b49a8de44e1b081fa2c42c4b530c9bbaf075f22eee0b878ab18a8",
+      "lastmod": "2026-10-16T08:16:47Z",
+      "revision": "34714f7f4dbffcc38d5f337fc096e0ac640e2d37"
+    },
+    "https://piskor.com.ua/portfolio/2020/bortnianskoho-apartment/": {
+      "digest": "c1342731ee6f1f2799b2f190c92c2e565cd3acca39286a52a90a1e40fdc5262c",
+      "lastmod": "2026-10-13T12:53:29Z",
+      "revision": "554c121f1553d4668796a1bc3c69e29c79d5758b"
+    },
+    "https://piskor.com.ua/portfolio/2020/dolce-flower-lviv/": {
+      "digest": "2e9194a967b11d7e05b79d46e0ddd143f2eaf7d17e32b289ca7bb173585329c7",
+      "lastmod": "2026-10-14T09:28:51Z",
+      "revision": "91c62a434684a60ef859dd9678406806c39ebf11"
+    },
+    "https://piskor.com.ua/portfolio/2020/family-house-solonka/": {
+      "digest": "39604879dde8b4f316705c53c03bacda48281ef61bbd6a0a0a8f396c358896e9",
+      "lastmod": "2026-10-13T11:52:44Z",
+      "revision": "0b28489c2757a84042cce4959f42f4e5f1db05c3"
+    },
+    "https://piskor.com.ua/portfolio/2020/green-accent-loft-apartment/": {
+      "digest": "7f882da8c28d9959d1adeb7c1c7e52e6d0eef1e519f095a4b39b2e9f49de7add",
+      "lastmod": "2026-10-16T10:18:49Z",
+      "revision": "b46a806b4ea5aa8237f4af9fb50e7a7215fd19cc"
+    },
+    "https://piskor.com.ua/portfolio/2020/meduza-lounge-lviv/": {
+      "digest": "907d1a914fc2acd871a066af4953e8aad1d1bdd948ae7de896ef84a1136c0c85",
+      "lastmod": "2026-10-14T08:30:36Z",
+      "revision": "75249c546a5b48e735d50c007b1728cb061c1abc"
+    },
+    "https://piskor.com.ua/portfolio/2020/shenc-park-yavoriv/": {
+      "digest": "7ad7805a7841fb17365feadc77d82791e069c2c56996d69e9f56f29a823af100",
+      "lastmod": "2026-10-14T16:07:05Z",
+      "revision": "3a8506f30426bd174e3caa61b09e3eef8a18bab2"
+    },
+    "https://piskor.com.ua/portfolio/2020/sholts-restaurant-drohobych/": {
+      "digest": "89b0f7911e35e1c4f55082915fec68ec11240816d9b68540843f952da89f49c1",
+      "lastmod": "2026-10-14T07:39:03Z",
+      "revision": "688132509173c81cc230dd4ea8ca497757a58c2d"
+    },
+    "https://piskor.com.ua/portfolio/2020/urban-loft-odesa/": {
+      "digest": "a1e21d459b9c044b229ccc76ff7fa4d601af7da5ecfafe297a8f010078e2b419",
+      "lastmod": "2026-10-13T11:20:34Z",
+      "revision": "a118ead16998034772ab6a36d39b886503e55ff6"
+    },
+    "https://piskor.com.ua/portfolio/2020/zhyvyi-khlib-bakery-lviv/": {
+      "digest": "f799b54e3ddb5b12a94b448bd78190d5a817419a9ac1acdb5bef3efdd8ef8ed3",
+      "lastmod": "2026-10-15T08:51:55Z",
+      "revision": "37b237f1fb1c92c3d22585f68ecdbaf49bad8cc9"
+    },
+    "https://piskor.com.ua/portfolio/2021/": {
+      "digest": "7761d05db652467d10a94ea6e2c3f4464bd8b473c85e8cd081cc266ddd86b90e",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/portfolio/2021/aurum-blue-apartment-lviv/": {
+      "digest": "91ce6da0dbdb510138bb261aa21dee1c5d5ca24c7a77229fbe194170e0ec1283",
+      "lastmod": "2026-10-16T08:56:11Z",
+      "revision": "d4ab892f67f982c63aa3cc67ef15217b25a7d30f"
+    },
+    "https://piskor.com.ua/portfolio/2021/berloha-lounge-bar-lviv/": {
+      "digest": "00176171ddfbf9abaa7e465f1ed3c41befd044391dc0629bfd8cd56f549cf6dd",
+      "lastmod": "2026-10-16T09:44:55Z",
+      "revision": "e6091a351424bfc767ec4986596fe9b80b210137"
+    },
+    "https://piskor.com.ua/portfolio/2021/davydiv-house/": {
+      "digest": "8f5ca90e31ab4460c4a132265d2750336eb6dccd2452ec46805a8f3a238e33f9",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2021/light-classic-apartment-briukhovychi/": {
+      "digest": "72096e202188d005729681be766ce86505b2d5317716b80a6f7c5bc832d018ad",
+      "lastmod": "2026-10-14T06:34:45Z",
+      "revision": "92a08872bab5ba6169eab7cc20d79536cecb841f"
+    },
+    "https://piskor.com.ua/portfolio/2021/marko-luxe-restaurant-lviv/": {
+      "digest": "ef1e17dcc9fbfa07a090ed620ba5f1757cb0039b8f0f75523e1f816a10b5b6ed",
+      "lastmod": "2026-10-15T07:27:25Z",
+      "revision": "d861b804858472ecdfe6cfbad82d1686010f1087"
+    },
+    "https://piskor.com.ua/portfolio/2021/pine-house-soluky/": {
+      "digest": "35b21c28d47d837e6f5ee66a1387ca52b9f56a1e8fde00f14751bbfdd160eac4",
+      "lastmod": "2026-10-16T07:22:18Z",
+      "revision": "1e02ddf782219368238347d1b97402494e68c14b"
+    },
+    "https://piskor.com.ua/portfolio/2021/turquoise-home-briukhovychi/": {
+      "digest": "1d33102d4bbae87b2df81a3b9e7bd8590b7571a76a0fb104709bcf2dc726f789",
+      "lastmod": "2026-10-13T16:56:02Z",
+      "revision": "24d1227f58d6dbda8a393dba0ad05e150f8acf35"
+    },
+    "https://piskor.com.ua/portfolio/2021/two-level-loft-lviv/": {
+      "digest": "284fe852c8188762c7f63ce24d08b5754310a100d5a6a26cc208bcaeab777f74",
+      "lastmod": "2026-10-16T10:55:37Z",
+      "revision": "1560adcd808ee1d1e7f46ecba2d8c7b391783654"
+    },
+    "https://piskor.com.ua/portfolio/2021/vasha-terasa-showroom/": {
+      "digest": "c37ead03dabe39946dba2af92a4acd667948384a4494cd626e575cf8d80708cc",
+      "lastmod": "2026-10-13T11:05:36Z",
+      "revision": "dcce819dd0262a5959a6fecf855e3da2acdb624f"
+    },
+    "https://piskor.com.ua/portfolio/2022/": {
+      "digest": "36f8d11867f4e7bea125d48209f4f49b7bfbff2f45de62a046e681e7da35edba",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/portfolio/2022/childcare-centre-lviv/": {
+      "digest": "5e1733b55d351f83a14353d0fec7174a9172e899a9ddacfb63aa819529908795",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2022/shingle-house-pidriasne/": {
+      "digest": "1eafc3e23aaac3ca23a3a50f839e9914870b5a17d546a1f2994db02b98d3a198",
+      "lastmod": "2026-10-16T07:45:55Z",
+      "revision": "e55a7bcb2d745aa665e8a012e01ab5c44db5f049"
+    },
+    "https://piskor.com.ua/portfolio/2022/zabava-restaurant-sambir/": {
+      "digest": "2293cdc2f8179a6bc4e96656a82633f52b4604c3db305bb532a9c421465bf47a",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/": {
+      "digest": "739c057e52f9169bdf6522ed7c5520dde5c88da9ec611ac6beef15f0032a3d5f",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/portfolio/2023/apartment-shevchenka-lviv/": {
+      "digest": "e99c4978d063b582471c2dba05f78b4919f8bd789a1579902f1f11e1f3688bac",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/avalon-flex-apartment/": {
+      "digest": "25d75d49ec897bf420abbb258d4eb54e9cdaf725f5ae855fdb054850005c2c44",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/avalon-holiday-apartment/": {
+      "digest": "15f2a99c68e4eeb3780d874f1a48feedef14d57309d49b9cab3e31a32cfb2be0",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/coffee-power-lviv/": {
+      "digest": "6b1f91d8faead25582b5c4fc6aec7a2c8d749e7c66b001ea251922659550c7ac",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/private-house-briukhovychi/": {
+      "digest": "27bce5750b47cb310c7599be6a82de3ea91ee4e3bc3914bbe336e0b2117d37a6",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/troyanda-zhytomyr/": {
+      "digest": "dac164cf0201a5f4612544344ef55ef35da931db05145e4856b7330fe3349301",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/troyanda/": {
+      "digest": "40d053cc7a0d000a9609fc486b320b881d008bb7010dd9cb92bf646cce3f3f18",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/two-storey-house-briukhovychi/": {
+      "digest": "ec552c182df59bf41345ab826e3520f50504b100ba71c912d3c96d2eaa1d805e",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2023/zamartynivska-40-apartment/": {
+      "digest": "15424e6d0c93bb0ad7dae070933fc95caf83ae43bfd143366abd7df54cdec9d4",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2024/": {
+      "digest": "84c0a020d5782a177322d1e10083bf85de879ebab2721168c1a6afd2a079dcae",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/portfolio/2024/domazhyr-house/": {
+      "digest": "d98f187e93daba80858bae8d272ee80ff06a044bf41ffb69cec1a14b5bb45198",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2024/fitme-fitness-club/": {
+      "digest": "41ecc23eacb4c463a406de4bec218d86b27c5859dded2eb89ca867f4bc186b0b",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2024/markosoli-store/": {
+      "digest": "0b013f8007eb45697e432418ad06de501434ee1866681f633be49f05a129160d",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2024/markosoli-vault-store/": {
+      "digest": "8f5be4882948b39e72a10108d1fc7067765f69ebb628b6b7de04d5157f3599fc",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2024/rosa-store/": {
+      "digest": "a94985aa7ae534c08ade75ebbdbfa63b3c85d6a8b3e595dc1120592f7f864488",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2024/stavova-apartment/": {
+      "digest": "247fbd12e06d205ed113f448bd91c1706b32accfbf815f281460c0519fbf3c8e",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2025/": {
+      "digest": "91948d258d6606aa55fb935a048efa6b62ebac73e841897728ea71fa1c0523ab",
+      "lastmod": "2026-10-24T15:01:44Z",
+      "revision": "6181392b31131b397c8d1e909b744110e6d9b1ad"
+    },
+    "https://piskor.com.ua/portfolio/2025/continental-apartment/": {
+      "digest": "8360d4f4f4c564a2f62ccd7ac7b6110d4c2b2e0f9933b150970ce094971bf6e9",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2025/franka-apartment/": {
+      "digest": "f2671dbaa95c693de444e51b5d385c3714cfc732326adc6e9150c60a48846732",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2025/gogolya-apartment/": {
+      "digest": "2c79b7c13c391e3d028931122b75d7fd15556b3cc80cb047d2593c3d3d8b44ed",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2025/lviv-apartment/": {
+      "digest": "a46e4e4fb5fbfab1f34af94df1441f5b557cc76b08ff069f854d3758c26966f4",
+      "lastmod": "2026-12-04T09:39:59Z",
+      "revision": "4e3fc540280b5a2e7e26ec5264f08493e36a51aa"
+    },
+    "https://piskor.com.ua/portfolio/2025/neoclassic-apartment/": {
+      "digest": "4f82dd2f36aad5e94af1517c21df826a722433291195daca5e33580a1188ffcd",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2025/vesteros-house/": {
+      "digest": "a9265e67f0e27b04dfc1a6ba20cb83badf81daf269cc65ca960a05e595aa1d7f",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2025/zamartynivska-apartment/": {
+      "digest": "dd3ac98d396e0fd632240f2fe136f2398c5a2810026e8605e58bb14421be8ea7",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2026/": {
+      "digest": "9350578956f6a9b65ebfbfc61fd4440e1c196d3d755e601eae12fc637a6b88b4",
+      "lastmod": "2026-10-30T12:16:25Z",
+      "revision": "119979c81597a0f12b3266b1e9256ba6d80d064f"
+    },
+    "https://piskor.com.ua/portfolio/2026/briukhovychi-house/": {
+      "digest": "1eb401e928a7e55a3b2aa65e83af16b06e20fbe97f1496ce7d6c909bd0faeae0",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2026/gloss-nail-bar-lviv/": {
+      "digest": "cfc196d1dc784dfb8ef833a503ecef319c74f8929ebd85df3852dce9026e05b7",
+      "lastmod": "2026-10-30T12:16:25Z",
+      "revision": "119979c81597a0f12b3266b1e9256ba6d80d064f"
+    },
+    "https://piskor.com.ua/portfolio/2026/roksoliany-apartment/": {
+      "digest": "38b5593dbc2da438678dffa25ba73215381b1e28136f8da5d7e82bd7087aefeb",
+      "lastmod": "2026-10-11T08:13:53Z",
+      "revision": "4d971c9b6b4108c657da631304d2dcc62b6774c7"
+    },
+    "https://piskor.com.ua/portfolio/2026/vienna-classic-apartment/": {
+      "digest": "caa18e418699b4e460aa37004fa3d92d4e1d06e48e20832777280db291444efc",
+      "lastmod": "2026-12-04T09:39:59Z",
+      "revision": "4e3fc540280b5a2e7e26ec5264f08493e36a51aa"
+    },
+    "https://piskor.com.ua/private-house-architecture/": {
+      "digest": "22b9f01be0194b01b5d90e7945ca7c0e55d832d6b6a8d6bc5b9a9aa8e8f97421",
+      "lastmod": "2026-11-30T19:03:34Z",
+      "revision": "fe97bff40cec3ad11a2c4d9a9a878b43df81704a"
+    }
+  },
+  "revision": "877871d23ce436a2d2382656d09d09edeb0a35c5"
+}

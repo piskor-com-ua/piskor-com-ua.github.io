@@ -30,6 +30,7 @@ from private_house_first_paint import inline_private_house_assets
 from portfolio_first_paint import optimize_portfolio_catalogs
 from case_cover_first_paint import optimize_case_cover_first_paint
 from cache_policy import write_report as write_cache_report
+from sitemap_lastmod import add_sitemap_lastmod
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--build-only', action='store_true', help='Build for deployment; run validation locally before committing')
@@ -41,6 +42,7 @@ if not args.build_only:
                     '-p', 'test_*.py'], check=True)
 subprocess.run(['bundle', 'exec', 'jekyll', 'build', '--trace'], check=True)
 subprocess.run(['node', 'scripts/prerender-home.cjs', str(out)], check=True)
+print(f'Sitemap dates from committed page changes: {add_sitemap_lastmod(out, release=args.build_only)} URLs')
 # Pages receives an already generated artifact; it must not build it a second time.
 (out / '.nojekyll').touch()
 print(f'Early consent: {inline_consent(out)} pages')

@@ -1,5 +1,6 @@
 """Check the generated bilingual page metadata and clean URL contract."""
 from hashlib import sha256
+from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -107,10 +108,21 @@ assert tree.getroot().tag == '{http://www.sitemaps.org/schemas/sitemap/0.9}urlse
 video_ns = '{http://www.google.com/schemas/sitemap-video/1.1}'
 locations = [item.find('{http://www.sitemaps.org/schemas/sitemap/0.9}loc').text for item in tree.getroot()]
 expected_locations = {'https://piskor.com.ua' + route for route in routes if route not in COMPATIBILITY_ROUTES}
-assert set(locations) == expected_locations, 'Sitemap must contain canonical routes only'
+assert len(locations) == len(expected_locations) and set(locations) == expected_locations, 'Sitemap must contain canonical routes only'
 assert all(url.startswith('https://piskor.com.ua/') for url in locations)
 assert not any(url.endswith('/404.html') for url in locations)
 assert not tree.findall('.//' + video_ns + 'video'), 'Sitemap must not submit videos'
+lastmods = json.loads(Path('output/sitemap-lastmod/dates.json').read_text())
+assert set(lastmods['pages']) | set(lastmods['undatedPreview']) == expected_locations
+sitemap_ns = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+for item, canonical in zip(tree.getroot(), locations, strict=True):
+    dates = [date.text for date in item.findall(sitemap_ns + 'lastmod')]
+    if canonical in lastmods['undatedPreview']:
+        assert not dates, f'Uncommitted page has a published lastmod: {canonical}'
+        continue
+    date = lastmods['pages'][canonical]['lastmod']
+    assert dates == [date], f'Expected one committed lastmod: {canonical}'
+    datetime.strptime(date, '%Y-%m-%dT%H:%M:%SZ')
 image_ns = '{http://www.google.com/schemas/sitemap-image/1.1}'
 image_paths = json.loads(Path('concept/_data/case_sitemap_images.json').read_text())
 image_routes = {route for route in routes if route.strip('/').split('/')[-1] in image_paths}

@@ -9,7 +9,7 @@ permalink: /sitemap.xml
 {% for item in public_pages %}{% if item.uk_url and item.en_url and item.sitemap != false and item.not_found != true and item.redirect_to == nil %}
   <url>
     <loc>{{ item.url | absolute_url | xml_escape }}</loc>
-    {% if item.last_modified_at %}<lastmod>{{ item.last_modified_at | date_to_xmlschema }}</lastmod>{% endif %}
+    {% comment %}The public build inserts lastmod after each canonical loc.{% endcomment %}
     <xhtml:link rel="alternate" hreflang="uk" href="{{ item.uk_url | absolute_url | xml_escape }}" />
     <xhtml:link rel="alternate" hreflang="en" href="{{ item.en_url | absolute_url | xml_escape }}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="{{ item.uk_url | absolute_url | xml_escape }}" />

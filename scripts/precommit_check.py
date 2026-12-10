@@ -18,6 +18,7 @@ def run(command, cwd, env):
 revision = subprocess.check_output(['git', 'write-tree'], cwd=root, text=True).strip()
 env = os.environ.copy()
 env['GITHUB_SHA'] = revision  # Staged tree identity, not a deployable commit.
+env['PISKOR_LASTMOD_REPOSITORY'] = str(root)  # Keep committed dates available to the isolated staged tree.
 cache = root / 'output' / 'image-cache'
 cache.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='piskor-precommit-') as directory:

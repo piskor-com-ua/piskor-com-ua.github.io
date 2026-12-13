@@ -21,7 +21,10 @@ class CaseMinificationTests(unittest.TestCase):
         }
         expected.add('en/portfolio/2022/zabava-restaurant-sambir/index.html')
         expected.add('en/portfolio/2022/shingle-house-pidriasne/index.html')
+        expected.add('en/portfolio/2025/gogolya-apartment/index.html')
+        expected.add('en/portfolio/2025/vesteros-house/index.html')
         expected.add('portfolio/2024/domazhyr-house/index.html')
+        expected.add('portfolio/2025/continental-apartment/index.html')
         expected.add('portfolio/2026/roksoliany-apartment/index.html')
         self.assertEqual(MINIFIED_CASES, expected)
         self.assertNotIn('en/portfolio/index.html', MINIFIED_CASES)

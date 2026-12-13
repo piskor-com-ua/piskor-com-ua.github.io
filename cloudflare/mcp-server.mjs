@@ -122,9 +122,7 @@ function mcpApartmentCity(word) {
   return null;
 }
 
-function mcpApartmentIntent(query, language) {
-  if (language !== 'uk') return null;
-  const words = mcpSearchWords(query);
+function mcpApartmentIntent(words) {
   if (words.some(word => /^дизайн(?:у|ом|і)?$/u.test(word)) &&
       words.some(word => /^квартир[аиуі]?$/u.test(word)) &&
       words.some(word => /^(?:вартіст|цін[аиуі]|строк|термін|триваліст|кошту)/u.test(word))) {
@@ -138,11 +136,113 @@ function mcpApartmentIntent(query, language) {
   return city || (service && !short[2]) ? {service, city} : null;
 }
 
+const MCP_SEARCH_INTENTS = {
+  uk: {
+    examples: /^(?:кейс|портфоліо|приклад|реалізован|реконструкц|проєктів|проекти|проєкти)/u,
+    design: /^дизайн/u,
+    interior: /^інтер'єр/u,
+    residential: /^(?:житлов|квартир|будин)/u,
+    residentialLabel: /^житлов/u,
+    commercial: /^(?:комерційн|ресторан|кав'ярн|кафе|бар(?:и|у|ів)?$|магазин|шоурум|салон|ритейл)/u,
+    commercialLabel: /^комерційн/u,
+    architecture: /^(?:архітектур|архітектор|про[єе]ктув)/u,
+    house: /^(?:будин|котедж|особняк|вілл)/u,
+    project: /^про[єе]кт/u,
+    commissioning: /^(?:приватн|вартіст|цін|кошту|замов|строк|термін)/u,
+    smartHome: /(?:^| )розумн\p{L}* (?:дім|дом\p{L}+|будин\p{L}+)(?: |$)/u,
+    automation: /^(?:автоматиз|knx$)/u,
+    buildingSystems: /^(?:інженерн|будин|дім$|дом\p{L}*|освітлен|світл|опален|клімат|вентиляц|безпек|штор|жалюз)/u,
+    titles: {
+      'interior-design': /^дизайн інтер'єр/u,
+      'commercial-interiors': /^дизайн комерційн/u,
+      'private-house-architecture': /^архітектура приватних будинків/u,
+      'engineering-automation': /(?:розумний дім|інженерна автоматизація)/u,
+    },
+  },
+  en: {
+    examples: /^(?:cases?|portfolios?|examples?|completed|realised|realized|renovations?|reconstruction|projects)$/u,
+    design: /^design(?:s|ers?)?$/u,
+    interior: /^interiors?$/u,
+    residential: /^(?:residential|apartments?|flats?|homes?|houses?)$/u,
+    residentialLabel: /^residential$/u,
+    commercial: /^(?:commercial|restaurants?|cafés?|cafes?|bars?|retail|shops?|stores?|showrooms?|salons?)$/u,
+    commercialLabel: /^commercial$/u,
+    architecture: /^(?:architecture|architectural|plans?|planning|blueprints?)$/u,
+    house: /^(?:homes?|houses?|cottages?|villas?)$/u,
+    project: /^projects?$/u,
+    commissioning: /^(?:custom|private|costs?|fees?|prices?|pricing|quotes?|commission|hire|services?|timeline)$/u,
+    smartHome: /(?:^| )smart (?:homes?|buildings?)(?: |$)/u,
+    automation: /^(?:automation|automated?|automating|knx)$/u,
+    buildingSystems: /^(?:engineering|buildings?|homes?|lighting|lights?|heating|climate|ventilation|hvac|security|curtains?|blinds?)$/u,
+    titles: {
+      'interior-design': /^(?:residential )?interior design/u,
+      'commercial-interiors': /^commercial interior design/u,
+      'private-house-architecture': /^private house architecture/u,
+      'engineering-automation': /(?:smart home|building automation)/u,
+    },
+  },
+};
+
+function mcpNamesProject(text, language, projects) {
+  const query = ' ' + text + ' ';
+  const mentions = words => query.includes(' ' + words.join(' ') + ' ');
+  return projects.some(project => {
+    if (project.language !== language) return false;
+    const quotedNames = Array.from(project.name.matchAll(/[«“"]([^»”"]+)[»”"]/gu), match => match[1]);
+    if ([project.name, project.id, ...quotedNames].some(value => {
+      const name = mcpSearchWords(value);
+      return name.length > 1 && mentions(name);
+    })) return true;
+
+    // Keep abbreviated names only when two public fields support the alias.
+    const idWords = mcpSearchWords(project.id);
+    const summaryName = mcpSearchWords(project.summary?.match(/^\p{Lu}[\p{L}\p{N}]+ \p{Lu}[\p{L}\p{N}]+/u)?.[0]);
+    if (summaryName.length === 2 && summaryName.every((word, index) => word === idWords[index]) &&
+        mentions(summaryName)) return true;
+
+    return (project.name.match(/[\p{L}\p{N}]+/gu) ?? []).some(token => {
+      const brand = mcpSearchWords(token);
+      return /\p{Ll}\p{Lu}|^\p{Lu}{4,}$/u.test(token) && idWords.includes(brand[0]) && mentions(brand);
+    });
+  });
+}
+
+function mcpServiceIntent(words, language, projects) {
+  const vocabulary = MCP_SEARCH_INTENTS[language];
+  const contains = pattern => words.some(word => pattern.test(word));
+  if (contains(vocabulary.examples)) return null;
+
+  const text = words.join(' ');
+  const interior = contains(vocabulary.interior);
+  const design = contains(vocabulary.design);
+  const residential = contains(vocabulary.residentialLabel) || (design && contains(vocabulary.residential));
+  const lvivInteriorDesign = language === 'en' && /^interior design (?:in )?lviv$/u.test(text);
+  const commissioning = contains(vocabulary.commissioning);
+  const houseDesign = contains(vocabulary.architecture) ||
+    (!interior && commissioning && (design || contains(vocabulary.project)));
+  const automation = vocabulary.smartHome.test(text) ||
+    (contains(vocabulary.automation) && contains(vocabulary.buildingSystems));
+  const services = [
+    (lvivInteriorDesign || (interior && residential)) && 'interior-design',
+    interior && (contains(vocabulary.commercialLabel) || (design && contains(vocabulary.commercial))) && 'commercial-interiors',
+    houseDesign && contains(vocabulary.house) && 'private-house-architecture',
+    automation && 'engineering-automation',
+  ].filter(Boolean);
+  if (services.length !== 1 || mcpNamesProject(text, language, projects)) return null;
+
+  const [service] = services;
+  return {
+    service,
+    path: (language === 'en' ? '/en/' : '/') + service + '/',
+    title: vocabulary.titles[service],
+  };
+}
+
 function mcpApartmentPriority({service, city}, pathname, metadata) {
   const title = mcpSearchWords(metadata?.title);
   const description = mcpSearchWords(metadata?.description);
   const matchesCity = word => mcpApartmentCity(word) === city;
-  const isService = /^\/[^/]+\/$/u.test(pathname) && pathname !== '/portfolio/' &&
+  const isService = pathname === '/interior-design/' &&
     title.includes('дизайн') && title.some(word => word.startsWith("інтер'єр")) &&
     title.some(word => /^(?:квартир|житлов)/u.test(word));
   if (service && isService && (!city || title.some(matchesCity))) return 2;
@@ -154,16 +254,21 @@ function mcpApartmentPriority({service, city}, pathname, metadata) {
 
 async function mcpSearchSite(binding, data, {query, language}) {
   const locale = language === 'uk' ? 'uk_UA' : 'en_GB';
-  const intent = mcpApartmentIntent(query, language);
-  // Short apartment queries can match repeated catalogue excerpts before the landing page.
-  const maxResults = intent ? 40 : 10;
+  const words = mcpSearchWords(query);
+  const apartment = language === 'uk' ? mcpApartmentIntent(words) : null;
+  const service = apartment ? null : mcpServiceIntent(words, language, data.mcp.projects);
+  const searchQuery = language === 'uk' && service?.service === 'engineering-automation'
+    ? query.trim().replace(/(?<!\p{L})розумний\s+будинок(?!\p{L})/giu, 'розумний дім')
+    : query.trim();
+  // A recognised intent can match repeated catalogue excerpts before the intended page.
+  const maxResults = apartment || service ? 40 : 10;
   let deadline;
   try {
     const timeout = new Promise((_, reject) => {
       deadline = setTimeout(() => reject(new Error('Site search timed out')), 8000);
     });
     const response = await Promise.race([timeout, binding.search({
-      messages: [{role: 'user', content: query.trim()}],
+      messages: [{role: 'user', content: searchQuery}],
       ai_search_options: {
         retrieval: {max_num_results: maxResults, filters: {'og:locale': {$eq: locale}}},
         cache: {enabled: false},
@@ -188,8 +293,11 @@ async function mcpSearchSite(binding, data, {query, language}) {
       const excerpt = Array.from(chunk.text.trim()).slice(0, 600).join('');
       if (!excerpt) continue;
       results.set(key, {url: key, excerpt, score: chunk.score});
-      if (!intent && results.size === 3) break;
-      const priority = intent ? mcpApartmentPriority(intent, url.pathname, chunk.item.metadata) : 0;
+      if (!apartment && !service && results.size === 3) break;
+      const metadata = chunk.item.metadata;
+      const matchesService = service && url.pathname === service.path &&
+        service.title.test(mcpSearchWords(metadata.title).join(' '));
+      const priority = apartment ? mcpApartmentPriority(apartment, url.pathname, metadata) : Number(Boolean(matchesService));
       if (priority > bestPriority) {
         bestPriority = priority;
         preferredUrl = key;

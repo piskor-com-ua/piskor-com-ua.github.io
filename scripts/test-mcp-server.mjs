@@ -497,3 +497,118 @@ test('Ukrainian apartment searches promote the matching case or service beyond c
     assert.ok(hits.every(hit => hit.score === 0.9));
   }
 });
+
+test('bilingual service searches promote only retrieved canonical services with compatible titles', async () => {
+  const origin = 'https://piskor.com.ua';
+  const definitions = {
+    'interior-design': ['Дизайн інтер’єру у Львові: квартири й будинки', 'Interior Design in Europe'],
+    'commercial-interiors': ['Дизайн комерційних інтер’єрів у Львові', 'Commercial Interior Design in Lviv & Europe'],
+    'private-house-architecture': ['Архітектура приватних будинків у Львові', 'Private House Architecture in Lviv and Europe'],
+    'engineering-automation': ['Розумний дім та інженерна автоматизація', 'Smart Home and Building Automation'],
+  };
+  const tests = [
+    ['uk', 'Що входить у дизайн житлового інтер’єру будинку?', 'interior-design'],
+    ['uk', 'Житлові інтер’єри у Львові', 'interior-design'],
+    ['en', 'Apartment interior design cost and timeline in Lviv', 'interior-design'],
+    ['en', 'Interior design in Lviv', 'interior-design'],
+    ['uk', 'Дизайн інтер’єру салону краси під ключ', 'commercial-interiors'],
+    ['en', 'Which studios offer showroom interior design in Lviv?', 'commercial-interiors'],
+    ['en', 'Commercial interiors in Lviv', 'commercial-interiors'],
+    ['uk', 'Вартість проєкту приватного будинку', 'private-house-architecture'],
+    ['uk', 'Проєкт приватного будинку Львів', 'private-house-architecture'],
+    ['en', 'How much does architectural design for a private house cost?', 'private-house-architecture'],
+    ['uk', 'Розумний будинок автоматизація опалення світло Львів', 'engineering-automation'],
+    ['en', 'Smart-home lighting and heating automation in Lviv', 'engineering-automation'],
+    ['en', 'Shop interior design in Lviv', 'commercial-interiors'],
+    ['en', 'Home lighting automation in Lviv', 'engineering-automation'],
+  ];
+  const controls = [
+    ['uk', 'Дизайн інтер’єру шоуруму Ваша тераса', 'commercial-interiors'],
+    ['en', 'Vasha Terasa showroom interior design', 'commercial-interiors'],
+    ['en', 'Smart home automation portfolio examples', 'engineering-automation'],
+    ['uk', 'Приклади розумний будинок Львів', 'engineering-automation'],
+    ['en', 'Apartment and commercial interior design', 'interior-design'],
+    ['en', 'Private house architecture and interior design', 'private-house-architecture'],
+    ['uk', 'Послуги дизайну інтер’єру офісу Львів', 'commercial-interiors'],
+    ['en', 'Office interior design company Lviv', 'commercial-interiors'],
+    ['en', 'Interior design in Lviv project examples', 'interior-design'],
+    ['en', 'Coffee shop project in Lviv with coral graphics', 'commercial-interiors'],
+    ['en', 'Shingle House architecture', 'private-house-architecture'],
+    ['en', 'FitMe lighting automation', 'engineering-automation'],
+    ['en', 'MarkoSoli shop interior design', 'commercial-interiors'],
+    ['uk', 'дизайн інтер’єру магазину MarkoSoli', 'commercial-interiors'],
+  ];
+  const namedProjects = [
+    {id: 'vasha-terasa-showroom', language: 'uk', name: 'Простір матеріалів «Ваша тераса»'},
+    {id: 'vasha-terasa-showroom', language: 'en', name: 'Vasha Terasa Material Showroom'},
+    {
+      id: 'shingle-house-pidriasne', language: 'en', name: 'A home around garden courts',
+      summary: 'Shingle House in Pidriasne, 227 m²: planted courts, a sunken fire lounge, a sauna and expressive evening lighting.',
+    },
+    {id: 'fitme-fitness-club', language: 'en', name: 'FitMe fitness space'},
+    {id: 'markosoli-store', language: 'en', name: 'MarkoSoli: A Compact Store'},
+    {id: 'markosoli-store', language: 'uk', name: 'MarkoSoli: компактний магазин'},
+  ];
+  for (const [language, query, slug, condition = 'promote'] of [
+    ...tests, ...controls.map(values => [...values, 'keep']),
+    ['en', 'Commercial interior design services for a bar', 'commercial-interiors', 'absent'],
+    ['en', 'Showroom interior design services', 'commercial-interiors', 'wrong-title'],
+    ['uk', 'Інженерна автоматизація будинку', 'engineering-automation', 'wrong-locale'],
+  ]) {
+    const prefix = language === 'en' ? '/en/' : '/';
+    const locale = language === 'en' ? 'en_GB' : 'uk_UA';
+    const otherLocale = language === 'en' ? 'uk_UA' : 'en_GB';
+    const [catalogue, year, project, similar, service] = [
+      'portfolio/', 'portfolio/2026/', 'portfolio/2026/example/', 'similar/', slug + '/',
+    ].map(path => prefix + path);
+    const routes = [catalogue, year, project, similar, service];
+    const site = {
+      ...data,
+      mcp: {...data.mcp, projects: [...projects, ...namedProjects]},
+      pages: Object.fromEntries(routes.map(route => [route, {markdown: route}])),
+      documents: Object.fromEntries(routes.map(route => [route, {language}])),
+    };
+    const title = definitions[slug][language === 'en' ? 1 : 0];
+    const chunk = (path, name, indexLocale = locale) => ({
+      item: {key: origin + path, metadata: {'og:locale': indexLocale, title: name}},
+      text: `# ${name}\n\nPublished excerpt.`,
+      score: path === service ? 0.6 : 0.9,
+    });
+    const catalogueChunk = chunk(catalogue, 'Portfolio');
+    const chunks = [
+      catalogueChunk, chunk(year, '2026'), chunk(project, 'Published project'), chunk(similar, title),
+      ...Array(14).fill(catalogueChunk),
+    ];
+    if (condition !== 'absent') {
+      chunks.push(chunk(
+        service, condition === 'wrong-title' ? 'Unrelated indexed title' : title,
+        condition === 'wrong-locale' ? otherLocale : locale,
+      ));
+    }
+    const env = {
+      ...allowEnv,
+      MCP_SITE_SEARCH_RATE_LIMITER: allowEnv.MCP_RATE_LIMITER,
+      MCP_SITE_SEARCH: {search: async options => {
+        const maxResults = condition === 'keep' ? 10 : 40;
+        assert.equal(options.messages[0].content, query.startsWith('Розумний будинок автоматизація')
+          ? 'розумний дім автоматизація опалення світло Львів' : query);
+        assert.deepEqual(options.ai_search_options.retrieval, {
+          max_num_results: maxResults, filters: {'og:locale': {$eq: locale}},
+        }, query);
+        return {chunks: chunks.slice(0, maxResults)};
+      }},
+    };
+    const response = await serve(request('tools/call', {
+      name: 'search_site', arguments: {query, language},
+    }), site, env);
+    securityHeaders(response);
+    const {result} = await response.json();
+    assert.equal(result.isError, undefined, query);
+    const results = result.structuredContent.results;
+    assert.deepEqual(results.map(item => new URL(item.url).pathname),
+      condition === 'promote' ? [service, catalogue, year] : [catalogue, year, project], query);
+    if (condition === 'promote') assert.deepEqual(results[0], {
+      url: origin + service, excerpt: `# ${title}\n\nPublished excerpt.`, score: 0.6,
+    }, query);
+  }
+});

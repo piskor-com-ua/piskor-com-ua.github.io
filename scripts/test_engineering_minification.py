@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from agent_catalog import Document
-from engineering_minification import (DAY_FRAME_SELECTOR, FILM_FIGURE_STYLE, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
+from engineering_minification import (DAY_FRAME_SELECTOR, EN_ROUTE, FILM_FIGURE_STYLE, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
                                       MOBILE_FRAME, MOBILE_STORY_STYLE, ROUTES,
                                       inline_engineering_mobile_frame,
                                       minify_engineering_pages, validate_engineering_consent)
@@ -46,6 +46,8 @@ class EngineeringMinificationTest(unittest.TestCase):
             self.assertIn(FILM_FIGURE_STYLE, uk.read_text())
             self.assertIn(MOBILE_STORY_STYLE, uk.read_text())
             self.assertEqual(en.read_text(), html)
+            self.assertEqual(inline_engineering_mobile_frame(root, route=EN_ROUTE), len(candidate.read_bytes()))
+            self.assertEqual(en.read_text(), uk.read_text())
 
     def test_exact_consent_transform_scoped_pages_and_atomic_failure(self):
         with tempfile.TemporaryDirectory() as folder:

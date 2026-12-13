@@ -14,9 +14,11 @@ module.exports = async function checkNativeFonts(browser, origin) {
   ].join('\n')], { encoding: 'utf8' }));
   const sharedInlinePreloadRoutes = new Set([
     '/engineering-automation/',
+    '/en/engineering-automation/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/en/portfolio/2022/shingle-house-pidriasne/',
     '/en/portfolio/2024/fitme-fitness-club/',
+    '/en/portfolio/2026/briukhovychi-house/',
   ]);
   const inlineRoutes = new Set([
     '/portfolio/',

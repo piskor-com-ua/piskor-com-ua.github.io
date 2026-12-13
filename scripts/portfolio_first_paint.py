@@ -11,6 +11,7 @@ from case_minification import minify_fragment
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from deferred_mobile_media import SCRIPT_MARKER
 from first_paint import generated_root, validate_page_inline_scripts
+from interior_first_paint import embed_critical_asset
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
 from mobile_lcp_cover_delivery import _attributes, _catalog_cover_tags, _replace_attribute
 from portfolio_picture_delivery import ANNUAL_CATALOG_PROFILES, GROUP, PORTFOLIO_PROFILES, pack_portfolio_pictures
@@ -126,6 +127,9 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html, count = re.subn(icon, '', html)
     if count != 1:
         raise ValueError('Unexpected portfolio favicon markup')
+    if annual:
+        # Preserve the icon without a separate request during the first paint.
+        html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
     if not annual or SCRIPT_MARKER in html:
         html = pack_portfolio_pictures(output, page, html)
 

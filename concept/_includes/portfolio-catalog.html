@@ -26,7 +26,7 @@
 <div class="portfolio catalog-projects">{% assign catalog_first_image = true %}
 {% for group in year_groups %}{% assign year_id = group.name | default: 'undated' %}
 <section class="catalog-year-group" id="year-{{ year_id }}" aria-labelledby="heading-{{ year_id }}">
-<header class="catalog-year-heading"><h2 id="heading-{{ year_id }}">{% if group.name == '' %}{% if en %}Other projects{% else %}Інші проєкти{% endif %}{% else %}{{ group.name }}{% endif %}</h2><span>{% if en %}PISKOR Architect · Portfolio{% else %}PISKOR Architect · Портфоліо{% endif %}</span></header>
+<header class="catalog-year-heading"><h2 id="heading-{{ year_id }}">{% if group.name == '' %}{% if en %}Other projects{% else %}Інші проєкти{% endif %}{% else %}{{ group.name }}{% endif %}</h2>{% if page.year or group.name == blank %}<span>{% if en %}PISKOR Architect · Portfolio{% else %}PISKOR Architect · Портфоліо{% endif %}</span>{% else %}<a class="text-link" href="{{ home_url }}portfolio/{{ year_id }}/">{% if en %}{{ year_id }} project archive{% else %}Усі проєкти {{ year_id }} року{% endif %}<span aria-hidden="true">↗</span></a>{% endif %}</header>
 {% for project in group.items %}
 {% capture card_label %}{% if project.card_label %}{{ project.card_label }}{% elsif en %}Interior design · Project visualization{% else %}Дизайн інтер’єру · Візуалізація проєкту{% endif %}{% endcapture %}
 {% capture card_action %}{% if en %}Explore the project{% else %}Переглянути проєкт{% endif %}{% endcapture %}

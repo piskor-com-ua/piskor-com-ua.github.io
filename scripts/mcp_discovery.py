@@ -104,8 +104,8 @@ def _guide(contract, projects, revision):
     return f'''# PISKOR public read-only HTTP MCP
 
 Connect to `{contract['endpoint']}` using Streamable HTTP, JSON-only, stateless POST.
-No credentials, accounts or OAuth are required. This service reads published portfolio
-facts and contact links; it cannot send messages, make bookings or change any data.
+No credentials, accounts or OAuth are required. This read-only service provides
+published portfolio facts, public contact links and site search when available.
 
 [Server Card]({contract['serverCard']}) · [API catalog]({ORIGIN}/{API_CATALOG_PATH})
 
@@ -212,7 +212,7 @@ def generate_mcp_data(site, revision):
         raise ValueError('MCP serverInfo.name must match the reverse-DNS Server Card identity')
     card = {'$schema': CARD_SCHEMA_URI, 'name': identity['name'],
             'title': identity['title'], 'version': identity['version'] + '+' + revision,
-            'description': 'Read published PISKOR portfolio facts and public contact links.',
+            'description': 'Find published PISKOR services and projects, read case facts, and retrieve public contact links.',
             'websiteUrl': ORIGIN + GUIDE_PATH,
             'remotes': [{'type': 'streamable-http', 'url': contract['endpoint'],
                          'supportedProtocolVersions': contract['protocolVersions']}]}

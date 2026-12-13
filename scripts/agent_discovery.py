@@ -87,7 +87,7 @@ def generate_agent_discovery(output):
             'displayName': 'PISKOR portfolio browsing',
             'type': 'text/markdown; profile="urn:air:agent-skills"',
             'url': ORIGIN + '/' + SKILL_PATH,
-            'description': 'Read-only guidance for finding bilingual PISKOR cases, checking published project facts and section links, and retrieving public studio contacts.',
+            'description': 'Read-only guidance for finding bilingual PISKOR services and case studies, checking project facts, and using the separate HTTP MCP search when available.',
             'capabilities': ['search_projects', 'get_project_details', 'get_contact_options'],
             'representativeQueries': [
                 'Знайди проєкти PISKOR за роком і покажи підтверджені рішення.',

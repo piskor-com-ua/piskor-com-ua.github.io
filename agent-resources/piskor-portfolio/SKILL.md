@@ -1,11 +1,23 @@
 ---
 name: piskor-portfolio
-description: Find PISKOR's engineering automation service and compare published architecture and interior cases in Ukrainian or English, keeping design proposals separate from installed systems.
+description: Find PISKOR services, compare published architecture and interior cases, and check project facts in Ukrainian or English.
 ---
 
 # Explore PISKOR services and projects
 
-Use this guide for a user's request about PISKOR's public engineering automation service or portfolio. It describes read-only browsing; it does not authorize messages, bookings, analytics consent, or access to private project files.
+Use this guide to find PISKOR's public services, project case studies, and studio contacts. It describes read-only browsing; it does not authorize messages, bookings, analytics consent, or access to private project files.
+
+## Search the site
+
+Read the [HTTP MCP guide](https://piskor.com.ua/agent-api/mcp.md) and check the server's `tools/list`. When `search_site` is available, pass the reader's search phrase as `query` and choose `language: "uk"` or `language: "en"`. The tool returns links and excerpts from published pages in that language. Open the result before citing a claim.
+
+Use the matching service page for scope, commissioning, and questions about the design process:
+
+- Residential interiors [українською](https://piskor.com.ua/interior-design/) or [in English](https://piskor.com.ua/en/interior-design/).
+- Commercial interiors [українською](https://piskor.com.ua/commercial-interiors/) or [in English](https://piskor.com.ua/en/commercial-interiors/).
+- Private house architecture [українською](https://piskor.com.ua/private-house-architecture/) or [in English](https://piskor.com.ua/en/private-house-architecture/).
+
+If HTTP MCP is unavailable, use the service links and the [public portfolio navigation](https://piskor.com.ua/llms.txt).
 
 ## Understand the automation service
 

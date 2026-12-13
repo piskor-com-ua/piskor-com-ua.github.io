@@ -92,8 +92,20 @@ FONT_URI = re.compile(r'data:font/woff2;base64,[A-Za-z0-9+/=]+')
 FRANKA_PAGE = Path('en/portfolio/2025/franka-apartment/index.html')
 FRANKA_UK_PAGE = Path('portfolio/2025/franka-apartment/index.html')
 CONTINENTAL_EN_PAGE = Path('en/portfolio/2025/continental-apartment/index.html')
+CONTINENTAL_UK_PAGE = Path('portfolio/2025/continental-apartment/index.html')
+GOGOLYA_EN_PAGE = Path('en/portfolio/2025/gogolya-apartment/index.html')
+VESTEROS_EN_PAGE = Path('en/portfolio/2025/vesteros-house/index.html')
 ZAMARTYNIVSKA_EN_PAGE = Path('en/portfolio/2025/zamartynivska-apartment/index.html')
 MARKOSOLI_VAULT_PAGE = Path('en/portfolio/2024/markosoli-vault-store/index.html')
+MARKOSOLI_STORE_EN_PAGE = Path('en/portfolio/2024/markosoli-store/index.html')
+NEOCLASSIC_EN_PAGE = Path('en/portfolio/2025/neoclassic-apartment/index.html')
+STAVOVA_UK_PAGE = Path('portfolio/2024/stavova-apartment/index.html')
+MARKOSOLI_STORE_693_AVIF = (
+    'assets/responsive/case-cover/portfolio/markosoli-store/markosoli-store-02-693-q45.avif'
+)
+VESTEROS_693_AVIF = (
+    'assets/responsive/case-cover/portfolio/vesteros-house/vesteros-house-03-693-q45.avif'
+)
 STAVOVA_EN_PAGE = Path('en/portfolio/2024/stavova-apartment/index.html')
 ROKSOLIANY_EN_PAGE = Path('en/portfolio/2026/roksoliany-apartment/index.html')
 ROKSOLIANY_UK_PAGE = Path('portfolio/2026/roksoliany-apartment/index.html')
@@ -102,6 +114,8 @@ ROKSOLIANY_UK_MARKER = 'data-roksoliany-inline-cover'
 EXACT_MOBILE_PNG_PAGES = {
     MARKOSOLI_VAULT_PAGE, STAVOVA_EN_PAGE, ROKSOLIANY_EN_PAGE, ROKSOLIANY_UK_PAGE,
     CONTINENTAL_EN_PAGE, ZAMARTYNIVSKA_EN_PAGE, FRANKA_UK_PAGE,
+    MARKOSOLI_STORE_EN_PAGE, NEOCLASSIC_EN_PAGE, STAVOVA_UK_PAGE,
+    CONTINENTAL_UK_PAGE, GOGOLYA_EN_PAGE, VESTEROS_EN_PAGE,
 }
 EXACT_FAVICON = 'assets/favicon.ico'
 EXACT_COVERS = {
@@ -109,19 +123,28 @@ EXACT_COVERS = {
     FRANKA_UK_PAGE: 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif',
     CONTINENTAL_EN_PAGE:
         'assets/responsive/case-cover/portfolio/continental-apartment/continental-apartment-01-768.avif',
+    CONTINENTAL_UK_PAGE:
+        'assets/responsive/case-cover/portfolio/continental-apartment/continental-apartment-01-768.avif',
+    GOGOLYA_EN_PAGE:
+        'assets/responsive/case-cover/portfolio/gogolya-apartment/gogolya-apartment-01-768.avif',
+    VESTEROS_EN_PAGE: VESTEROS_693_AVIF,
     ZAMARTYNIVSKA_EN_PAGE:
         'assets/responsive/case-cover/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-768.avif',
     MARKOSOLI_VAULT_PAGE:
         'assets/responsive/case-cover/portfolio/markosoli-vault-store/markosoli-vault-store-01-768.avif',
     STAVOVA_EN_PAGE:
         'assets/responsive/case-cover/portfolio/stavova-apartment/stavova-apartment-01-768.avif',
+    MARKOSOLI_STORE_EN_PAGE: MARKOSOLI_STORE_693_AVIF,
+    NEOCLASSIC_EN_PAGE:
+        'assets/responsive/case-cover/portfolio/neoclassic-apartment/neoclassic-apartment-01-768.avif',
+    STAVOVA_UK_PAGE:
+        'assets/responsive/case-cover/portfolio/stavova-apartment/stavova-apartment-01-768.avif',
     ROKSOLIANY_EN_PAGE: ROKSOLIANY_AVIF,
     ROKSOLIANY_UK_PAGE: ROKSOLIANY_AVIF,
 }
 EXACT_MOBILE_SIZES = '(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))'
-EXACT_MEDIA = '(390px <= width <= 420px) and (resolution: 1.75dppx)'
-EXACT_EXTERNAL_MEDIA = ('(width <= 700px) and ((width < 390px) or (width > 420px) or '
-                        '(resolution < 1.75dppx) or (resolution > 1.75dppx))')
+# These original 693w assets are selected through 412 CSS px at 1.75 DPR.
+EXACT_693W_AVIFS = {MARKOSOLI_STORE_693_AVIF, VESTEROS_693_AVIF}
 
 
 def _compact_cover(output, image, profile):
@@ -155,27 +178,36 @@ def _compact_cover(output, image, profile):
     return encoded
 
 
+def _exact_cover_media(asset_path):
+    max_width = 412 if asset_path in EXACT_693W_AVIFS else 420
+    return (f'(390px <= width <= {max_width}px) and (resolution: 1.75dppx)',
+            f'(width <= 700px) and ((width < 390px) or (width > {max_width}px) or '
+            '(resolution < 1.75dppx) or (resolution > 1.75dppx))')
+
+
 def _exact_inline_source(output, source, asset_path, *, marker=''):
-    # This is the same 768w candidate Chromium selects in the reviewed profile.
+    # Chromium selects the same existing AVIF in the reviewed profile.
     # Keep the original adaptive AVIF and WebP outside the inline media rule.
     asset = (output / asset_path).read_bytes()
     url = '/' + asset_path + '?v=' + sha256(asset).hexdigest()[:12]
     attrs = _attributes(source)
     candidates = {entry.strip() for entry in attrs['srcset'].split(',')}
-    # The existing sizes use 656–706 source pixels at 390–420 CSS px and
-    # 1.75 DPR. An intermediate descriptor could change the selected asset.
+    width, height = (693, 520) if asset_path in EXACT_693W_AVIFS else (768, 576)
+    # The existing sizes require more than 655 pixels at 390 CSS px.
+    # An intermediate descriptor could change the selected asset.
     if (not attrs['sizes'].startswith(EXACT_MOBILE_SIZES + ', ') or
-            f'{url} 768w' not in candidates or
-            any(656 <= int(item.rsplit(maxsplit=1)[1].removesuffix('w')) < 768 for item in candidates)):
-        raise ValueError(f'Case no longer uses its reviewed 768w cover: {asset_path}')
+            f'{url} {width}w' not in candidates or
+            any(656 <= int(item.rsplit(maxsplit=1)[1].removesuffix('w')) < width for item in candidates)):
+        raise ValueError(f'Case no longer uses its reviewed {width}w cover: {asset_path}')
     with Image.open(BytesIO(asset)) as cover:
-        if cover.format != 'AVIF' or cover.size != (768, 576):
+        if cover.format != 'AVIF' or cover.size != (width, height):
             raise ValueError(f'Case cover changed its reviewed dimensions: {asset_path}')
         cover.verify()
     uri = asset_data_uri('image/avif', asset)
     extra = ' ' + marker if marker else ''
-    tag = (f'<source type="image/avif" media="{EXACT_MEDIA}" '
-           f'srcset="{uri} 768w" sizes="{attrs["sizes"]}"{extra}>')
+    media, _ = _exact_cover_media(asset_path)
+    tag = (f'<source type="image/avif" media="{media}" '
+           f'srcset="{uri} {width}w" sizes="{attrs["sizes"]}"{extra}>')
     return tag, len(asset)
 
 
@@ -213,15 +245,18 @@ def _optimize_exact_case(output, page, asset_path):
         raise ValueError(f'Case cover no longer matches its reviewed preload: {page}')
     marker = ROKSOLIANY_UK_MARKER if relative == ROKSOLIANY_UK_PAGE else ''
     inline, size = _exact_inline_source(output, source, asset_path, marker=marker)
-    html = html.replace(source, _replace_attribute(source, 'media', EXACT_EXTERNAL_MEDIA) + inline, 1)
-    html = html.replace(preload, _replace_attribute(preload, 'media', EXACT_EXTERNAL_MEDIA), 1)
+    _, external_media = _exact_cover_media(asset_path)
+    html = html.replace(source, _replace_attribute(source, 'media', external_media) + inline, 1)
+    html = html.replace(preload, _replace_attribute(preload, 'media', external_media), 1)
     controller = (output / 'analytics-consent.js').read_text()
     if relative == ROKSOLIANY_UK_PAGE:
         if GEOMETRY not in html or 'decoding' in _attributes(image):
             raise ValueError(f'Case no longer matches its reviewed cover geometry: {page}')
         html = html.replace(image, f'{image[:-1]} decoding="async">', 1)
     if relative in {MARKOSOLI_VAULT_PAGE, ROKSOLIANY_UK_PAGE, CONTINENTAL_EN_PAGE,
-                    ZAMARTYNIVSKA_EN_PAGE, FRANKA_UK_PAGE}:
+                    ZAMARTYNIVSKA_EN_PAGE, FRANKA_UK_PAGE, MARKOSOLI_STORE_EN_PAGE,
+                    NEOCLASSIC_EN_PAGE, STAVOVA_UK_PAGE, CONTINENTAL_UK_PAGE,
+                    GOGOLYA_EN_PAGE, VESTEROS_EN_PAGE}:
         html, font, _, _ = _scoped_case_roboto(output, html, controller)
     else:
         language = 'uk' if relative == FRANKA_UK_PAGE else 'en'
@@ -306,9 +341,11 @@ def validate_case_cover_first_paint(output, page, html):
     if relative in EXACT_COVERS:
         picture, source, image, preload, _ = _cover_tags(html)
         marker = ROKSOLIANY_UK_MARKER if relative == ROKSOLIANY_UK_PAGE else ''
-        inline, _ = _exact_inline_source(output, source, EXACT_COVERS[relative], marker=marker)
+        asset = EXACT_COVERS[relative]
+        inline, _ = _exact_inline_source(output, source, asset, marker=marker)
+        _, external_media = _exact_cover_media(asset)
         if (picture.count(inline) != 1 or
-                any(unescape(_attributes(tag).get('media', '')) != EXACT_EXTERNAL_MEDIA
+                any(unescape(_attributes(tag).get('media', '')) != external_media
                     for tag in (source, preload)) or
                 _attributes(image).get('fetchpriority') != 'high'):
             raise ValueError(f'Case cover or responsive fallback differs from its reviewed profile: {page}')

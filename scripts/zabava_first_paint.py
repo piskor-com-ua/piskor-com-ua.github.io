@@ -1,7 +1,8 @@
 """Reviewed, generated-artifact delivery profile for the English Zabava case.
 
-Only this route embeds its original logo, an endpoint-exact Roboto variable
-subset, and a real 704px AVIF candidate. q28 is an approved mobile image-compression
+This route keeps its original logos external at low fetch priority and embeds
+an endpoint-exact Roboto variable subset and a real 704px AVIF candidate.
+q28 is an approved mobile image-compression
 tradeoff that reduces fine texture; it is not lossless or unchanged image quality. All existing
 font/image resources and all other pages remain untouched.
 """
@@ -22,13 +23,13 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageOps
 
-from case_cover_first_paint import DESKTOP_ICON_MEDIA, FAVICON_ICO, FAVICON_PNG
+from case_cover_first_paint import DESKTOP_ICON_MEDIA, FAVICON_ICO, FAVICON_PNG, LOGO, LOGO_IMAGE
 from first_paint import generated_root, _critical_payload, SCOPED_CONTROLLER_SHA256
 from interior_first_paint import embed_critical_asset
+from mobile_lcp_cover_delivery import _attributes
 
 ROUTE = 'en/portfolio/2022/zabava-restaurant-sambir/index.html'
 COVER = 'assets/portfolio/zabava-restaurant-sambir/zabava-restaurant-sambir-01-2200.webp'
-LOGO = 'assets/responsive/piskor-logo.webp'
 COVER_QUALITY = 28
 FONT_PATHS = {300: 'assets/fonts/roboto-light-subset.woff2',
               400: 'assets/fonts/roboto-regular-subset.woff2'}
@@ -217,6 +218,17 @@ def transform_critical_payload(output, payload, marker="data-zabava-agent-tools"
     transformed = transformed.replace(source, data['script'], 1)
     return payload.replace(canonical, transformed, 1)
 
+def _prioritize_external_logos(html, logo):
+    reference = '/' + LOGO + '?v=' + hashlib.sha256(logo).hexdigest()[:12]
+    picture = re.compile(
+        r'(<picture\b[^>]*>\s*<source\b[^>]*\bsrcset="' + re.escape(reference) +
+        r'"[^>]*>\s*)' + LOGO_IMAGE.pattern)
+    matches = tuple(picture.finditer(html))
+    if len(matches) != 2 or any('fetchpriority' in _attributes(match[2] + match[3]) for match in matches):
+        raise ValueError('Expected both original Zabava logo pictures without priority hints')
+    return picture.sub(r'\1\2 fetchpriority="low"\3', html)
+
+
 def optimize_zabava_en(output):
     output = generated_root(output)
     page = output / ROUTE
@@ -276,17 +288,7 @@ def optimize_zabava_en(output):
     preload = preloads[0]
     html = html[:preload.start()] + _insert_candidate(preload[0], 'imagesrcset', candidate) + html[preload.end():]
     logo = (output / LOGO).read_bytes()
-    count = 0
-    def inline_logo(match):
-        nonlocal count
-        tag = match[0]
-        if re.search(r'\bsrcset="/' + re.escape(LOGO) + r'(?:\?[^" ]*)?"', tag):
-            count += 1
-            return re.sub(r'(\bsrcset=")[^"]+("\s*)', lambda value: value[1] + _data_uri('image/webp', logo) + value[2], tag, count=1)
-        return tag
-    html = re.sub(r'<source\b[^>]*>', inline_logo, html)
-    if count != 2:
-        raise ValueError('Expected header and footer logo sources')
+    html = _prioritize_external_logos(html, logo)
     tools = None
     if 'data-inline-page-critical="agent-tools.js"' in html:
         html = transform_critical_payload(output, html)

@@ -90,11 +90,27 @@ DESKTOP_ICON_MEDIA = '(min-width: 701px)'
 VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
 FONT_URI = re.compile(r'data:font/woff2;base64,[A-Za-z0-9+/=]+')
 FRANKA_PAGE = Path('en/portfolio/2025/franka-apartment/index.html')
-FRANKA_FAVICON = 'assets/favicon.ico'
-FRANKA_AVIF = 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif'
-FRANKA_MEDIA = '(390px <= width <= 420px) and (resolution: 1.75dppx)'
-FRANKA_EXTERNAL_MEDIA = ('(width <= 700px) and ((width < 390px) or (width > 420px) or '
-                         '(resolution < 1.75dppx) or (resolution > 1.75dppx))')
+MARKOSOLI_VAULT_PAGE = Path('en/portfolio/2024/markosoli-vault-store/index.html')
+STAVOVA_EN_PAGE = Path('en/portfolio/2024/stavova-apartment/index.html')
+ROKSOLIANY_EN_PAGE = Path('en/portfolio/2026/roksoliany-apartment/index.html')
+ROKSOLIANY_UK_PAGE = Path('portfolio/2026/roksoliany-apartment/index.html')
+ROKSOLIANY_AVIF = 'assets/responsive/case-cover/portfolio/roksoliany-apartment/roksoliany-apartment-01-768.avif'
+ROKSOLIANY_UK_MARKER = 'data-roksoliany-inline-cover'
+EXACT_MOBILE_PNG_PAGES = {MARKOSOLI_VAULT_PAGE, STAVOVA_EN_PAGE, ROKSOLIANY_EN_PAGE, ROKSOLIANY_UK_PAGE}
+EXACT_FAVICON = 'assets/favicon.ico'
+EXACT_COVERS = {
+    FRANKA_PAGE: 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif',
+    MARKOSOLI_VAULT_PAGE:
+        'assets/responsive/case-cover/portfolio/markosoli-vault-store/markosoli-vault-store-01-768.avif',
+    STAVOVA_EN_PAGE:
+        'assets/responsive/case-cover/portfolio/stavova-apartment/stavova-apartment-01-768.avif',
+    ROKSOLIANY_EN_PAGE: ROKSOLIANY_AVIF,
+    ROKSOLIANY_UK_PAGE: ROKSOLIANY_AVIF,
+}
+EXACT_MOBILE_SIZES = '(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))'
+EXACT_MEDIA = '(390px <= width <= 420px) and (resolution: 1.75dppx)'
+EXACT_EXTERNAL_MEDIA = ('(width <= 700px) and ((width < 390px) or (width > 420px) or '
+                        '(resolution < 1.75dppx) or (resolution > 1.75dppx))')
 
 
 def _compact_cover(output, image, profile):
@@ -128,21 +144,23 @@ def _compact_cover(output, image, profile):
     return encoded
 
 
-def _franka_inline_source(output, source):
+def _exact_inline_source(output, source, asset_path, *, marker=''):
     # This is the same 768w candidate Chromium selects in the reviewed profile.
     # Keep the original adaptive AVIF and WebP outside the inline media rule.
-    asset = (output / FRANKA_AVIF).read_bytes()
-    url = '/' + FRANKA_AVIF + '?v=' + sha256(asset).hexdigest()[:12]
+    asset = (output / asset_path).read_bytes()
+    url = '/' + asset_path + '?v=' + sha256(asset).hexdigest()[:12]
     attrs = _attributes(source)
-    if f'{url} 768w' not in {entry.strip() for entry in attrs['srcset'].split(',')}:
-        raise ValueError('Franka EN no longer uses its reviewed 768w cover')
+    if (not attrs['sizes'].startswith(EXACT_MOBILE_SIZES + ', ') or
+            f'{url} 768w' not in {entry.strip() for entry in attrs['srcset'].split(',')}):
+        raise ValueError(f'Case no longer uses its reviewed 768w cover: {asset_path}')
     with Image.open(BytesIO(asset)) as cover:
         if cover.format != 'AVIF' or cover.size != (768, 576):
-            raise ValueError('Franka EN cover changed its reviewed dimensions')
+            raise ValueError(f'Case cover changed its reviewed dimensions: {asset_path}')
         cover.verify()
     uri = asset_data_uri('image/avif', asset)
-    tag = (f'<source type="image/avif" media="{FRANKA_MEDIA}" '
-           f'srcset="{uri} 768w" sizes="{attrs["sizes"]}">')
+    extra = ' ' + marker if marker else ''
+    tag = (f'<source type="image/avif" media="{EXACT_MEDIA}" '
+           f'srcset="{uri} 768w" sizes="{attrs["sizes"]}"{extra}>')
     return tag, len(asset)
 
 
@@ -152,24 +170,65 @@ def _prepend_font_preload(html, font):
     return VIEWPORT.subn(lambda tag: tag[0] + hint, html)
 
 
-def _optimize_franka(output, page):
+def _scoped_case_roboto(output, html, controller):
+    document = Document(html).root
+    html_node, = document.find(lambda node: node.tag == 'html')
+    language = html_node.attrs.get('lang')
+    headings = document.find(lambda node: node.tag == 'h3')
+    labels = document.find(lambda node: node.has_class('eyebrow'))
+    title = consent_copy(controller, language, has_notice=False)['title']
+    # These labels and headings use the existing 400 master. Keep a
+    # complementary face for any other glyphs and the full 300 coverage.
+    regular = set(map(ord, ' '.join([
+        title, *(node.text() for node in headings), *(node.text().upper() for node in labels),
+    ])))
+    characters = critical_characters(html, controller, language, has_notice=False)
+    return inline_critical_roboto(output, html, characters, regular_characters=regular)
+
+
+def _optimize_exact_case(output, page, asset_path):
+    relative = page.relative_to(output)
     html = page.read_text()
-    _, source, _, preload, _ = _cover_tags(html)
-    if any(_attributes(tag).get('media') != '(max-width: 700px)' for tag in (source, preload)):
-        raise ValueError('Franka EN cover no longer matches the reviewed breakpoint')
-    inline, size = _franka_inline_source(output, source)
-    html = html.replace(source, _replace_attribute(source, 'media', FRANKA_EXTERNAL_MEDIA) + inline, 1)
-    html = html.replace(preload, _replace_attribute(preload, 'media', FRANKA_EXTERNAL_MEDIA), 1)
+    _, source, image, preload, _ = _cover_tags(html)
+    source_attrs, preload_attrs = _attributes(source), _attributes(preload)
+    if (source_attrs.get('media') != '(max-width: 700px)' or
+            preload_attrs.get('media') != source_attrs['media'] or
+            preload_attrs.get('imagesrcset') != source_attrs['srcset'] or
+            preload_attrs.get('imagesizes') != source_attrs['sizes']):
+        raise ValueError(f'Case cover no longer matches its reviewed preload: {page}')
+    marker = ROKSOLIANY_UK_MARKER if relative == ROKSOLIANY_UK_PAGE else ''
+    inline, size = _exact_inline_source(output, source, asset_path, marker=marker)
+    html = html.replace(source, _replace_attribute(source, 'media', EXACT_EXTERNAL_MEDIA) + inline, 1)
+    html = html.replace(preload, _replace_attribute(preload, 'media', EXACT_EXTERNAL_MEDIA), 1)
     controller = (output / 'analytics-consent.js').read_text()
-    characters = critical_characters(html, controller, 'en', has_notice=False)
-    html, font, _, _ = inline_critical_roboto(output, html, characters)
+    if relative == ROKSOLIANY_UK_PAGE:
+        if GEOMETRY not in html or 'decoding' in _attributes(image):
+            raise ValueError(f'Case no longer matches its reviewed cover geometry: {page}')
+        html = html.replace(image, f'{image[:-1]} decoding="async">', 1)
+    if relative in {MARKOSOLI_VAULT_PAGE, ROKSOLIANY_UK_PAGE}:
+        html, font, _, _ = _scoped_case_roboto(output, html, controller)
+    else:
+        characters = critical_characters(html, controller, 'en', has_notice=False)
+        html, font, _, _ = inline_critical_roboto(output, html, characters)
     html, viewports = _prepend_font_preload(html, font)
     if viewports != 1:
-        raise ValueError('Franka EN needs exactly one viewport before the font preload')
-    html = embed_critical_asset(html, 'link', 'href', FRANKA_FAVICON, 'image/x-icon', output, 1)
-    # Both visible brand placements use the same file. Keeping even the footer
-    # copy external creates an early Medium-priority request in Lighthouse 13.7.
-    html = embed_critical_asset(html, 'source', 'srcset', LOGO, 'image/webp', output, 2)
+        raise ValueError(f'Case needs exactly one viewport before the font preload: {page}')
+    if relative in EXACT_MOBILE_PNG_PAGES:
+        html = embed_critical_asset(html, 'link', 'href', FAVICON_PNG, 'image/png', output, 1)
+        html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
+        if icons != 1:
+            raise ValueError(f'Case is missing its original desktop icon: {page}')
+    else:
+        html = embed_critical_asset(html, 'link', 'href', EXACT_FAVICON, 'image/x-icon', output, 1)
+    if relative == FRANKA_PAGE:
+        html = embed_critical_asset(html, 'source', 'srcset', LOGO, 'image/webp', output, 2)
+    else:
+        # Preserve the original brand images and keep their shared request
+        # below the cover priority in the initial rendering window.
+        logos = LOGO_IMAGE.findall(html)
+        if len(logos) != 2 or any('fetchpriority' in _attributes(tag) for tag, _ in logos):
+            raise ValueError(f'Expected two original logo images without a priority hint: {page}')
+        html = LOGO_IMAGE.sub(r'\1 fetchpriority="low"\2', html)
     page.write_text(html)
     return size
 
@@ -178,7 +237,8 @@ def optimize_case_cover_first_paint(output):
     output = generated_root(output)
     sizes = {str(route.parent): _optimize_case(output, output / route, profile)
              for route, profile in CASES.items()}
-    sizes[str(FRANKA_PAGE.parent)] = _optimize_franka(output, output / FRANKA_PAGE)
+    sizes.update({str(route.parent): _optimize_exact_case(output, output / route, asset)
+                  for route, asset in EXACT_COVERS.items()})
     return sizes
 
 
@@ -200,17 +260,7 @@ def _optimize_case(output, page, profile):
     html = html.replace(preload, _replace_attribute(preload, 'media', profile.original_media), 1)
     html = html.replace(image, f'{image[:-1]} decoding="{profile.image_decoding}">', 1)
     controller = (output / 'analytics-consent.js').read_text()
-    document = Document(html).root
-    headings = document.find(lambda node: node.tag == 'h3')
-    labels = document.find(lambda node: node.has_class('eyebrow'))
-    title = consent_copy(controller, 'en', has_notice=False)['title']
-    # These labels and headings use the existing 400 master. Keep a
-    # complementary face for any other glyphs and the full 300 coverage.
-    regular = set(map(ord, ' '.join([
-        title, *(node.text() for node in headings), *(node.text().upper() for node in labels),
-    ])))
-    characters = critical_characters(html, controller, 'en', has_notice=False)
-    html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular)
+    html, font, _, _ = _scoped_case_roboto(output, html, controller)
     # Keep logo requests below the cover priority. Reviewed cases can embed the shared
     # WebP in the header so it appears without a second network round trip.
     html, logos = LOGO_IMAGE.subn(r'\1 fetchpriority="low"\2', html)
@@ -236,25 +286,47 @@ def _optimize_case(output, page, profile):
 
 def validate_case_cover_first_paint(output, page, html):
     relative = page.relative_to(output)
-    if relative == FRANKA_PAGE:
+    if relative in EXACT_COVERS:
         picture, source, image, preload, _ = _cover_tags(html)
-        inline, _ = _franka_inline_source(output, source)
+        marker = ROKSOLIANY_UK_MARKER if relative == ROKSOLIANY_UK_PAGE else ''
+        inline, _ = _exact_inline_source(output, source, EXACT_COVERS[relative], marker=marker)
         if (picture.count(inline) != 1 or
-                any(unescape(_attributes(tag).get('media', '')) != FRANKA_EXTERNAL_MEDIA
+                any(unescape(_attributes(tag).get('media', '')) != EXACT_EXTERNAL_MEDIA
                     for tag in (source, preload)) or
                 _attributes(image).get('fetchpriority') != 'high'):
-            raise ValueError('Franka EN cover or responsive fallback differs from its reviewed profile')
+            raise ValueError(f'Case cover or responsive fallback differs from its reviewed profile: {page}')
+        if relative == ROKSOLIANY_UK_PAGE and (GEOMETRY not in html or _attributes(image).get('decoding') != 'async'):
+            raise ValueError(f'Case cover geometry or decoding differs from its reviewed profile: {page}')
         metadata = Document(html).root
         icons = metadata.find(lambda node: node.tag == 'link' and node.attrs.get('rel') == 'icon')
-        ico = asset_data_uri('image/x-icon', (output / FRANKA_FAVICON).read_bytes())
-        logo = asset_data_uri('image/webp', (output / LOGO).read_bytes())
-        if (not any(icon.attrs.get('href') == ico and icon.attrs.get('sizes') == 'any' for icon in icons) or
-                html.count(f'srcset="{logo}"') != 2 or len(LOGO_IMAGE.findall(html)) != 2):
-            raise ValueError('Franka EN must keep the original favicon, shared logos and image fallbacks')
+        ico_asset = (output / EXACT_FAVICON).read_bytes()
+        if relative in EXACT_MOBILE_PNG_PAGES:
+            png = asset_data_uri('image/png', (output / FAVICON_PNG).read_bytes())
+            desktop_ico = '/' + EXACT_FAVICON + '?v=' + sha256(ico_asset).hexdigest()[:12]
+            valid_icons = (any(icon.attrs.get('href') == png and icon.attrs.get('sizes') == '32x32'
+                               for icon in icons) and
+                           any(icon.attrs.get('href') == desktop_ico and
+                               icon.attrs.get('media') == DESKTOP_ICON_MEDIA for icon in icons))
+        else:
+            ico = asset_data_uri('image/x-icon', ico_asset)
+            valid_icons = any(icon.attrs.get('href') == ico and icon.attrs.get('sizes') == 'any'
+                              for icon in icons)
+        logo_asset = (output / LOGO).read_bytes()
+        logo_tags = LOGO_IMAGE.findall(html)
+        if relative == FRANKA_PAGE:
+            logo = asset_data_uri('image/webp', logo_asset)
+        else:
+            logo = '/' + LOGO + '?v=' + sha256(logo_asset).hexdigest()[:12]
+            if any(_attributes(tag).get('fetchpriority') != 'low' for tag, _ in logo_tags):
+                raise ValueError(f'Case must use the original shared logo at low priority: {page}')
+        if not valid_icons or html.count(f'srcset="{logo}"') != 2 or len(logo_tags) != 2:
+            raise ValueError(f'Case must keep the original favicon, shared logos and image fallbacks: {page}')
         _validate_font_preload(metadata, html, page)
         return
     profile = CASES.get(relative)
     markers = [case.marker for case in CASES.values() if case.marker in html]
+    if ROKSOLIANY_UK_MARKER in html:
+        raise ValueError(f'Exact Roksoliany cover was applied outside its reviewed case: {page}')
     if profile is None:
         if markers:
             raise ValueError(f'Compact cover was applied outside the reviewed cases: {page}')

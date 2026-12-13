@@ -18,7 +18,9 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/en/portfolio/2022/shingle-house-pidriasne/',
     '/en/portfolio/2024/fitme-fitness-club/',
+    '/en/portfolio/2025/franka-apartment/',
     '/en/portfolio/2026/briukhovychi-house/',
+    '/private-house-architecture/',
   ]);
   const inlineRoutes = new Set([
     '/portfolio/',
@@ -28,7 +30,6 @@ module.exports = async function checkNativeFonts(browser, origin) {
     ...sharedInlinePreloadRoutes,
     '/interior-design/',
     '/en/interior-design/',
-    '/private-house-architecture/',
     '/en/private-house-architecture/',
     '/commercial-interiors/',
     '/en/commercial-interiors/',

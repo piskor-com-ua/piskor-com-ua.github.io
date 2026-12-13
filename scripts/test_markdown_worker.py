@@ -35,6 +35,10 @@ class MarkdownWorkerBuild(unittest.TestCase):
 
     def inventory(self):
         (self.site / 'agent-markdown/routes.json').write_text(json.dumps({'version': 1, 'pages': self.rows}))
+        locations = ''.join(f'<url><loc>https://piskor.com.ua{row["url"]}</loc></url>'
+                            for row in self.rows if row['url'].endswith('/'))
+        (self.site / 'sitemap.xml').write_text(
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + locations + '</urlset>')
 
     def html_fixture(self):
         relative = worker.HTML_ROUTE.lstrip('/') + 'index.html'
@@ -77,6 +81,23 @@ class MarkdownWorkerBuild(unittest.TestCase):
         changed = worker.build(self.site, self.root / 'c', '2' * 40)
         self.assertNotEqual(a['html_representations'], changed['html_representations'])
         self.assertEqual(changed['html_representations'][worker.HTML_ROUTE]['revision'], '2' * 40)
+
+    def test_query_negotiation_only_marks_canonical_sitemap_pages(self):
+        self.html_fixture()
+        sitemap = self.site / 'sitemap.xml'
+        original = sitemap.read_text()
+        other = 'https://piskor.com.ua' + worker.HTML_ROUTE
+        sitemap.write_text(original.replace(f'<url><loc>{other}</loc></url>', ''))
+        out = self.root / 'canonical-query'
+        manifest = worker.build(self.site, out, REVISION)
+        payload = (out / 'worker.mjs').read_text().split('const PUBLIC_PAGE_DATA=', 1)[1].split(';\n', 1)[0]
+        pages = json.loads(payload)['pages']
+        self.assertIs(pages['/']['servesMarkdownWithQuery'], True)
+        self.assertNotIn('servesMarkdownWithQuery', pages[worker.HTML_ROUTE])
+        self.assertEqual(manifest['artifact_source_sha256']['sitemap.xml'], hashlib.sha256(sitemap.read_bytes()).hexdigest())
+        sitemap.write_text(original.replace(other, 'https://piskor.com.ua/not-in-artifact/'))
+        with self.assertRaisesRegex(ValueError, 'authored canonical Markdown route'):
+            worker.build(self.site, self.root / 'unknown-sitemap-route', REVISION)
 
     def test_precompressed_route_rejects_missing_and_wrong_canonical_language_or_robots(self):
         page = self.html_fixture()

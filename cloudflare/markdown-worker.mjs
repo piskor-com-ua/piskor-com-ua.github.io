@@ -5,16 +5,6 @@ const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
 const ENGINEERING_HTML_ROUTE = '/engineering-automation/';
 const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-automation.br';
 const PORTFOLIO_CATALOGS = new Set(['/portfolio/', '/en/portfolio/']);
-const STATIC_MARKDOWN_PAGES = new Set([
-  '/', '/en/', ENGINEERING_HTML_ROUTE,
-  ...PORTFOLIO_CATALOGS,
-  '/private-house-architecture/', '/en/private-house-architecture/',
-  '/interior-design/', '/en/interior-design/',
-  '/commercial-interiors/', '/en/commercial-interiors/',
-  '/en/portfolio/2021/vasha-terasa-showroom/',
-  '/en/portfolio/2022/shingle-house-pidriasne/',
-  '/en/portfolio/2024/fitme-fitness-club/',
-]);
 const decodedHtml = new WeakMap();
 export const PUBLIC_EDGE_TTL = 2678400;
 
@@ -225,8 +215,9 @@ export async function handle(request, env, context, data, dependencies = {}) {
       let page = data.pages[url.pathname + url.search];
       // These routes have the same public content with or without tracking queries.
       // Preserve language-dependent HTML behavior for every decoded `lang` query.
-      if (!page && STATIC_MARKDOWN_PAGES.has(url.pathname) && !url.searchParams.has('lang')) {
-        page = data.pages[url.pathname];
+      if (!page && !url.searchParams.has('lang')) {
+        const canonicalPage = data.pages[url.pathname];
+        if (canonicalPage?.servesMarkdownWithQuery === true) page = canonicalPage;
       }
       if (page) markdown = page.markdown;
     }

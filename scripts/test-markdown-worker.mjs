@@ -16,19 +16,30 @@ const landingRoutes = ['/private-house-architecture/', '/en/private-house-archit
   '/interior-design/', '/en/interior-design/',
   '/commercial-interiors/', '/en/commercial-interiors/'];
 const portfolioRoutes = ['/portfolio/', '/en/portfolio/'];
+const annualCatalogRoutes = portfolioRoutes.flatMap(route =>
+  Array.from({length: 7}, (_, index) => route + (2020 + index) + '/'));
+const routesOutsideSitemap = ['/portfolio/2027/', '/preview/'];
 const staticCaseRoutes = [
   '/en/portfolio/2021/vasha-terasa-showroom/',
   '/engineering-automation/',
+  '/en/engineering-automation/',
   '/en/portfolio/2022/shingle-house-pidriasne/',
   '/en/portfolio/2024/fitme-fitness-club/',
+  '/portfolio/2020/shenc-park-yavoriv/',
+  '/en/portfolio/2022/zabava-restaurant-sambir/',
+  '/portfolio/2026/roksoliany-apartment/',
+  '/en/portfolio/2026/briukhovychi-house/',
 ];
-for (const route of [...landingRoutes, ...portfolioRoutes, ...staticCaseRoutes, '/portfolio/2026/', '/en/portfolio/2026/']) {
+const canonicalRoutes = ['/', '/en/', ...landingRoutes, ...portfolioRoutes, ...staticCaseRoutes, ...annualCatalogRoutes];
+for (const route of [...canonicalRoutes, ...routesOutsideSitemap]) {
+  if (Object.hasOwn(data.pages, route)) continue;
   const language = route.startsWith('/en/') ? 'en' : 'uk';
   const path = '/agent-markdown' + route + 'index.md';
   const body = '# ' + route + '\n';
   data.pages[route] = {markdown: path};
   data.documents[path] = {body, bytes: Buffer.byteLength(body), language};
 }
+for (const route of canonicalRoutes) data.pages[route].servesMarkdownWithQuery = true;
 const htmlRoute = '/en/portfolio/2022/zabava-restaurant-sambir/';
 const sourceHtml = Buffer.from('<!doctype html><html lang="en"><meta charset="utf-8"><body>Простір · Space 🥁</body></html>\n');
 const compressedHtml = brotliCompressSync(sourceHtml, {params: {[constants.BROTLI_PARAM_QUALITY]: 11}});
@@ -201,8 +212,7 @@ test('negative Accept, duplicate combined values, query and unknown routes prese
 });
 
 test('static page query negotiation preserves exact language, Accept and decoded lang behavior', async () => {
-  const routes = ['/', '/en/', ...landingRoutes, ...portfolioRoutes, ...staticCaseRoutes];
-  for (const root of routes) for (const method of ['GET', 'HEAD']) {
+  for (const root of canonicalRoutes) for (const method of ['GET', 'HEAD']) {
     const expected = data.documents[data.pages[root].markdown];
     for (const query of ['?utm_source=test', '?cache=123&other=yes', '?arbitrary=a%20b', '?q=lang%3Den']) {
       const response = await handle(new Request(origin + root + query, {method, headers: {Accept: 'text/markdown', 'Accept-Language': 'en-US'}}), {}, {}, data, {fetch: () => {throw Error('Unexpected origin request');}});
@@ -221,8 +231,8 @@ test('static page query negotiation preserves exact language, Accept and decoded
       assert.equal(result.actual, result.response);
     }
   }
-  for (const route of ['/portfolio/2026/?cache=1', '/en/portfolio/2026/?cache=1', '/agent-markdown/en/index.md?cache=1', '/unknown/?cache=1']) {
-    const result = await passthrough(route, {headers: {Accept: 'text/markdown'}});
+  for (const route of [...routesOutsideSitemap, '/404.html', '/agent-markdown/en/index.md', '/unknown/']) {
+    const result = await passthrough(route + '?cache=1', {headers: {Accept: 'text/markdown'}});
     assert.equal(result.actual, result.response);
   }
 });
@@ -438,7 +448,7 @@ test('empty authorization and presence marker bypass an already warm public docu
 
 test('strict negotiation runs before caching; negative Accept and query variants remain origin responses', async () => {
   const cache = new PublicDocumentCache();
-  for (const [route, accept] of [['/', 'text/markdown;q=1'], ['/', 'text/markdown, text/markdown'], ['/portfolio/2026/?x=1', 'text/markdown']]) {
+  for (const [route, accept] of [['/', 'text/markdown;q=1'], ['/', 'text/markdown, text/markdown'], [routesOutsideSitemap[0] + '?x=1', 'text/markdown']]) {
     const original = new Response('<html>Origin</html>');
     const response = await handle(new Request(origin + route, {headers: {Accept: accept}}), edgeEnv, {}, data, {cache, fetch: () => original});
     assert.equal(response, original);
@@ -518,11 +528,17 @@ test('actual generated artifact: every generated route/mode and direct MD matche
       else globalThis.caches = originalCaches;
     }
   }
-  for (const root of ['/', '/en/', '/engineering-automation/']) for (const method of ['GET', 'HEAD']) {
+  const sitemap = fs.readFileSync(path.join(site, 'sitemap.xml'), 'utf8');
+  const publishedRoutes = [...sitemap.matchAll(/<loc>(https:\/\/piskor\.com\.ua[^<]*)<\/loc>/g)]
+    .map(match => new URL(match[1]).pathname);
+  assert.ok(publishedRoutes.length);
+  for (const root of publishedRoutes) for (const method of ['GET', 'HEAD']) {
     const request = new Request(origin + root + '?arbitrary=opaque&another=1', {method, headers: {Accept: 'text/markdown'}});
     const response = await module.default.fetch(request, {}, {});
     const row = rows.find(row => row.url === root);
     const expected = fs.readFileSync(path.join(site, row.markdown));
+    assert.equal(response.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
+    assert.equal(response.headers.get('Content-Language'), row.language);
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), method === 'HEAD' ? Buffer.alloc(0) : expected);
   }
   const uk = await module.default.fetch(new Request(origin + '/404.html?lang=uk', {headers: {Accept: 'text/markdown'}}), {}, {});

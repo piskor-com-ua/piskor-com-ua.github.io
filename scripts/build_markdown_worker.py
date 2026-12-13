@@ -13,6 +13,7 @@ import re
 from urllib.parse import urlsplit
 
 from mcp_discovery import generate_mcp_data, CONTRACT_PATH
+from sitemap_lastmod import sitemap_urls
 
 ROOT = Path(__file__).resolve().parents[1]
 HANDLER = ROOT / 'cloudflare/markdown-worker.mjs'
@@ -150,6 +151,18 @@ def build(site, out, revision):
         files[markdown] = {'bytes': len(body), 'sha256': sha(body)}
     if not pages or set(pages) - {'/404.html?lang=en'} != expected_html_routes:
         raise ValueError('Inventory must cover every generated HTML document exactly')
+    sitemap = site / 'sitemap.xml'
+    if not sitemap.resolve().is_relative_to(site):
+        raise ValueError('Sitemap must remain inside artifact')
+    canonical_urls = sitemap_urls(sitemap)
+    if not canonical_urls:
+        raise ValueError('Expected published canonical URLs for Markdown negotiation')
+    for url in canonical_urls:
+        parsed = urlsplit(url)
+        if (url != 'https://piskor.com.ua' + parsed.path or not parsed.path.endswith('/') or
+                parsed.path not in pages):
+            raise ValueError('Sitemap URL must map to an authored canonical Markdown route: ' + url)
+        pages[parsed.path]['servesMarkdownWithQuery'] = True
     if '/404.html' in pages:
         pages['/404.html?lang=uk'] = pages['/404.html'].copy()
     mcp = generate_mcp_data(site, revision)
@@ -171,12 +184,13 @@ def build(site, out, revision):
     source_paths = {'markdown_handler': HANDLER, 'mcp_handler': MCP_HANDLER,
                     'mcp_discovery': MCP_DISCOVERY, 'mcp_contract': CONTRACT_PATH,
                     'worker_builder': Path(__file__).resolve(),
+                    'sitemap_reader': ROOT / 'scripts/sitemap_lastmod.py',
                     'mcp_design_contract': ROOT / 'docs/public-http-mcp.md',
                     'wrangler_config': ROOT / 'cloudflare/wrangler.jsonc',
                     'cache_policy': ROOT / 'cloudflare/cache-policy.json'}
     source_hashes = {name: sha(path.read_bytes()) for name, path in source_paths.items()}
     artifact_hashes = {name: sha((site / name).read_bytes()) for name in
-                       ('project-catalog.json', 'index.html', '.well-known/api-catalog')}
+                       ('project-catalog.json', 'index.html', '.well-known/api-catalog', 'sitemap.xml')}
     if (site / 'en/index.html').is_file():
         artifact_hashes['en/index.html'] = sha((site / 'en/index.html').read_bytes())
     for representation in html.values():

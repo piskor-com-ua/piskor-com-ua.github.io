@@ -1,6 +1,7 @@
 """Inline a compact cover and first-paint assets on individually reviewed cases."""
 from base64 import b64decode
 from dataclasses import dataclass
+from hashlib import sha256
 from html import unescape
 from io import BytesIO
 from pathlib import Path
@@ -89,6 +90,12 @@ FAVICON_ICO = re.compile(r'(<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0
 DESKTOP_ICON_MEDIA = '(min-width: 701px)'
 VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
 FONT_URI = re.compile(r'data:font/woff2;base64,[A-Za-z0-9+/=]+')
+FRANKA_PAGE = Path('en/portfolio/2025/franka-apartment/index.html')
+FRANKA_FAVICON = 'assets/favicon.ico'
+FRANKA_AVIF = 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif'
+FRANKA_MEDIA = '(390px <= width <= 420px) and (resolution: 1.75dppx)'
+FRANKA_EXTERNAL_MEDIA = ('(width <= 700px) and ((width < 390px) or (width > 420px) or '
+                         '(resolution < 1.75dppx) or (resolution > 1.75dppx))')
 
 
 def _compact_cover(output, image, profile):
@@ -122,10 +129,58 @@ def _compact_cover(output, image, profile):
     return encoded
 
 
+def _franka_inline_source(output, source):
+    # This is the same 768w candidate Chromium selects in the reviewed profile.
+    # Keep the original adaptive AVIF and WebP outside the inline media rule.
+    asset = (output / FRANKA_AVIF).read_bytes()
+    url = '/' + FRANKA_AVIF + '?v=' + sha256(asset).hexdigest()[:12]
+    attrs = _attributes(source)
+    if f'{url} 768w' not in {entry.strip() for entry in attrs['srcset'].split(',')}:
+        raise ValueError('Franka EN no longer uses its reviewed 768w cover')
+    with Image.open(BytesIO(asset)) as cover:
+        if cover.format != 'AVIF' or cover.size != (768, 576):
+            raise ValueError('Franka EN cover changed its reviewed dimensions')
+        cover.verify()
+    uri = asset_data_uri('image/avif', asset)
+    tag = (f'<source type="image/avif" media="{FRANKA_MEDIA}" '
+           f'srcset="{uri} 768w" sizes="{attrs["sizes"]}">')
+    return tag, len(asset)
+
+
+def _prepend_font_preload(html, font):
+    hint = (f'<link rel="preload" as="font" type="font/woff2" crossorigin '
+            f'href="{asset_data_uri("font/woff2", font)}">')
+    return VIEWPORT.subn(lambda tag: tag[0] + hint, html)
+
+
+def _optimize_franka(output, page):
+    html = page.read_text()
+    _, source, _, preload, _ = _cover_tags(html)
+    if any(_attributes(tag).get('media') != '(max-width: 700px)' for tag in (source, preload)):
+        raise ValueError('Franka EN cover no longer matches the reviewed breakpoint')
+    inline, size = _franka_inline_source(output, source)
+    html = html.replace(source, _replace_attribute(source, 'media', FRANKA_EXTERNAL_MEDIA) + inline, 1)
+    html = html.replace(preload, _replace_attribute(preload, 'media', FRANKA_EXTERNAL_MEDIA), 1)
+    controller = (output / 'analytics-consent.js').read_text()
+    characters = critical_characters(html, controller, 'en', has_notice=False)
+    html, font, _, _ = inline_critical_roboto(output, html, characters)
+    html, viewports = _prepend_font_preload(html, font)
+    if viewports != 1:
+        raise ValueError('Franka EN needs exactly one viewport before the font preload')
+    html = embed_critical_asset(html, 'link', 'href', FRANKA_FAVICON, 'image/x-icon', output, 1)
+    # Both visible brand placements use the same file. Keeping even the footer
+    # copy external creates an early Medium-priority request in Lighthouse 13.7.
+    html = embed_critical_asset(html, 'source', 'srcset', LOGO, 'image/webp', output, 2)
+    page.write_text(html)
+    return size
+
+
 def optimize_case_cover_first_paint(output):
     output = generated_root(output)
-    return {str(route.parent): _optimize_case(output, output / route, profile)
-            for route, profile in CASES.items()}
+    sizes = {str(route.parent): _optimize_case(output, output / route, profile)
+             for route, profile in CASES.items()}
+    sizes[str(FRANKA_PAGE.parent)] = _optimize_franka(output, output / FRANKA_PAGE)
+    return sizes
 
 
 def _optimize_case(output, page, profile):
@@ -173,9 +228,7 @@ def _optimize_case(output, page, profile):
     html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
     # Use the exact URL shared by both scoped Roboto faces. This starts font
     # loading before layout can fall back to another font and lay out again.
-    hint = (f'<link rel="preload" as="font" type="font/woff2" crossorigin '
-            f'href="{asset_data_uri("font/woff2", font)}">')
-    html, viewports = VIEWPORT.subn(lambda tag: tag[0] + hint, html)
+    html, viewports = _prepend_font_preload(html, font)
     if logos != 2 or icons != 1 or viewports != 1:
         raise ValueError(f'Case is missing its logos, desktop icon or viewport: {page}')
     page.write_text(html)
@@ -183,7 +236,25 @@ def _optimize_case(output, page, profile):
 
 
 def validate_case_cover_first_paint(output, page, html):
-    profile = CASES.get(page.relative_to(output))
+    relative = page.relative_to(output)
+    if relative == FRANKA_PAGE:
+        picture, source, image, preload, _ = _cover_tags(html)
+        inline, _ = _franka_inline_source(output, source)
+        if (picture.count(inline) != 1 or
+                any(unescape(_attributes(tag).get('media', '')) != FRANKA_EXTERNAL_MEDIA
+                    for tag in (source, preload)) or
+                _attributes(image).get('fetchpriority') != 'high'):
+            raise ValueError('Franka EN cover or responsive fallback differs from its reviewed profile')
+        metadata = Document(html).root
+        icons = metadata.find(lambda node: node.tag == 'link' and node.attrs.get('rel') == 'icon')
+        ico = asset_data_uri('image/x-icon', (output / FRANKA_FAVICON).read_bytes())
+        logo = asset_data_uri('image/webp', (output / LOGO).read_bytes())
+        if (not any(icon.attrs.get('href') == ico and icon.attrs.get('sizes') == 'any' for icon in icons) or
+                html.count(f'srcset="{logo}"') != 2 or len(LOGO_IMAGE.findall(html)) != 2):
+            raise ValueError('Franka EN must keep the original favicon, shared logos and image fallbacks')
+        _validate_font_preload(metadata, html, page)
+        return
+    profile = CASES.get(relative)
     markers = [case.marker for case in CASES.values() if case.marker in html]
     if profile is None:
         if markers:
@@ -231,6 +302,10 @@ def validate_case_cover_first_paint(output, page, html):
             not any(urlsplit(icon.attrs.get('href', '')).path == '/assets/favicon.ico' and
                     icon.attrs.get('media') == DESKTOP_ICON_MEDIA for icon in icons)):
         raise ValueError(f'Case is missing its original mobile or desktop icon: {page}')
+    _validate_font_preload(metadata, html, page)
+
+
+def _validate_font_preload(metadata, html, page):
     fonts = metadata.find(lambda node: node.tag == 'link' and
                           node.attrs.get('rel') == 'preload' and node.attrs.get('as') == 'font')
     faces = FONT_URI.findall(''.join(re.findall(r'<style\b[^>]*>(.*?)</style>', html, re.S)))

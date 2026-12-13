@@ -2,11 +2,13 @@
 from pathlib import Path
 import re
 
-from critical_roboto import asset_data_uri, critical_characters, inline_critical_roboto
+from agent_catalog import Document
+from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from landing_cover import compact_inline_cover
 
+UK_ROUTE = 'private-house-architecture/index.html'
 ROUTES = frozenset({
-    'private-house-architecture/index.html',
+    UK_ROUTE,
     'en/private-house-architecture/index.html',
 })
 COVER = 'assets/responsive/case-cover/portfolio/shingle-house-pidriasne/house-garden-day-768.avif'
@@ -37,13 +39,31 @@ def inline_private_house_assets(output):
         matches = [source for source in mobile.findall(html) if candidate in source]
         if len(matches) != 1:
             raise ValueError(f'Expected the reviewed mobile cover in {route}')
-        html = replace_once(html, matches[0], matches[0].replace(candidate, cover_url + ' 768w'), route)
+        mobile_source = matches[0].replace(candidate, cover_url + ' 768w')
+        html = replace_once(html, matches[0], mobile_source, route)
         html = replace_once(html, f'<source type="image/webp" srcset="/{LOGO}">',
                             f'<source type="image/webp" srcset="{logo_url}">', route)
         html = replace_once(html, f'<link rel="icon" href="/{FAVICON}" sizes="any">',
                             f'<link rel="icon" href="{favicon_url}" sizes="any">', route)
         lang = 'en' if route.startswith('en/') else 'uk'
         characters = critical_characters(html, controller, lang, has_notice=False)
-        font_html, _, _, _ = inline_critical_roboto(output, html, characters)
+        regular_characters = None
+        if route == UK_ROUTE:
+            # The buttons and consent title use the regular face. Keep the full
+            # light subset and leave the exact original regular face as fallback.
+            buttons = Document(html).root.find(lambda node: node.has_class('house-button'))
+            title = consent_copy(controller, lang, has_notice=False)['title']
+            regular_characters = set(map(ord, ' '.join([title, *(button.text() for button in buttons)])))
+        font_html, font, _, _ = inline_critical_roboto(output, html, characters,
+                                                       regular_characters=regular_characters)
+        if route == UK_ROUTE:
+            # Start decoding the same inline font before the initial layout.
+            viewport, = re.findall(r'<meta name="viewport"[^>]*>', font_html)
+            (srcset, sizes), = re.findall(r'\bsrcset="([^"]+)"\s+sizes="([^"]+)"', mobile_source)
+            cover_preload = ('<link rel="preload" as="image" type="image/avif" fetchpriority="high" '
+                             f'media="(max-width: 700px)" imagesrcset="{srcset}" imagesizes="{sizes}">')
+            font_preload = (f'<link rel="preload" as="font" type="font/woff2" '
+                            f'href="{asset_data_uri("font/woff2", font)}" crossorigin fetchpriority="high">')
+            font_html = replace_once(font_html, viewport, viewport + cover_preload + font_preload, route)
         page.write_text(font_html)
     return len(ROUTES)

@@ -13,6 +13,7 @@ import re
 
 from first_paint import generated_root
 from interior_consent import COMMERCIAL_INTERIOR_PAGES
+from private_house_first_paint import UK_ROUTE as PRIVATE_HOUSE_UK_PAGE
 
 TARGETS_FILE = Path(__file__).with_name('mobile-si-target-routes.json')
 FOLLOWUP_TARGETS_FILE = Path(__file__).with_name('mobile-si-followup-routes.json')
@@ -24,7 +25,10 @@ RETIRED_ROUTES = frozenset({
     '/en/portfolio/2026/bedroom-lighting-automation/',
 })
 ENGINEERING_ROUTES = frozenset({'/engineering-automation/', '/en/engineering-automation/'})
-COMMERCIAL_ROUTES = frozenset('/' + path.removesuffix('index.html') for path in COMMERCIAL_INTERIOR_PAGES)
+PRIVATE_HOUSE_UK_ROUTE = '/' + PRIVATE_HOUSE_UK_PAGE.removesuffix('index.html')
+SERVICE_GALLERY_ROUTES = frozenset(
+    '/' + path.removesuffix('index.html') for path in COMMERCIAL_INTERIOR_PAGES
+) | {PRIVATE_HOUSE_UK_ROUTE}
 # The commercial gallery fixes each image's aspect ratio in CSS. A shared
 # transparent pixel lets the Ukrainian preview decode one placeholder instead of eight.
 COMMERCIAL_UK_ROUTE = '/commercial-interiors/'
@@ -172,7 +176,8 @@ def current_si_target_routes():
 def target_root_margin(route):
     """Wait until deferred media enters view on the reviewed zero-margin routes."""
     return '0px 0px' if route in (_base_target_routes() | high_si_target_routes() |
-                                  current_si_target_routes() | COMPACT_GALLERY_ROUTES) else '250px 0px'
+                                  current_si_target_routes() | COMPACT_GALLERY_ROUTES |
+                                  {PRIVATE_HOUSE_UK_ROUTE}) else '250px 0px'
 
 
 def target_routes():
@@ -212,7 +217,7 @@ def _route_for_page(output, page):
 
 
 class _Pictures(HTMLParser):
-    def __init__(self, html, engineering=False, commercial=False):
+    def __init__(self, html, engineering=False, service_gallery=False):
         super().__init__(convert_charrefs=False)
         self.html = html
         self.lines = [0]
@@ -223,7 +228,7 @@ class _Pictures(HTMLParser):
         self.spans = []
         self.engineering = engineering
         self.gallery_classes = {'gallery-grid', 'case-images'}
-        if commercial:
+        if service_gallery:
             self.gallery_classes.update({'house-projects', 'commercial-details'})
 
     def _offset(self):
@@ -259,8 +264,8 @@ class _Pictures(HTMLParser):
             self.stack.pop()
 
 
-def _picture_spans(html, engineering=False, commercial=False):
-    parser = _Pictures(html, engineering, commercial)
+def _picture_spans(html, engineering=False, service_gallery=False):
+    parser = _Pictures(html, engineering, service_gallery)
     parser.feed(html)
     parser.close()
     if parser.current is not None or parser.stack:
@@ -380,7 +385,7 @@ def transform_page(html, controller, route=None):
     if SCRIPT_MARKER in html or PICTURE_MARKER in html:
         raise ValueError('Page already contains deferred-media markers')
     spans = _picture_spans(html, engineering=route in ENGINEERING_ROUTES,
-                           commercial=route in COMMERCIAL_ROUTES)
+                           service_gallery=route in SERVICE_GALLERY_ROUTES)
     selected = []
     for start, end, kind in spans:
         original = html[start:end]
@@ -412,7 +417,8 @@ def transform_page(html, controller, route=None):
 
 def defer_mobile_media(output):
     output = generated_root(output)
-    preview_routes = {route for route in COMMERCIAL_ROUTES if (output / route.lstrip('/') / 'index.html').is_file()}
+    preview_routes = {route for route in SERVICE_GALLERY_ROUTES
+                      if (output / route.lstrip('/') / 'index.html').is_file()}
     routes = target_routes() | preview_routes
     controller = CONTROLLER.read_text()
     if '</script' in controller.lower():
@@ -462,7 +468,7 @@ def _normalized_picture_tokens(picture, deferred, pixel=None):
 def validate_deferred_mobile_media(output, page, html):
     output = generated_root(output)
     route = _route_for_page(output, page)
-    target = route in target_routes() or route in COMMERCIAL_ROUTES
+    target = route in target_routes() or route in SERVICE_GALLERY_ROUTES
     if route in redirect_aliases() and SCRIPT_MARKER not in html and PICTURE_MARKER not in html:
         _validate_redirect_alias(html, route)
         return

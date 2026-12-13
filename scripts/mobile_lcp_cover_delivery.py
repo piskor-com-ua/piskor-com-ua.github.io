@@ -69,7 +69,7 @@ def _first_cover_picture(html):
 
 def _cover_tags(html):
     picture, preload_marker = _first_cover_picture(html)
-    source_match = re.search(r'<source\b[^>]*type="image/avif"[^>]*>', picture)
+    source_match = _external_avif_source(picture)
     image_match = re.search(r'<img\b[^>]*>', picture)
     if not source_match or not image_match:
         raise ValueError('LCP cover must use an AVIF source and an image fallback')
@@ -85,6 +85,12 @@ def _cover_tags(html):
             preload_attrs.get('fetchpriority') != 'high'):
         raise ValueError('LCP preload must match the selected mobile image candidates')
     return picture, source, image_match[0], preload, preload_marker
+
+
+def _external_avif_source(picture):
+    # The compact inline candidate has no network preload. Keep validating the
+    # same external candidate used above its mobile width and density limits.
+    return re.search(r'<source\b(?=[^>]*\btype="image/avif")(?![^>]*\bsrcset="data:)[^>]*>', picture)
 
 
 def _candidate_file(output, source, image_tag):
@@ -253,7 +259,7 @@ def _catalog_cover_tags(html):
     picture, marker = _first_cover_picture(html)
     if marker != 'data-catalog-cover-preload':
         raise ValueError('Critical image delivery profile only supports catalog covers')
-    source_match = re.search(r'<source\b[^>]*type="image/avif"[^>]*>', picture)
+    source_match = _external_avif_source(picture)
     image_match = re.search(r'<img\b[^>]*>', picture)
     preload_matches = re.findall(r'<link\b[^>]*\bdata-catalog-cover-preload\b[^>]*>', html)
     if not source_match or not image_match or len(preload_matches) != 1:

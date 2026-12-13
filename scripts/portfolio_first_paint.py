@@ -1,4 +1,4 @@
-"""Build the reviewed first-paint profile for the bilingual portfolio catalogs."""
+"""Build route-scoped first-paint profiles for the bilingual portfolio catalogs."""
 from hashlib import sha256
 from html import unescape
 from io import BytesIO
@@ -9,10 +9,11 @@ from PIL import Image, ImageOps
 
 from case_minification import minify_fragment
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
+from deferred_mobile_media import SCRIPT_MARKER
 from first_paint import generated_root, validate_page_inline_scripts
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
 from mobile_lcp_cover_delivery import _attributes, _catalog_cover_tags, _replace_attribute
-from portfolio_picture_delivery import GROUP, PORTFOLIO_PROFILES, pack_portfolio_pictures
+from portfolio_picture_delivery import ANNUAL_CATALOG_PROFILES, GROUP, PORTFOLIO_PROFILES, pack_portfolio_pictures
 from zabava_first_paint import transform_critical_payload
 
 PORTFOLIO_TOOLS_MARKER = 'data-portfolio-lazy-agent-tools'
@@ -26,11 +27,12 @@ ASPECT = 1.42
 QUALITY = 38
 UK_COVER_QUALITY = 26
 MAX_COVER_BYTES = 12_000
+ANNUAL_MAX_COVER_BYTES = 16_384
 LOGO = 'assets/responsive/piskor-logo.webp'
 LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
 
 
-def _mobile_cover(output, html, image, *, quality=QUALITY):
+def _mobile_cover(output, html, image, *, quality, max_bytes):
     # This is the existing rendered center crop. The original portrait, all
     # larger candidates, and the searchable WebP fallback are still in HTML.
     if ('.portfolio-card-image{overflow:hidden;aspect-ratio:1.42}' not in html or
@@ -54,19 +56,21 @@ def _mobile_cover(output, html, image, *, quality=QUALITY):
     buffer = BytesIO()
     mobile.save(buffer, 'AVIF', quality=quality, speed=1, max_threads=1)
     payload = buffer.getvalue()
-    if len(payload) > MAX_COVER_BYTES:
+    if len(payload) > max_bytes:
         raise ValueError('Portfolio mobile AVIF exceeded its reviewed byte budget')
     return payload
 
 
-def _optimize_catalog(output, page, language):
+def _optimize_catalog(output, page, language, *, annual=False):
     html = page.read_text()
     validate_page_inline_scripts(output, page, html)
     source, image, preload = _catalog_cover_tags(html)
     original = _attributes(source)
     if original.get('media') != '(max-width: 700px)' or _attributes(preload).get('media') != original['media']:
         raise ValueError('Portfolio mobile and desktop candidate breakpoints changed')
-    cover = _mobile_cover(output, html, image, quality=UK_COVER_QUALITY if language == 'uk' else QUALITY)
+    quality = UK_COVER_QUALITY if language == 'uk' and not annual else QUALITY
+    max_bytes = ANNUAL_MAX_COVER_BYTES if annual else MAX_COVER_BYTES
+    cover = _mobile_cover(output, html, image, quality=quality, max_bytes=max_bytes)
     # Keep the published file for cached HTML. The same bytes are inline for
     # the small mobile viewport so the largest image can paint with the HTML.
     digest = sha256(cover).hexdigest()[:12]
@@ -87,7 +91,7 @@ def _optimize_catalog(output, page, language):
     # The first year's cards and the consent banner can enter layout before
     # the first paint. The complementary original fonts cover later years.
     font_scope = html
-    if language == 'uk':
+    if language == 'uk' and not annual:
         first = GROUP.search(html)
         if not first:
             raise ValueError('Missing first Ukrainian portfolio year')
@@ -122,7 +126,8 @@ def _optimize_catalog(output, page, language):
     html, count = re.subn(icon, '', html)
     if count != 1:
         raise ValueError('Unexpected portfolio favicon markup')
-    html = pack_portfolio_pictures(output, page, html)
+    if not annual or SCRIPT_MARKER in html:
+        html = pack_portfolio_pictures(output, page, html)
 
     script, = CONSENT_SCRIPT.finditer(html)
     is_english = str(language == 'en').lower()
@@ -155,3 +160,9 @@ def optimize_portfolio_catalogs(output):
     output = generated_root(output)
     return {language: _optimize_catalog(output, output / relative, language)
             for relative, language in PORTFOLIO_PROFILES.items()}
+
+
+def optimize_annual_catalogs(output):
+    output = generated_root(output)
+    return {relative: _optimize_catalog(output, output / relative, language, annual=True)
+            for relative, language in ANNUAL_CATALOG_PROFILES.items()}

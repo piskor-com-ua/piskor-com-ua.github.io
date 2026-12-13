@@ -13,6 +13,13 @@ from deferred_mobile_media import (
 from mobile_lcp_cover_delivery import _attributes
 
 PORTFOLIO_PROFILES = {'portfolio/index.html': 'uk', 'en/portfolio/index.html': 'en'}
+# December 13 mobile PSI: these annual routes exceeded 1 s on the first card
+# even with the existing eager responsive image and matching preload.
+ANNUAL_CATALOG_PROFILES = {
+    **{f'portfolio/{year}/index.html': 'uk' for year in range(2020, 2027)},
+    **{f'en/portfolio/{year}/index.html': 'en' for year in (2020, 2021, 2023, 2026)},
+}
+CATALOG_FIRST_PAINT_PROFILES = PORTFOLIO_PROFILES | ANNUAL_CATALOG_PROFILES
 MODULE_ATTR = 'data-portfolio-pictures'
 LOADER = Path(__file__).with_name('portfolio-picture-loader.js')
 GROUP = re.compile(r'(<section class="catalog-year-group" id="year-(\d{4})"[^>]*>)(.*?)(</section>)', re.S)
@@ -74,8 +81,8 @@ def _card_pictures(output, original, *, write):
 
 def _root_margin(output, page):
     relative = page.relative_to(output).as_posix()
-    if relative not in PORTFOLIO_PROFILES:
-        raise ValueError('Packed pictures escaped the full portfolio catalogs')
+    if relative not in CATALOG_FIRST_PAINT_PROFILES:
+        raise ValueError('Packed pictures escaped the reviewed portfolio catalogs')
     return target_root_margin('/' + relative.removesuffix('index.html'))
 
 

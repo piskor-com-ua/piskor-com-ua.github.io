@@ -79,7 +79,6 @@ CASES = {
         'data-briukhovychi-inline-cover',
         quality=40,
         max_bytes=13_000,
-        inline_header_logo=True,
         image_decoding='async',
     ),
 }

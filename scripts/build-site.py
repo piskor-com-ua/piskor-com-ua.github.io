@@ -21,7 +21,7 @@ from mobile_lcp_cover_delivery import (prepare_mobile_catalog_delivery_profiles,
                                        prepare_mobile_lcp_covers)
 from mobile_image_delivery import prepare_mobile_image_delivery
 from case_minification import minify_reviewed_cases
-from engineering_minification import (inline_engineering_first_paint_assets,
+from engineering_minification import (EN_ROUTE, inline_engineering_first_paint_assets,
                                       inline_engineering_mobile_frame, minify_engineering_pages)
 from interior_first_paint import optimize_interior_landings
 from commercial_first_paint import optimize_commercial_landings
@@ -78,10 +78,12 @@ print(f'Optimized route-scoped LCP media: {delivery_optimization["unused"]} unus
 print(f'Re-versioned {fingerprint_resources(out)} media/font resources')
 print(f'Mobile SI cohort offscreen media: {defer_mobile_media(out)}')
 print(f'Ukrainian engineering inline frame (bytes): {inline_engineering_mobile_frame(out)}')
+print(f'English engineering inline frame (bytes): {inline_engineering_mobile_frame(out, route=EN_ROUTE)}')
 print(f'Ukrainian engineering inline Roboto (bytes): {inline_engineering_first_paint_assets(out)}')
+print(f'English engineering inline Roboto (bytes): {inline_engineering_first_paint_assets(out, route=EN_ROUTE)}')
 print(f'Portfolio compact covers (bytes): {optimize_portfolio_catalogs(out)}')
 print(f'Annual catalog compact covers (bytes): {optimize_annual_catalogs(out)}')
-print(f'English case compact covers (bytes): {optimize_case_cover_first_paint(out)}')
+print(f'Reviewed case compact covers (bytes): {optimize_case_cover_first_paint(out)}')
 agent_pages = generate_agent_content(out)
 print(f'Compiled service landing pages: {minify_landing_pages(out)}')
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')

@@ -109,7 +109,7 @@ for page in output.rglob('*.html'):
                         if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-regular-subset.woff2']
         assert len(regular_font) == 1 and 'crossorigin' in regular_font[0].attrs, (
             str(page) + ': PSI critical request chain font must be preloaded once with CORS')
-    if relative_page == 'engineering-automation/index.html':
+    if relative_page in {'engineering-automation/index.html', 'en/engineering-automation/index.html'}:
         inline_roboto = re.findall(
             r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
             r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
@@ -121,15 +121,6 @@ for page in output.rglob('*.html'):
         for weight in ('light', 'regular'):
             assert re.search(r'/assets/fonts/roboto-' + weight + r'-subset\.woff2\?v=[a-f0-9]+', html), (
                 str(page) + ': preserve the original Roboto coverage outside the inline subset')
-    elif relative_page == 'en/engineering-automation/index.html':
-        critical_light = [node for node in font_preloads
-                          if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-light-subset.woff2']
-        regular_font = [node for node in font_preloads
-                        if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-regular-subset.woff2']
-        assert len(critical_light) == 1 and critical_light[0].attrs.get('fetchpriority') == 'high', (
-            str(page) + ': LCP heading font must receive the only high-priority font preload')
-        assert len(regular_font) == 1 and regular_font[0].attrs.get('fetchpriority') == 'low', (
-            str(page) + ': first-visit consent font must be discovered early without sharing the LCP font priority')
     images = root.find(lambda n: n.tag == 'img' and
                        (n.attrs.get('src', '').startswith('/assets/') or
                         n.attrs.get('data-piskor-src', '').startswith('/assets/')))

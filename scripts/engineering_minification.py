@@ -13,7 +13,8 @@ from interior_first_paint import embed_critical_asset
 from mobile_lcp_cover_delivery import _attributes
 
 UK_ROUTE = 'engineering-automation/index.html'
-ROUTES = (UK_ROUTE, 'en/engineering-automation/index.html')
+EN_ROUTE = 'en/engineering-automation/index.html'
+ROUTES = (UK_ROUTE, EN_ROUTE)
 CONSENT_SHA256 = 'e185c2ef8a0c2e0831438de7507ae33aec631355517fcea4ffe5359fd186ebae'
 CONSENT = re.compile(r'(<script\b[^>]*\bdata-consent-inline\b[^>]*>)([\s\S]*?)(</script>)', re.I)
 HERO_SOURCE = re.compile(r'<picture>(<source\b[^>]*>)(?=<img\b[^>]*\bdata-engineering-hero\b[^>]*>)')
@@ -38,10 +39,12 @@ DESKTOP_ICON = re.compile(r'(<link\b[^>]*href="/assets/favicon\.ico\?v=[a-f0-9]+
 VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
 
 
-def inline_engineering_mobile_frame(output):
-    """Reuse Chrome's existing 640w frame in the initial Ukrainian HTML."""
+def inline_engineering_mobile_frame(output, *, route=UK_ROUTE):
+    """Reuse Chrome's existing 640w frame in the initial service HTML."""
     output = generated_root(output)
-    page = output / UK_ROUTE
+    if route not in ROUTES:
+        raise ValueError('Unexpected engineering route for inline mobile frame')
+    page = output / route
     html = page.read_text()
     pictures = list(HERO_SOURCE.finditer(html))
     preloads = list(HERO_PRELOAD.finditer(html))
@@ -84,16 +87,20 @@ def inline_engineering_mobile_frame(output):
     return len(image)
 
 
-def inline_engineering_first_paint_assets(output):
-    """Keep the initial typography and icon available with the Ukrainian page."""
+def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
+    """Keep the initial typography and icon available with the service page."""
     output = generated_root(output)
-    page = output / UK_ROUTE
+    if route not in ROUTES:
+        raise ValueError('Unexpected engineering route for first-paint assets')
+    page = output / route
     html = page.read_text()
     controller = (output / 'analytics-consent.js').read_text()
     document = Document(html).root
+    html_node, = document.find(lambda node: node.tag == 'html')
+    language = html_node.attrs.get('lang')
     eyebrows = [node.text() for node in document.find(lambda node: node.has_class('eyebrow'))]
     bold = [node.text() for node in document.find(lambda node: node.tag in {'b', 'strong'})]
-    consent_title = consent_copy(controller, 'uk', has_notice=False)['title']
+    consent_title = consent_copy(controller, language, has_notice=False)['title']
     # Chromium can lay out the video's initial 0:00 timer in the regular
     # weight before the first frame even when the video is below the viewport.
     # The stylesheet renders eyebrows in uppercase. Leave their remaining
@@ -101,7 +108,7 @@ def inline_engineering_first_paint_assets(output):
     regular = set(map(ord, ' '.join([consent_title, '0:', *bold,
                                    *(text.upper() for text in eyebrows)])))
     # The live thermostat adds the degree sign and Celsius suffix to its output.
-    characters = critical_characters(html, controller, 'uk', has_notice=False) | set(map(ord, '°C'))
+    characters = critical_characters(html, controller, language, has_notice=False) | set(map(ord, '°C'))
     html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular)
     if len(font) > 13_200:
         raise ValueError('The exact engineering Roboto subset exceeds the first-paint byte budget')

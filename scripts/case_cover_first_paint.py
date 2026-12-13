@@ -1,4 +1,4 @@
-"""Inline a compact cover and first-paint assets on reviewed English cases."""
+"""Inline a compact cover and first-paint assets on individually reviewed cases."""
 from base64 import b64decode
 from dataclasses import dataclass
 from html import unescape
@@ -71,6 +71,14 @@ CASES = {
         max_bytes=13_200,
         inline_header_logo=True,
         # Keep the first frame eligible to paint while its embedded images decode.
+        image_decoding='async',
+    ),
+    Path('en/portfolio/2026/briukhovychi-house/index.html'): CaseCover(
+        '/assets/portfolio/briukhovychi-house/living-1440.webp',
+        'data-briukhovychi-inline-cover',
+        quality=40,
+        max_bytes=13_000,
+        inline_header_logo=True,
         image_decoding='async',
     ),
 }

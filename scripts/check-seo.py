@@ -38,6 +38,7 @@ for index in Path('_site').rglob('index.html'):
     routes[route] = 'en' if route == '/en/' or route.startswith('/en/') else 'uk'
 assert {'/commercial-interiors/', '/en/commercial-interiors/'} <= routes.keys(), 'Missing commercial landing language pair'
 titles = set()
+crawl_links = {}
 for route, lang in routes.items():
     page = Page((Path('_site') / route.lstrip('/') / 'index.html').read_text())
     assert len(page.titles) == 1
@@ -66,9 +67,17 @@ for route, lang in routes.items():
     alternates = {a['hreflang']: a['href'] for a in links if 'hreflang' in a}
     suffix = canonical_route.removeprefix('/en/').lstrip('/')
     assert alternates == {'uk': 'https://piskor.com.ua/' + suffix, 'en': 'https://piskor.com.ua/en/' + suffix, 'x-default': 'https://piskor.com.ua/' + suffix}
+    destinations = set()
     for tag, attrs in page.tags:
-        if tag == 'a' and attrs.get('href', '').startswith('/'):
-            assert not urlsplit(attrs['href']).path.endswith('.html'), attrs['href']
+        if tag != 'a' or not attrs.get('href'):
+            continue
+        link = urlsplit(attrs['href'])
+        if attrs['href'].startswith('/'):
+            assert not link.path.endswith('.html'), attrs['href']
+        is_internal = link.scheme in {'', 'https'} and link.netloc in {'', 'piskor.com.ua'}
+        if is_internal and link.path in routes and 'nofollow' not in (attrs.get('rel') or '').split():
+            destinations.add(link.path)
+    crawl_links[route] = destinations
 for old in ['lviv-apartment.html', 'lviv-apartment-en.html']:
     assert not (Path('_site') / old).exists(), old
 for path in Path('_site').rglob('*.html'):
@@ -109,6 +118,17 @@ video_ns = '{http://www.google.com/schemas/sitemap-video/1.1}'
 locations = [item.find('{http://www.sitemaps.org/schemas/sitemap/0.9}loc').text for item in tree.getroot()]
 expected_locations = {'https://piskor.com.ua' + route for route in routes if route not in COMPATIBILITY_ROUTES}
 assert len(locations) == len(expected_locations) and set(locations) == expected_locations, 'Sitemap must contain canonical routes only'
+
+for home, language in [('/', 'uk'), ('/en/', 'en')]:
+    canonical = {route for route, lang in routes.items()
+                 if lang == language and route not in COMPATIBILITY_ROUTES}
+    seen = set()
+    pending = {home}
+    while pending:
+        route = pending.pop()
+        seen.add(route)
+        pending.update((crawl_links[route] & canonical) - seen)
+    assert seen == canonical, f'Unreachable {language} canonical pages: {sorted(canonical - seen)}'
 assert all(url.startswith('https://piskor.com.ua/') for url in locations)
 assert not any(url.endswith('/404.html') for url in locations)
 assert not tree.findall('.//' + video_ns + 'video'), 'Sitemap must not submit videos'

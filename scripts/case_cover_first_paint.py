@@ -90,16 +90,27 @@ DESKTOP_ICON_MEDIA = '(min-width: 701px)'
 VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
 FONT_URI = re.compile(r'data:font/woff2;base64,[A-Za-z0-9+/=]+')
 FRANKA_PAGE = Path('en/portfolio/2025/franka-apartment/index.html')
+FRANKA_UK_PAGE = Path('portfolio/2025/franka-apartment/index.html')
+CONTINENTAL_EN_PAGE = Path('en/portfolio/2025/continental-apartment/index.html')
+ZAMARTYNIVSKA_EN_PAGE = Path('en/portfolio/2025/zamartynivska-apartment/index.html')
 MARKOSOLI_VAULT_PAGE = Path('en/portfolio/2024/markosoli-vault-store/index.html')
 STAVOVA_EN_PAGE = Path('en/portfolio/2024/stavova-apartment/index.html')
 ROKSOLIANY_EN_PAGE = Path('en/portfolio/2026/roksoliany-apartment/index.html')
 ROKSOLIANY_UK_PAGE = Path('portfolio/2026/roksoliany-apartment/index.html')
 ROKSOLIANY_AVIF = 'assets/responsive/case-cover/portfolio/roksoliany-apartment/roksoliany-apartment-01-768.avif'
 ROKSOLIANY_UK_MARKER = 'data-roksoliany-inline-cover'
-EXACT_MOBILE_PNG_PAGES = {MARKOSOLI_VAULT_PAGE, STAVOVA_EN_PAGE, ROKSOLIANY_EN_PAGE, ROKSOLIANY_UK_PAGE}
+EXACT_MOBILE_PNG_PAGES = {
+    MARKOSOLI_VAULT_PAGE, STAVOVA_EN_PAGE, ROKSOLIANY_EN_PAGE, ROKSOLIANY_UK_PAGE,
+    CONTINENTAL_EN_PAGE, ZAMARTYNIVSKA_EN_PAGE, FRANKA_UK_PAGE,
+}
 EXACT_FAVICON = 'assets/favicon.ico'
 EXACT_COVERS = {
     FRANKA_PAGE: 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif',
+    FRANKA_UK_PAGE: 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif',
+    CONTINENTAL_EN_PAGE:
+        'assets/responsive/case-cover/portfolio/continental-apartment/continental-apartment-01-768.avif',
+    ZAMARTYNIVSKA_EN_PAGE:
+        'assets/responsive/case-cover/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-768.avif',
     MARKOSOLI_VAULT_PAGE:
         'assets/responsive/case-cover/portfolio/markosoli-vault-store/markosoli-vault-store-01-768.avif',
     STAVOVA_EN_PAGE:
@@ -150,8 +161,12 @@ def _exact_inline_source(output, source, asset_path, *, marker=''):
     asset = (output / asset_path).read_bytes()
     url = '/' + asset_path + '?v=' + sha256(asset).hexdigest()[:12]
     attrs = _attributes(source)
+    candidates = {entry.strip() for entry in attrs['srcset'].split(',')}
+    # The existing sizes use 656–706 source pixels at 390–420 CSS px and
+    # 1.75 DPR. An intermediate descriptor could change the selected asset.
     if (not attrs['sizes'].startswith(EXACT_MOBILE_SIZES + ', ') or
-            f'{url} 768w' not in {entry.strip() for entry in attrs['srcset'].split(',')}):
+            f'{url} 768w' not in candidates or
+            any(656 <= int(item.rsplit(maxsplit=1)[1].removesuffix('w')) < 768 for item in candidates)):
         raise ValueError(f'Case no longer uses its reviewed 768w cover: {asset_path}')
     with Image.open(BytesIO(asset)) as cover:
         if cover.format != 'AVIF' or cover.size != (768, 576):
@@ -205,10 +220,12 @@ def _optimize_exact_case(output, page, asset_path):
         if GEOMETRY not in html or 'decoding' in _attributes(image):
             raise ValueError(f'Case no longer matches its reviewed cover geometry: {page}')
         html = html.replace(image, f'{image[:-1]} decoding="async">', 1)
-    if relative in {MARKOSOLI_VAULT_PAGE, ROKSOLIANY_UK_PAGE}:
+    if relative in {MARKOSOLI_VAULT_PAGE, ROKSOLIANY_UK_PAGE, CONTINENTAL_EN_PAGE,
+                    ZAMARTYNIVSKA_EN_PAGE, FRANKA_UK_PAGE}:
         html, font, _, _ = _scoped_case_roboto(output, html, controller)
     else:
-        characters = critical_characters(html, controller, 'en', has_notice=False)
+        language = 'uk' if relative == FRANKA_UK_PAGE else 'en'
+        characters = critical_characters(html, controller, language, has_notice=False)
         html, font, _, _ = inline_critical_roboto(output, html, characters)
     html, viewports = _prepend_font_preload(html, font)
     if viewports != 1:

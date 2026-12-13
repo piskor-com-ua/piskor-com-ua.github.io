@@ -24,11 +24,11 @@ HTML = ('<html lang="en"><head><style>' + FACES + '.arrow:after{content:"\\2197"
         '<link rel="preload" as="font" href="/assets/fonts/roboto-light-subset.woff2">'
         '<link rel="preload" as="font" href="/unrelated.woff2">'
         '<link rel="preload" as="image" type="image/avif" media="(max-width: 700px)" imagesizes="96vw" imagesrcset="' + SET + '" data-case-cover-preload>'
-        '</head><body><header><picture><source type="image/webp" srcset="/assets/responsive/piskor-logo.webp?v=abc"><img src="/assets/piskor-logo.png"></picture></header>'
+        '</head><body><header><picture><source type="image/webp" srcset="/assets/responsive/piskor-logo.webp?v=abc"><img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"></picture></header>'
         '<h1>Zabava Restaurant</h1><p>A warm dining space. 2022 / 125 m² ©</p>'
         '<figure class="project-cover"><picture><source type="image/avif" media="(max-width: 700px)" sizes="96vw" srcset="' + SET + '"><img src="/unchanged.webp"></picture></figure>'
         '<script>const untouched = "private script text: Ω";</script>'
-        '<footer><picture><source type="image/webp" srcset="/assets/responsive/piskor-logo.webp?v=abc"><img src="/assets/piskor-logo.png"></picture></footer></body></html>')
+        '<footer><picture><source type="image/webp" srcset="/assets/responsive/piskor-logo.webp?v=abc"><img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"></picture></footer></body></html>')
 
 
 def snapshot(root):
@@ -68,6 +68,8 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         shutil.copyfile(Path('concept') / COVER, cls.fixture / COVER)
         (cls.fixture / LOGO).parent.mkdir(parents=True)
         Image.open('concept/assets/piskor-logo.png').save(cls.fixture / LOGO, 'WEBP', lossless=True, method=6, exact=True)
+        logo_hash = hashlib.sha256((cls.fixture / LOGO).read_bytes()).hexdigest()[:12]
+        page.write_text(page.read_text().replace('/' + LOGO + '?v=abc', '/' + LOGO + '?v=' + logo_hash))
 
     def setUp(self):
         self.temp = TemporaryDirectory()
@@ -125,9 +127,12 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         self.assertEqual(result.count('media="(max-width: 700px)"'), 2)
         self.assertIn('imagesizes="96vw"', result)
         self.assertIn('sizes="96vw"', result)
-        logos = re.findall(r'data:image/webp;base64,([A-Za-z0-9+/=]+)', result)
-        self.assertEqual(len(logos), 2)
-        self.assertTrue(all(base64.b64decode(data) == (self.root / LOGO).read_bytes() for data in logos))
+        logo_hash = hashlib.sha256((self.root / LOGO).read_bytes()).hexdigest()[:12]
+        logo_ref = '/' + LOGO + '?v=' + logo_hash
+        png_fallback = '<img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"'
+        self.assertEqual(result.count('srcset="' + logo_ref + '"'), 2)
+        self.assertEqual(result.count(png_fallback + ' fetchpriority="low">'), 2)
+        self.assertNotIn('data:image/webp;base64,', result)
         # Recreate the same clean artifact rather than reprocessing transformed HTML.
         twin = Path(self.temp.name) / 'twin'
         shutil.copytree(self.fixture, twin)

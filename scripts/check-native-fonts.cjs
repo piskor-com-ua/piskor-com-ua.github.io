@@ -20,10 +20,13 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/portfolio/2024/fitme-fitness-club/',
     '/en/portfolio/2024/markosoli-vault-store/',
     '/en/portfolio/2024/stavova-apartment/',
+    '/en/portfolio/2025/continental-apartment/',
     '/en/portfolio/2025/franka-apartment/',
+    '/en/portfolio/2025/zamartynivska-apartment/',
     '/en/portfolio/2026/briukhovychi-house/',
     '/en/portfolio/2026/roksoliany-apartment/',
     '/private-house-architecture/',
+    '/portfolio/2025/franka-apartment/',
     '/portfolio/2026/roksoliany-apartment/',
   ]);
   const inlineRoutes = new Set([

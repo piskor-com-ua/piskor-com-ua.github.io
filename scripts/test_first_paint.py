@@ -180,7 +180,7 @@ class FirstPaintTests(unittest.TestCase):
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text('<html lang="en"><head><link rel="stylesheet" href="/shared.css">'
                         + script + '</head><body class="project-page zabava-restaurant-sambir-page">'
-                        '<dialog class="project-lightbox"><div class="lightbox-caption"></div>'
+                        '<main id="main"></main><dialog class="project-lightbox"><div class="lightbox-caption"></div>'
                         '<div class="lightbox-controls"></div></dialog></body></html>')
         return page
 

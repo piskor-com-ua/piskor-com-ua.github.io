@@ -33,6 +33,7 @@ SERVICE_GALLERY_ROUTES = frozenset(
 # transparent pixel lets the Ukrainian preview decode one placeholder instead of eight.
 COMMERCIAL_UK_ROUTE = '/commercial-interiors/'
 COMPACT_GALLERY_ROUTES = frozenset({
+    '/portfolio/2026/roksoliany-apartment/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/en/portfolio/2022/shingle-house-pidriasne/',
 })

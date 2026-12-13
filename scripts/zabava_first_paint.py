@@ -22,7 +22,9 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageOps
 
+from case_cover_first_paint import DESKTOP_ICON_MEDIA, FAVICON_ICO, FAVICON_PNG
 from first_paint import generated_root, _critical_payload, SCOPED_CONTROLLER_SHA256
+from interior_first_paint import embed_critical_asset
 
 ROUTE = 'en/portfolio/2022/zabava-restaurant-sambir/index.html'
 COVER = 'assets/portfolio/zabava-restaurant-sambir/zabava-restaurant-sambir-01-2200.webp'
@@ -306,3 +308,15 @@ def optimize_zabava_en(output):
                 'module': tools['filename'], 'module_bytes': len(tools['implementation'].encode()),
                 'module_sha256': tools['implementation_sha256'],
                 'inline_bytes': len(tools['script'].encode()), 'source_sha256': tools['source_sha256']}}
+
+
+
+def inline_zabava_mobile_favicon(output):
+    """Keep the original PNG available without competing with the inline cover."""
+    output = generated_root(output)
+    page = output / ROUTE
+    html = embed_critical_asset(page.read_text(), 'link', 'href', FAVICON_PNG, 'image/png', output, 1)
+    html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
+    if icons != 1:
+        raise ValueError('Zabava EN is missing its original desktop icon')
+    page.write_text(html)

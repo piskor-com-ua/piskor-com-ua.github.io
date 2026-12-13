@@ -17,6 +17,7 @@ MINIFIED_CASES = frozenset(
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     # Current mobile PSI cohort: this case is outside the historical 39 routes.
     'portfolio/2024/domazhyr-house/index.html',
+    'portfolio/2026/roksoliany-apartment/index.html',
 })
 
 

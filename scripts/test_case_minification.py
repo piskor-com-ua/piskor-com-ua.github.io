@@ -22,6 +22,7 @@ class CaseMinificationTests(unittest.TestCase):
         expected.add('en/portfolio/2022/zabava-restaurant-sambir/index.html')
         expected.add('en/portfolio/2022/shingle-house-pidriasne/index.html')
         expected.add('portfolio/2024/domazhyr-house/index.html')
+        expected.add('portfolio/2026/roksoliany-apartment/index.html')
         self.assertEqual(MINIFIED_CASES, expected)
         self.assertNotIn('en/portfolio/index.html', MINIFIED_CASES)
         self.assertNotIn('en/portfolio/2026/bedroom-lighting-automation/index.html', MINIFIED_CASES)
@@ -44,7 +45,7 @@ class CaseMinificationTests(unittest.TestCase):
                              + '<script type="application/ld+json">' + json.dumps(self.schema, indent=2)
                              + '</script><script src="/analytics-consent.js" data-measurement-id="G-ABC" defer></script>'
                              + '<style data-page-styles="source">p { color: red; }</style></head><body class="project-page"><a href="#contact">Contact</a>'
-                             + '<main id="contact"><p>Natural visible text.</p></main></body></html>')
+                             + '<main id="main"><p id="contact">Natural visible text.</p></main></body></html>')
         inline_consent(self.root)
         inline_page_critical_scripts(self.root)
 

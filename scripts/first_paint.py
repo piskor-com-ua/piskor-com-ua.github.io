@@ -22,7 +22,10 @@ CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js
 CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^"\']*)?["\'][^>]*>', re.I)
 BODY = re.compile(r'<body\b[^>]*>', re.I)
 BODY_END = re.compile(r'</body\s*>', re.I)
-EARLY_CASE_CONSENT = 'en/portfolio/2022/shingle-house-pidriasne/index.html'
+EARLY_CASE_CONSENT = frozenset({
+    'en/portfolio/2022/shingle-house-pidriasne/index.html',
+    'en/portfolio/2022/zabava-restaurant-sambir/index.html',
+})
 # The performance-maintenance contract approves the 39-route mobile target
 # cohort as a bounded optimization scope. Catalogs and legacy redirect aliases
 # are deliberately excluded; all other pages retain the family CSS union.
@@ -36,6 +39,7 @@ TARGET_CASE_SCOPES = frozenset(
 # Preserve the earlier reviewed follow-up routes and extend the same fail-closed
 # controller checks to canonical case pages in the approved target cohort.
 PAGE_STYLE_SCOPES = frozenset({
+    'portfolio/2026/roksoliany-apartment/index.html',
     'en/portfolio/2020/family-house-solonka/index.html',
     'portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
@@ -171,7 +175,7 @@ def inline_consent(output):
             if html.count(HERO_CONSENT_SLOT) != 1:
                 raise ValueError(f'Missing or duplicated interior hero consent slot: {page}')
             html = html.replace(HERO_CONSENT_SLOT, script, 1)
-        elif route == EARLY_CASE_CONSENT:
+        elif route in EARLY_CASE_CONSENT:
             # This fixed-position banner only needs the body and its own script
             # attributes. Let it paint with the opening view during HTML transfer.
             main = re.search(r'<main\b[^>]*\bid="main"[^>]*>', html)

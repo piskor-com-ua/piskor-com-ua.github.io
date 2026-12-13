@@ -3,9 +3,15 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 
 module.exports = async function checkNativeFonts(browser, origin) {
-  const routes = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c',
-    "import json,sys;sys.path.insert(0,'scripts');from collect_pagespeed import inventory;print(json.dumps([p['route'] for p in inventory('_site','https://piskor.com.ua','font-contract')['pages']]))",
-  ], { encoding: 'utf8' }));
+  const { routes, annualInlineRoutes } = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c', [
+    'import json, sys',
+    "sys.path.insert(0, 'scripts')",
+    'from collect_pagespeed import inventory',
+    'from portfolio_picture_delivery import ANNUAL_CATALOG_PROFILES',
+    "pages = inventory('_site', 'https://piskor.com.ua', 'font-contract')['pages']",
+    "print(json.dumps({'routes': [page['route'] for page in pages],",
+    "                  'annualInlineRoutes': ['/' + page.removesuffix('index.html') for page in ANNUAL_CATALOG_PROFILES]}))",
+  ].join('\n')], { encoding: 'utf8' }));
   const sharedInlinePreloadRoutes = new Set([
     '/engineering-automation/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
@@ -15,6 +21,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
   const inlineRoutes = new Set([
     '/portfolio/',
     '/en/portfolio/',
+    ...annualInlineRoutes,
     '/en/portfolio/2022/zabava-restaurant-sambir/',
     ...sharedInlinePreloadRoutes,
     '/interior-design/',

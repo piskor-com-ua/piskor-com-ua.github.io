@@ -15,9 +15,10 @@ from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
 from mobile_lcp_cover_delivery import validate_mobile_lcp_cover
 from case_cover_first_paint import validate_case_cover_first_paint
-from portfolio_picture_delivery import PORTFOLIO_PROFILES, expand_portfolio_pictures
-from portfolio_first_paint import (ASPECT, COMPACT_MEDIA, COVER_DIRECTORY, COVER_MARKER,
-                                   EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
+from portfolio_picture_delivery import (ANNUAL_CATALOG_PROFILES, CATALOG_FIRST_PAINT_PROFILES,
+                                        expand_portfolio_pictures)
+from portfolio_first_paint import (ANNUAL_MAX_COVER_BYTES, ASPECT, COMPACT_MEDIA, COVER_DIRECTORY,
+                                   COVER_MARKER, EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
                                    MAX_COVER_BYTES, WIDTH)
 
 
@@ -180,12 +181,14 @@ for page in output.rglob('*.html'):
         styles = root.find(lambda n: n.tag == 'style' and 'data-catalog-styles' in n.attrs)
         assert len(styles) == 1, str(page) + ': missing shared inline catalog styles'
         fonts = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
-        assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if relative in PORTFOLIO_PROFILES else {
+        compact = relative in CATALOG_FIRST_PAINT_PROFILES
+        assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {
             '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
         pictures = root.find(lambda n: n.tag == 'picture' and n.find(lambda child: child.has_class('portfolio-card-cover')))
         assert len(pictures) == len(page_cards), str(page) + ': missing responsive format fallback'
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
-        compact = relative in PORTFOLIO_PROFILES
+        assert len(root.find(lambda n: n.tag == 'source' and COVER_MARKER in n.attrs)) == int(compact), (
+            str(page) + ': compact cover source must stay route-scoped')
         assert len(preloads) == (2 if compact else 1), str(page) + ': unexpected catalog image preloads'
         preload, = (node.attrs for node in preloads if 'data-catalog-cover-preload' in node.attrs)
         first_sources = pictures[0].find(lambda n: n.tag == 'source')
@@ -199,7 +202,8 @@ for page in output.rglob('*.html'):
             payload = b64decode(uri.split(',', 1)[1], validate=True)
             digest = hashlib.sha256(payload).hexdigest()[:12]
             assert (output / COVER_DIRECTORY / f'{digest}.avif').read_bytes() == payload
-            assert len(payload) <= MAX_COVER_BYTES, str(page) + ': compact cover byte budget'
+            max_bytes = ANNUAL_MAX_COVER_BYTES if relative in ANNUAL_CATALOG_PROFILES else MAX_COVER_BYTES
+            assert len(payload) <= max_bytes, str(page) + ': compact cover byte budget'
             with Image.open(BytesIO(payload)) as opened:
                 assert opened.format == 'AVIF' and opened.size == (WIDTH, round(WIDTH / ASPECT))
                 opened.verify()

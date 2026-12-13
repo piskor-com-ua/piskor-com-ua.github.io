@@ -608,10 +608,10 @@ def validate_page_inline_scripts(output, page, html):
             raise ValueError('Landing tools delivery is restricted to the reviewed pages')
         payload = transform_critical_payload(output, payload, marker=LANDING_TOOLS_MARKER)
     from portfolio_first_paint import PORTFOLIO_TOOLS_MARKER
-    from portfolio_picture_delivery import PORTFOLIO_PROFILES
+    from portfolio_picture_delivery import CATALOG_FIRST_PAINT_PROFILES
     if PORTFOLIO_TOOLS_MARKER in html:
         from zabava_first_paint import transform_critical_payload
-        if Path(page).relative_to(output).as_posix() not in PORTFOLIO_PROFILES or profile != 'catalog':
+        if Path(page).relative_to(output).as_posix() not in CATALOG_FIRST_PAINT_PROFILES or profile != 'catalog':
             raise ValueError('Portfolio tools delivery is restricted to the reviewed bilingual catalogs')
         payload = transform_critical_payload(output, payload, marker=PORTFOLIO_TOOLS_MARKER)
     actual = re.findall(r'<script\b[^>]*\b' + PAGE_INLINE_MARKER + r'=["\']([^"\']+)["\']', html, re.I)
@@ -621,7 +621,7 @@ def validate_page_inline_scripts(output, page, html):
     expected = payload
     if len(closing) == 1 and not html[:closing[0].start()].endswith(expected):
         from case_minification import MINIFIED_CASES, minify_fragment
-        if Path(page).relative_to(output).as_posix() in MINIFIED_CASES | ENGINEERING_INLINE_PAGES | LANDING_PAGES | PORTFOLIO_PROFILES.keys():
+        if Path(page).relative_to(output).as_posix() in MINIFIED_CASES | ENGINEERING_INLINE_PAGES | LANDING_PAGES | CATALOG_FIRST_PAINT_PROFILES.keys():
             # The source hashes and once/DOM-ready wrapper remain part of the
             # exact canonical transform; never accept a caller-supplied digest.
             expected = minify_fragment(payload)

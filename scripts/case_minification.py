@@ -18,20 +18,24 @@ MINIFIED_CASES = frozenset(
     'en/portfolio/2024/markosoli-store/index.html',
     'en/portfolio/2025/gogolya-apartment/index.html',
     'en/portfolio/2025/vesteros-house/index.html',
+    'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'portfolio/2025/continental-apartment/index.html',
     # Current mobile PSI cohort: this case is outside the historical 39 routes.
     'portfolio/2024/domazhyr-house/index.html',
     'portfolio/2024/stavova-apartment/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
+    'portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
 
 
 CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2025/vesteros-house/index.html',
     'en/portfolio/2025/zamartynivska-apartment/index.html',
+    'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
+CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | {'portfolio/2026/gloss-nail-bar-lviv/index.html'}
 CASE_LOCALE_TOOLS_MARKER = 'data-case-executor-tools'
 
 
@@ -64,12 +68,26 @@ def _english_case_consent(output, html):
     return consent, original, localized
 
 
-def validate_localized_case_consent(output, html):
+def validate_case_executor_consent(output, html, relative):
+    from first_paint import _reviewed_style_controller
+    from landing_minification import CONSENT_SCRIPT
     from zabava_first_paint import _lazy_tools
 
-    consent, _, localized = _english_case_consent(output, html)
-    if consent[0] not in (localized, minify_fragment(localized)):
-        raise ValueError('Case consent differs from the exact English specialization')
+    if relative in CASE_LOCALE_TOOL_PAGES:
+        consent, _, expected = _english_case_consent(output, html)
+        mismatch = 'Case consent differs from the exact English specialization'
+    elif relative in CASE_EXECUTOR_TOOL_PAGES:
+        if not re.search(r'<html\b[^>]*\blang="uk"', html):
+            raise ValueError('Ukrainian lazy tools require a Ukrainian document')
+        if not _reviewed_style_controller(output, 'analytics-consent.js'):
+            raise ValueError('Case consent requires the reviewed shared controller')
+        consent, = CONSENT_SCRIPT.finditer(html)
+        expected = consent[1] + (output / 'analytics-consent.js').read_text() + consent[3]
+        mismatch = 'Case consent differs from the exact shared controller'
+    else:
+        raise ValueError('Lazy tools are restricted to the reviewed cases')
+    if consent[0] not in (expected, minify_fragment(expected)):
+        raise ValueError(mismatch)
     executor = _lazy_tools(output)
     if not (output / executor['filename']).is_file():
         raise ValueError('Missing prepared shared case tools executor')
@@ -91,13 +109,14 @@ def minify_reviewed_cases(output):
         _, payload = _critical_payload(output, PAGE_CRITICAL_PROFILES['case'], PAGE_INLINE_MARKER)
         if 'data-zabava-agent-tools' in html:
             payload = transform_critical_payload(output, payload)
-        if relative in CASE_LOCALE_TOOL_PAGES:
+        if relative in CASE_EXECUTOR_TOOL_PAGES:
             payload = transform_critical_payload(output, payload, marker=CASE_LOCALE_TOOLS_MARKER)
             if CASE_LOCALE_TOOLS_MARKER not in html:
-                consent, original, localized = _english_case_consent(output, html)
-                if consent[0] != original:
-                    raise ValueError('Expected the original case consent before minification')
-                html = html[:consent.start()] + localized + html[consent.end():]
+                if relative in CASE_LOCALE_TOOL_PAGES:
+                    consent, original, localized = _english_case_consent(output, html)
+                    if consent[0] != original:
+                        raise ValueError('Expected the original case consent before minification')
+                    html = html[:consent.start()] + localized + html[consent.end():]
                 html = transform_critical_payload(output, html, marker=CASE_LOCALE_TOOLS_MARKER)
         if minify_fragment(payload) in html:
             continue

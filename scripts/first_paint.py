@@ -40,10 +40,12 @@ TARGET_CASE_SCOPES = frozenset(
 # controller checks to canonical case pages in the approved target cohort.
 PAGE_STYLE_SCOPES = frozenset({
     'portfolio/2026/roksoliany-apartment/index.html',
+    'portfolio/2026/gloss-nail-bar-lviv/index.html',
     'en/portfolio/2020/family-house-solonka/index.html',
     'portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
+    'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2024/markosoli-store/index.html',
     'en/portfolio/2025/gogolya-apartment/index.html',
     'en/portfolio/2025/neoclassic-apartment/index.html',
@@ -610,12 +612,13 @@ def validate_page_inline_scripts(output, page, html):
         if Path(page).relative_to(output).as_posix() != ROUTE or profile != 'case':
             raise ValueError('Zabava tools delivery is restricted to its reviewed route')
         payload = transform_critical_payload(output, payload)
-    from case_minification import CASE_LOCALE_TOOL_PAGES, CASE_LOCALE_TOOLS_MARKER, validate_localized_case_consent
+    from case_minification import CASE_EXECUTOR_TOOL_PAGES, CASE_LOCALE_TOOLS_MARKER, validate_case_executor_consent
     if CASE_LOCALE_TOOLS_MARKER in html:
         from zabava_first_paint import transform_critical_payload
-        if Path(page).relative_to(output).as_posix() not in CASE_LOCALE_TOOL_PAGES or profile != 'case':
-            raise ValueError('English consent and lazy tools are restricted to the reviewed cases')
-        validate_localized_case_consent(output, html)
+        relative = Path(page).relative_to(output).as_posix()
+        if relative not in CASE_EXECUTOR_TOOL_PAGES or profile != 'case':
+            raise ValueError('Lazy tools are restricted to the reviewed cases')
+        validate_case_executor_consent(output, html, relative)
         payload = transform_critical_payload(output, payload, marker=CASE_LOCALE_TOOLS_MARKER)
     from landing_minification import LANDING_PAGES, LANDING_TOOLS_MARKER
     if LANDING_TOOLS_MARKER in html:

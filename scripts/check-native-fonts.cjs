@@ -17,6 +17,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/engineering-automation/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/en/portfolio/2022/shingle-house-pidriasne/',
+    '/en/portfolio/2023/private-house-briukhovychi/',
     '/en/portfolio/2024/fitme-fitness-club/',
     '/en/portfolio/2024/markosoli-store/',
     '/en/portfolio/2024/markosoli-vault-store/',
@@ -35,6 +36,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/portfolio/2025/continental-apartment/',
     '/portfolio/2025/franka-apartment/',
     '/portfolio/2026/roksoliany-apartment/',
+    '/portfolio/2026/gloss-nail-bar-lviv/',
   ]);
   const inlineRoutes = new Set([
     '/portfolio/',

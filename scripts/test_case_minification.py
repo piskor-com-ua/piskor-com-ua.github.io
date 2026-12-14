@@ -21,10 +21,12 @@ class CaseMinificationTests(unittest.TestCase):
         }
         expected.add('en/portfolio/2022/zabava-restaurant-sambir/index.html')
         expected.add('en/portfolio/2022/shingle-house-pidriasne/index.html')
+        expected.add('en/portfolio/2023/private-house-briukhovychi/index.html')
         expected.add('en/portfolio/2024/markosoli-store/index.html')
         expected.add('en/portfolio/2025/gogolya-apartment/index.html')
         expected.add('en/portfolio/2025/vesteros-house/index.html')
         expected.add('en/portfolio/2026/gloss-nail-bar-lviv/index.html')
+        expected.add('portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2024/domazhyr-house/index.html')
         expected.add('portfolio/2024/stavova-apartment/index.html')
         expected.add('portfolio/2025/continental-apartment/index.html')
@@ -126,6 +128,7 @@ class CaseMinificationTests(unittest.TestCase):
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
         self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
             route,
+            'en/portfolio/2023/private-house-briukhovychi/index.html',
             'en/portfolio/2025/vesteros-house/index.html',
             'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
         })
@@ -163,6 +166,35 @@ class CaseMinificationTests(unittest.TestCase):
         module.unlink()
         with self.assertRaisesRegex(ValueError, 'Missing prepared shared'):
             validate_page_inline_scripts(self.root, target, updated)
+
+    def test_reviewed_ukrainian_executor_preserves_shared_consent_and_exact_scope(self):
+        from case_minification import CASE_EXECUTOR_TOOL_PAGES, CASE_LOCALE_TOOL_PAGES, CASE_LOCALE_TOOLS_MARKER
+        from landing_minification import CONSENT_SCRIPT
+        from zabava_first_paint import _lazy_tools
+
+        route = 'portfolio/2026/gloss-nail-bar-lviv/index.html'
+        self.assertEqual(CASE_EXECUTOR_TOOL_PAGES - CASE_LOCALE_TOOL_PAGES, {route})
+        data = _lazy_tools(self.root)
+        module = self.root / data['filename']
+        module.parent.mkdir(parents=True)
+        module.write_text(data['implementation'])
+        target = self.root / route
+        target.parent.mkdir(parents=True)
+        original = self.page.read_text().replace('lang="en"', 'lang="uk"')
+        target.write_text(original)
+        self.assertEqual(minify_reviewed_cases(self.root), 2)
+        compiled = target.read_text()
+        self.assertIn(CASE_LOCALE_TOOLS_MARKER, compiled)
+        self.assertEqual(CONSENT_SCRIPT.search(compiled)[0], minify_fragment(CONSENT_SCRIPT.search(original)[0]))
+        validate_page_inline_scripts(self.root, target, compiled)
+        with self.assertRaisesRegex(ValueError, 'exact shared controller'):
+            validate_page_inline_scripts(self.root, target, compiled.replace('Ваш вибір щодо аналітики', 'Changed choice'))
+        with self.assertRaisesRegex(ValueError, 'require a Ukrainian document'):
+            validate_page_inline_scripts(self.root, target, compiled.replace('lang="uk"', 'lang="en"'))
+        with self.assertRaisesRegex(ValueError, 'restricted'):
+            validate_page_inline_scripts(self.root, self.root / 'portfolio/2026/other-case/index.html', compiled)
+        self.assertEqual(minify_reviewed_cases(self.root), 0)
+        self.assertEqual(target.read_text(), compiled)
 
 
 if __name__ == '__main__':

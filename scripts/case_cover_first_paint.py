@@ -162,6 +162,21 @@ VISIBLE_FRAMES = {
         crop_sha='02dca90273854584c0fe02aec638c80fffb015dfe266b6fe878b9bfb35ab26c5',
         quality=54,
     ),
+    Path('en/portfolio/2023/avalon-flex-apartment/index.html'): VisibleFrame(
+        marker='data-avalon-flex-inline-cover',
+        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))',
+        native_avif='assets/responsive/case-cover/portfolio/avalon-flex-apartment/avalon-flex-apartment-01-768.avif',
+        native_sha='dacffee46d6d4cd62fa17f4ef52247f349d8d6ff41fa309331810525ae0fc205',
+        native_width=768,
+        fallback_url='/assets/portfolio/avalon-flex-apartment/avalon-flex-apartment-01-1440.webp?v=b549ad83050a',
+        fallback_size=(1440, 1080),
+        master='assets/portfolio/avalon-flex-apartment/avalon-flex-apartment-01-2200.webp',
+        master_sha='4cf7589b16d590267d60fb35b7ba697398c478eb3329d874a737ac9eb1a0ec2c',
+        master_size=(2200, 1650),
+        crop_size=(650, 528),
+        crop_sha='c9be4913a82440be2811bd5057972f872dfc062372d69e356613e69c4e232f93',
+        quality=54,
+    ),
 }
 BERLOHA_PAGE = Path('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
 BERLOHA_GEOMETRY = '.berloha-lounge-bar-lviv-page .project-cover img{aspect-ratio:1400/796;height:auto;object-position:center}'

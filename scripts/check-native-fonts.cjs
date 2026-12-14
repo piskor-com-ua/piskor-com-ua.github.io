@@ -18,6 +18,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/portfolio/2021/berloha-lounge-bar-lviv/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/en/portfolio/2022/shingle-house-pidriasne/',
+    '/en/portfolio/2023/avalon-flex-apartment/',
     '/en/portfolio/2023/private-house-briukhovychi/',
     '/en/portfolio/2023/two-storey-house-briukhovychi/',
     '/en/portfolio/2024/fitme-fitness-club/',

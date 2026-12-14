@@ -28,6 +28,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/portfolio/2025/vesteros-house/',
     '/en/portfolio/2025/zamartynivska-apartment/',
     '/en/portfolio/2026/briukhovychi-house/',
+    '/en/portfolio/2026/gloss-nail-bar-lviv/',
     '/en/portfolio/2026/roksoliany-apartment/',
     '/private-house-architecture/',
     '/portfolio/2024/stavova-apartment/',

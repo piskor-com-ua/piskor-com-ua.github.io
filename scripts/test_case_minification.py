@@ -171,6 +171,31 @@ class CaseMinificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing prepared shared'):
             validate_page_inline_scripts(self.root, target, updated)
 
+    def test_berloha_allows_one_inert_structured_data_script_after_the_controllers(self):
+        from case_cover_first_paint import BERLOHA_JSON_LD, BERLOHA_PAGE
+        from zabava_first_paint import _lazy_tools
+
+        berloha = self.root / BERLOHA_PAGE
+        berloha.parent.mkdir(parents=True)
+        original = self.page.read_text().replace('"Zabava & café"', '"Berloha"')
+        berloha.write_text(original)
+        executor = _lazy_tools(self.root)
+        module = self.root / executor['filename']
+        module.parent.mkdir(parents=True, exist_ok=True)
+        module.write_text(executor['implementation'])
+        self.assertEqual(minify_reviewed_cases(self.root), 2)
+        html = berloha.read_text()
+        schema, = BERLOHA_JSON_LD.finditer(html)
+        self.assertLess(schema.end(), html.index('</head>'))
+        moved = html.replace(schema[0], '', 1).replace('</body>', schema[0] + '</body>', 1)
+        validate_page_inline_scripts(self.root, berloha, moved)
+        changed = moved.replace(schema[0], schema[0] + '<script>window.injected=true</script>', 1)
+        with self.assertRaisesRegex(ValueError, 'body position differs'):
+            validate_page_inline_scripts(self.root, berloha, changed)
+        changed = moved.replace(schema[0], schema[0].replace('https://schema.org', 'https://example.com'), 1)
+        with self.assertRaisesRegex(ValueError, 'Unexpected Berloha structured data'):
+            validate_page_inline_scripts(self.root, berloha, changed)
+
     def test_reviewed_ukrainian_executor_preserves_shared_consent_and_exact_scope(self):
         from case_minification import CASE_EXECUTOR_TOOL_PAGES, CASE_LOCALE_TOOL_PAGES, CASE_LOCALE_TOOLS_MARKER
         from landing_minification import CONSENT_SCRIPT

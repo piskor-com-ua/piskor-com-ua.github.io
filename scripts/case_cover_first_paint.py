@@ -7,8 +7,10 @@ from html import escape, unescape
 from io import BytesIO
 from pathlib import Path
 import re
+from struct import pack_into, unpack_from
 from urllib.parse import urlsplit
 
+import brotli
 from PIL import Image
 
 from agent_catalog import Document
@@ -187,6 +189,10 @@ BERLOHA_NATIVE_MEDIA = (
 )
 BERLOHA_DESKTOP_ICONS = '(width > 700px)'
 BERLOHA_TIMER_GLYPHS = '0123456789:'
+BERLOHA_TIMER_FONT_SHA = '8888de7f3f2ee6052bdc873081663eba8d457e18291b119d687b34f62c12506c'
+BERLOHA_PACKED_FONT_SHA = '51f4e2e6c185745f11d5283d14c6077acf9393be84cd316c5d7ff7020d4fb3fc'
+BERLOHA_MOBILE_ICON_SHA = '7a031e2dab9ceccaf19a0c0817c8ba79a9d75f3b59e3fef9e68265f0057b7bbe'
+BERLOHA_JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 BERLOHA_FRAME = VisibleFrame(
     marker='data-berloha-inline-cover',
     native_sizes='(max-width: 700px) calc(100vw - 48px)',
@@ -452,7 +458,7 @@ def _visible_frame_source(payload, profile):
             f'sizes="calc(100vw - 48px)" {profile.marker}>')
 
 
-def _visible_frame_icons(output, desktop_media=DESKTOP_ICON_MEDIA):
+def _visible_frame_icons(output, desktop_media=DESKTOP_ICON_MEDIA, *, mobile_png=None):
     png = (output / FAVICON_PNG).read_bytes()
     ico = (output / EXACT_FAVICON).read_bytes()
     if sha256(png).hexdigest() != VISIBLE_FRAME_PNG_SHA or sha256(ico).hexdigest() != VISIBLE_FRAME_ICO_SHA:
@@ -462,7 +468,8 @@ def _visible_frame_icons(output, desktop_media=DESKTOP_ICON_MEDIA):
     desktop_png = png_tag + f'/{FAVICON_PNG}?v={VISIBLE_FRAME_PNG_SHA[:12]}"'
     return (ico_tag + '>', desktop_png + '>', ico_tag + f' media="{desktop_media}">',
             desktop_png + f' media="{desktop_media}">',
-            png_tag + asset_data_uri('image/png', png) + '" media="(max-width: 700px)">')
+            png_tag + asset_data_uri('image/png', png if mobile_png is None else mobile_png) +
+            '" media="(max-width: 700px)">')
 
 
 def _inline_visible_frame_dependencies(output, page, html, *,
@@ -515,8 +522,8 @@ def _validate_visible_frame(output, page, html, profile):
     _validate_visible_frame_dependencies(output, page, html)
 
 
-def _validate_visible_frame_dependencies(output, page, html, desktop_media=DESKTOP_ICON_MEDIA):
-    _, _, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(output, desktop_media)
+def _validate_visible_frame_dependencies(output, page, html, desktop_media=DESKTOP_ICON_MEDIA, *, mobile_png=None):
+    _, _, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(output, desktop_media, mobile_png=mobile_png)
     document = Document(html).root
     icons = document.find(lambda node: node.tag == 'link' and node.attrs.get('rel') == 'icon')
     if [icon.attrs for icon in icons] != [_attributes(tag) for tag in (desktop_ico, desktop_png, mobile_png)]:
@@ -548,6 +555,55 @@ def _berloha_frame_source(payload, sizes):
             f'sizes="{sizes}" {BERLOHA_FRAME.marker}>')
 
 
+def _berloha_mobile_icon(output):
+    path = Path(__file__).with_name('case_cover_assets') / 'berloha-mobile-favicon.png'
+    replacement = path.read_bytes()
+    if sha256(replacement).hexdigest() != BERLOHA_MOBILE_ICON_SHA:
+        raise ValueError('Berloha mobile favicon changed its reviewed PNG bytes')
+    with Image.open(output / FAVICON_PNG) as original, Image.open(BytesIO(replacement)) as image:
+        if (image.format != 'PNG' or image.size != original.size or
+                image.convert('RGBA').tobytes() != original.convert('RGBA').tobytes()):
+            raise ValueError('Berloha mobile favicon changed its original pixels')
+    return replacement
+
+
+def _repack_berloha_font(font):
+    if sha256(font).hexdigest() != BERLOHA_TIMER_FONT_SHA:
+        raise ValueError('Berloha timer font changed its reviewed WOFF2 input')
+    # The pinned input has no optional WOFF2 blocks and two zero pad bytes.
+    # Recompress the same transformed tables and update the two lengths.
+    block_end = len(font) - 2
+    block_start = block_end - unpack_from('>I', font, 20)[0]
+    transformed = brotli.decompress(font[block_start:block_end])
+    compressed = brotli.compress(transformed, mode=brotli.MODE_FONT, quality=10, lgwin=16)
+    padding = (-block_start - len(compressed)) % 4
+    header = bytearray(font[:block_start])
+    pack_into('>I', header, 8, block_start + len(compressed) + padding)
+    pack_into('>I', header, 20, len(compressed))
+    packed = bytes(header) + compressed + b'\0' * padding
+    if sha256(packed).hexdigest() != BERLOHA_PACKED_FONT_SHA:
+        raise ValueError('Berloha timer font did not reproduce its lossless WOFF2')
+    return packed
+
+
+def _optimize_berloha_transport(output, html):
+    font_uri, = set(FONT_URI.findall(html))
+    if html.count(font_uri) != 3:
+        raise ValueError('Berloha requires one shared font for the preload and both weights')
+    font = b64decode(font_uri.split(',', 1)[1], validate=True)
+    html = html.replace(font_uri, asset_data_uri('font/woff2', _repack_berloha_font(font)))
+    *_, original_icon = _visible_frame_icons(output, BERLOHA_DESKTOP_ICONS)
+    *_, indexed_icon = _visible_frame_icons(output, BERLOHA_DESKTOP_ICONS, mobile_png=_berloha_mobile_icon(output))
+    if html.count(original_icon) != 1:
+        raise ValueError('Berloha requires the reviewed inline mobile icon')
+    html = html.replace(original_icon, indexed_icon, 1)
+    schema, = BERLOHA_JSON_LD.finditer(html)
+    if schema.end() > html.index('</head>') or html.count('</body>') != 1:
+        raise ValueError('Berloha requires one existing structured data script in the head')
+    html = html[:schema.start()] + html[schema.end():]
+    return html.replace('</body>', schema[0] + '</body>', 1)
+
+
 def _optimize_berloha_cover(output, page):
     html = page.read_text()
     _, source, image, preload, _ = _cover_tags(html)
@@ -563,6 +619,7 @@ def _optimize_berloha_cover(output, page):
     # laying out the first frame. Keep the original digits and colon inline.
     html = _inline_visible_frame_dependencies(output, page, html, regular_extra=BERLOHA_TIMER_GLYPHS,
                                               desktop_media=BERLOHA_DESKTOP_ICONS)
+    html = _optimize_berloha_transport(output, html)
     _validate_berloha_cover(output, page, html)
     page.write_text(html)
     return len(payload)
@@ -584,7 +641,15 @@ def _validate_berloha_cover(output, page, html):
             sha256(encoded).hexdigest() != profile.crop_sha or
             compact[0] != _berloha_frame_source(encoded, _attributes(source)['sizes'])):
         raise ValueError('Berloha inline AVIF differs from the reviewed original frame')
-    _validate_visible_frame_dependencies(output, page, html, BERLOHA_DESKTOP_ICONS)
+    _validate_visible_frame_dependencies(output, page, html, BERLOHA_DESKTOP_ICONS,
+                                         mobile_png=_berloha_mobile_icon(output))
+    font_uri, = set(FONT_URI.findall(html))
+    if (html.count(font_uri) != 3 or
+            sha256(b64decode(font_uri.split(',', 1)[1], validate=True)).hexdigest() != BERLOHA_PACKED_FONT_SHA):
+        raise ValueError('Berloha requires the reviewed shared WOFF2')
+    schema, = BERLOHA_JSON_LD.finditer(html)
+    if html[schema.end():schema.end() + 7] != '</body>':
+        raise ValueError('Berloha requires the original structured data before the body closes')
 
 
 def optimize_case_cover_first_paint(output):

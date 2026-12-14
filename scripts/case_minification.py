@@ -24,6 +24,12 @@ MINIFIED_CASES = frozenset(
 })
 
 
+CASE_LOCALE_TOOL_PAGES = frozenset({
+    'en/portfolio/2025/zamartynivska-apartment/index.html',
+})
+CASE_LOCALE_TOOLS_MARKER = 'data-case-executor-tools'
+
+
 @lru_cache(maxsize=8)
 def minify_fragment(html):
     result = subprocess.run(['node', str(Path(__file__).with_name('minify-case-page.cjs'))],
@@ -35,9 +41,40 @@ def minify_fragment(html):
     return values[0]
 
 
+def _english_case_consent(output, html):
+    from first_paint import _reviewed_style_controller
+    from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
+
+    if not re.search(r'<html\b[^>]*\blang="en"', html):
+        raise ValueError('Case consent specialization requires an English document')
+    if not _reviewed_style_controller(output, 'analytics-consent.js'):
+        raise ValueError('Case consent specialization requires the reviewed shared controller')
+    consent, = CONSENT_SCRIPT.finditer(html)
+    source = (output / 'analytics-consent.js').read_text()
+    controller, count = CONSENT_LOCALE.subn('  const isEnglish = true;', source)
+    if count != 1:
+        raise ValueError('Unknown shared consent locale logic')
+    original = consent[1] + source + consent[3]
+    localized = consent[1] + controller + consent[3]
+    return consent, original, localized
+
+
+def validate_localized_case_consent(output, html):
+    from zabava_first_paint import _lazy_tools
+
+    consent, _, localized = _english_case_consent(output, html)
+    if consent[0] not in (localized, minify_fragment(localized)):
+        raise ValueError('Case consent differs from the exact English specialization')
+    executor = _lazy_tools(output)
+    if not (output / executor['filename']).is_file():
+        raise ValueError('Missing prepared shared case tools executor')
+
+
 def minify_reviewed_cases(output):
     from first_paint import (generated_root, validate_page_inline_scripts,
                              _critical_payload, PAGE_CRITICAL_PROFILES, PAGE_INLINE_MARKER)
+    from zabava_first_paint import transform_critical_payload
+
     output = generated_root(output)
     count = 0
     for relative in sorted(MINIFIED_CASES):
@@ -48,8 +85,15 @@ def minify_reviewed_cases(output):
         validate_page_inline_scripts(output, page, html)
         _, payload = _critical_payload(output, PAGE_CRITICAL_PROFILES['case'], PAGE_INLINE_MARKER)
         if 'data-zabava-agent-tools' in html:
-            from zabava_first_paint import transform_critical_payload
             payload = transform_critical_payload(output, payload)
+        if relative in CASE_LOCALE_TOOL_PAGES:
+            payload = transform_critical_payload(output, payload, marker=CASE_LOCALE_TOOLS_MARKER)
+            if CASE_LOCALE_TOOLS_MARKER not in html:
+                consent, original, localized = _english_case_consent(output, html)
+                if consent[0] != original:
+                    raise ValueError('Expected the original case consent before minification')
+                html = html[:consent.start()] + localized + html[consent.end():]
+                html = transform_critical_payload(output, html, marker=CASE_LOCALE_TOOLS_MARKER)
         if minify_fragment(payload) in html:
             continue
         compact = minify_fragment(html)

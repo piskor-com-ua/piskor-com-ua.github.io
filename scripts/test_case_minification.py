@@ -21,6 +21,7 @@ class CaseMinificationTests(unittest.TestCase):
         }
         expected.add('en/portfolio/2022/zabava-restaurant-sambir/index.html')
         expected.add('en/portfolio/2022/shingle-house-pidriasne/index.html')
+        expected.add('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
         expected.add('en/portfolio/2023/private-house-briukhovychi/index.html')
         expected.add('en/portfolio/2024/markosoli-store/index.html')
         expected.add('en/portfolio/2025/gogolya-apartment/index.html')
@@ -128,7 +129,9 @@ class CaseMinificationTests(unittest.TestCase):
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
         self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
             route,
+            'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
             'en/portfolio/2023/private-house-briukhovychi/index.html',
+            'en/portfolio/2023/two-storey-house-briukhovychi/index.html',
             'en/portfolio/2025/vesteros-house/index.html',
             'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
         })

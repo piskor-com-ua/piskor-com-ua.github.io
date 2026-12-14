@@ -48,6 +48,7 @@ PAGE_STYLE_SCOPES = frozenset({
     'en/portfolio/2025/gogolya-apartment/index.html',
     'en/portfolio/2025/neoclassic-apartment/index.html',
     'en/portfolio/2025/vesteros-house/index.html',
+    'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'portfolio/2024/stavova-apartment/index.html',
     'portfolio/2025/continental-apartment/index.html',
     # Current production PSI still measures this approved case outside the

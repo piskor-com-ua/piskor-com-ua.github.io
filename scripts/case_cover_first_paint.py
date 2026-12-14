@@ -1,6 +1,7 @@
 """Inline a compact cover and first-paint assets on individually reviewed cases."""
 from base64 import b64decode
 from dataclasses import dataclass
+from fractions import Fraction
 from hashlib import sha256
 from html import unescape
 from io import BytesIO
@@ -89,6 +90,25 @@ FAVICON_ICO = re.compile(r'(<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0
 DESKTOP_ICON_MEDIA = '(min-width: 701px)'
 VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
 FONT_URI = re.compile(r'data:font/woff2;base64,[A-Za-z0-9+/=]+')
+GLOSS_EN_PAGE = Path('en/portfolio/2026/gloss-nail-bar-lviv/index.html')
+GLOSS_MARKER = 'data-gloss-inline-cover'
+GLOSS_MEDIA = '(390px <= width <= 413px) and (resolution: 1.75dppx) and (scripting: enabled)'
+GLOSS_PRELOAD_MEDIA = (
+    '(width <= 700px) and ((width < 390px) or (width > 413px) or '
+    '(resolution < 1.75dppx) or (resolution > 1.75dppx) or (not (scripting: enabled)))'
+)
+GLOSS_NATIVE_SIZES = '(max-width: 700px) max(calc(100vw - 48px), min(47.985459vw, 486.51924px))'
+GLOSS_NATIVE_AVIF = (
+    'assets/responsive/case-cover/portfolio/gloss-nail-bar-lviv/gloss-nail-bar-lviv-01-640.avif'
+)
+GLOSS_NATIVE_SHA = '7fd1752353d5b34828f4368ac6e99b486d1d987d8d8d35dd01e32a6dd94324ab'
+GLOSS_WEBP_DIRECTORY = '/assets/portfolio/gloss-nail-bar-lviv/'
+GLOSS_MASTER = GLOSS_WEBP_DIRECTORY + 'gloss-nail-bar-lviv-01-2200.webp'
+GLOSS_MASTER_SHA = '0cb98a541ded8209808ac0cf106773daf89b27785a8262a2260f80d51ae149ec'
+GLOSS_CROP_SIZE = (640, 528)
+GLOSS_CROP_SHA = '768545124b6c9d1c4c0fb1ea73e25cda9232ec79353117c9976ec03ef59888d3'
+GLOSS_PNG_SHA = '9efda01b649597da4f7985c34681e697421c114bf238732e0ed9f464bec873d3'
+GLOSS_ICO_SHA = '9b421218f6e0210a30ce30735c70cad51790ef8cbdc6eb22d4345fa0577576f3'
 FRANKA_PAGE = Path('en/portfolio/2025/franka-apartment/index.html')
 FRANKA_UK_PAGE = Path('portfolio/2025/franka-apartment/index.html')
 CONTINENTAL_EN_PAGE = Path('en/portfolio/2025/continental-apartment/index.html')
@@ -285,12 +305,123 @@ def _optimize_exact_case(output, page, asset_path):
     return size
 
 
+def _gloss_cover_inputs(output, page, html, source, image):
+    avif = _attributes(source)
+    webp = _attributes(image)
+    viewports = VIEWPORT.findall(html)
+    if (len(viewports) != 1 or
+            _attributes(viewports[0]).get('content', '').replace(' ', '') != 'width=device-width,initial-scale=1'):
+        raise ValueError(f'Gloss cover requires its reviewed device viewport: {page}')
+    expected_original = '/' + GLOSS_NATIVE_AVIF + '?v=' + GLOSS_NATIVE_SHA[:12] + ' 640w'
+    expected_master = GLOSS_MASTER + '?v=' + GLOSS_MASTER_SHA[:12] + ' 2200w'
+    fallback = GLOSS_WEBP_DIRECTORY + 'gloss-nail-bar-lviv-01-1440.webp?v=22f0f3037870'
+    if (GEOMETRY not in html or not avif.get('sizes', '').startswith(GLOSS_NATIVE_SIZES + ', ') or
+            avif.get('media') != '(max-width: 700px)' or
+            avif.get('srcset', '').split(', ')[0] != expected_original or
+            webp.get('sizes') != avif.get('sizes') or
+            webp.get('srcset', '').split(', ')[-1] != expected_master or
+            (webp.get('src'), webp.get('width'), webp.get('height'), webp.get('fetchpriority')) !=
+            (fallback, '1440', '2160', 'high')):
+        raise ValueError(f'Gloss cover has changed its reviewed mobile frame or native sources: {page}')
+    native = (output / GLOSS_NATIVE_AVIF).read_bytes()
+    master = (output / GLOSS_MASTER.lstrip('/')).read_bytes()
+    if sha256(native).hexdigest() != GLOSS_NATIVE_SHA or sha256(master).hexdigest() != GLOSS_MASTER_SHA:
+        raise ValueError(f'Gloss original cover or archived WebP master has changed: {page}')
+    return master
+
+
+def _gloss_crop(master):
+    # At this breakpoint the unchanged frame is width minus 48px, height
+    # 72vw and vertically positioned at 58%. Retain exactly the same field.
+    width, height = GLOSS_CROP_SIZE
+    with Image.open(BytesIO(master)) as original:
+        if original.format != 'WEBP' or original.size != (2200, 3301) or original.n_frames != 1:
+            raise ValueError('Gloss source is not the reviewed portrait WebP master')
+        crop_height = height * Fraction(original.width, width)
+        top = (original.height - crop_height) * Fraction(58, 100)
+        box = (0, float(top), original.width, float(top + crop_height))
+        cropped = original.convert('RGB').resize(GLOSS_CROP_SIZE, Image.Resampling.LANCZOS, box=box)
+    encoded = BytesIO()
+    cropped.save(encoded, 'AVIF', quality=52, subsampling='4:4:4', speed=3, max_threads=1)
+    payload = encoded.getvalue()
+    if sha256(payload).hexdigest() != GLOSS_CROP_SHA:
+        raise ValueError('Gloss AVIF encoder did not produce the reviewed 640×528 cover bytes')
+    return payload
+
+
+def _gloss_inline_source(payload):
+    uri = asset_data_uri('image/avif', payload)
+    return (f'<source type="image/avif" media="{GLOSS_MEDIA}" srcset="{uri} 640w" '
+            f'sizes="calc(100vw - 48px)" {GLOSS_MARKER}>')
+
+
+def _gloss_icons(output):
+    png = (output / FAVICON_PNG).read_bytes()
+    ico = (output / EXACT_FAVICON).read_bytes()
+    if sha256(png).hexdigest() != GLOSS_PNG_SHA or sha256(ico).hexdigest() != GLOSS_ICO_SHA:
+        raise ValueError('Gloss favicons no longer match the reviewed original PNG and ICO')
+    ico_tag = f'<link rel="icon" href="/{EXACT_FAVICON}?v={GLOSS_ICO_SHA[:12]}" sizes="any"'
+    png_tag = '<link rel="icon" type="image/png" sizes="32x32" href="'
+    desktop_png = png_tag + f'/{FAVICON_PNG}?v={GLOSS_PNG_SHA[:12]}"'
+    return (ico_tag + '>', desktop_png + '>', ico_tag + f' media="{DESKTOP_ICON_MEDIA}">',
+            desktop_png + f' media="{DESKTOP_ICON_MEDIA}">',
+            png_tag + asset_data_uri('image/png', png) + '" media="(max-width: 700px)">')
+
+
+def _optimize_gloss_cover(output, page):
+    html = page.read_text()
+    _, source, image, preload, _ = _cover_tags(html)
+    master = _gloss_cover_inputs(output, page, html, source, image)
+    if GLOSS_MARKER in html or _attributes(preload).get('media') != '(max-width: 700px)':
+        raise ValueError(f'Gloss native cover preload is not in its reviewed state: {page}')
+    payload = _gloss_crop(master)
+    html = html.replace(source, _gloss_inline_source(payload) + source, 1)
+    html = html.replace(preload, _replace_attribute(preload, 'media', GLOSS_PRELOAD_MEDIA), 1)
+    html, font, _, _ = _scoped_case_roboto(output, html, (output / 'analytics-consent.js').read_text())
+    html, viewports = _prepend_font_preload(html, font)
+    logos = LOGO_IMAGE.findall(html)
+    original_ico, original_png, desktop_ico, desktop_png, mobile_png = _gloss_icons(output)
+    if (viewports != 1 or len(logos) != 2 or any('fetchpriority' in _attributes(tag) for tag, _ in logos) or
+            html.count(original_ico) != 1 or html.count(original_png) != 1):
+        raise ValueError(f'Gloss is missing its original logos, icons or viewport: {page}')
+    html = LOGO_IMAGE.sub(r'\1 fetchpriority="low"\2', html)
+    html = html.replace(original_ico, desktop_ico, 1).replace(original_png, desktop_png + mobile_png, 1)
+    _validate_gloss_cover(output, page, html)
+    page.write_text(html)
+    return len(payload)
+
+
+def _validate_gloss_cover(output, page, html):
+    picture, source, image, preload, _ = _cover_tags(html)
+    _gloss_cover_inputs(output, page, html, source, image)
+    compact = re.findall(r'<source\b[^>]*\b' + GLOSS_MARKER + r'\b[^>]*>', picture)
+    if (len(compact) != 1 or html.count(GLOSS_MARKER) != 1 or compact[0] + source not in picture or
+            unescape(_attributes(preload).get('media', '')) != GLOSS_PRELOAD_MEDIA):
+        raise ValueError(f'Gloss compact source must precede the native fallback and match its preload guard: {page}')
+    uri, descriptor = _attributes(compact[0]).get('srcset', '').split()
+    prefix, payload = uri.split(',', 1)
+    encoded = b64decode(payload, validate=True)
+    if (prefix != 'data:image/avif;base64' or descriptor != '640w' or html.count(uri) != 1 or
+            sha256(encoded).hexdigest() != GLOSS_CROP_SHA or compact[0] != _gloss_inline_source(encoded)):
+        raise ValueError(f'Gloss first frame differs from the reviewed single AVIF candidate: {page}')
+    _, _, desktop_ico, desktop_png, mobile_png = _gloss_icons(output)
+    if re.findall(r'<link rel="icon"[^>]*>', html) != [desktop_ico, desktop_png, mobile_png]:
+        raise ValueError(f'Gloss mobile and desktop icons differ from the reviewed media and original bytes: {page}')
+    versioned_logo = '/' + LOGO + '?v=' + sha256((output / LOGO).read_bytes()).hexdigest()[:12]
+    logos = LOGO_IMAGE.findall(html)
+    if (len(logos) != 2 or any(_attributes(tag).get('fetchpriority') != 'low' for tag, _ in logos) or
+            html.count(f'srcset="{versioned_logo}"') != 2):
+        raise ValueError(f'Gloss must retain both original shared logos at low priority: {page}')
+    _validate_font_preload(Document(html).root, html, page)
+
+
 def optimize_case_cover_first_paint(output):
     output = generated_root(output)
     sizes = {str(route.parent): _optimize_case(output, output / route, profile)
              for route, profile in CASES.items()}
     sizes.update({str(route.parent): _optimize_exact_case(output, output / route, asset)
                   for route, asset in EXACT_COVERS.items()})
+    sizes[str(GLOSS_EN_PAGE.parent)] = _optimize_gloss_cover(output, output / GLOSS_EN_PAGE)
     return sizes
 
 
@@ -338,6 +469,11 @@ def _optimize_case(output, page, profile):
 
 def validate_case_cover_first_paint(output, page, html):
     relative = page.relative_to(output)
+    if relative == GLOSS_EN_PAGE:
+        _validate_gloss_cover(output, page, html)
+        return
+    if GLOSS_MARKER in html:
+        raise ValueError(f'Gloss compact cover was applied outside its reviewed case: {page}')
     if relative in EXACT_COVERS:
         picture, source, image, preload, _ = _cover_tags(html)
         marker = ROKSOLIANY_UK_MARKER if relative == ROKSOLIANY_UK_PAGE else ''

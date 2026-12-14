@@ -18,6 +18,7 @@ MINIFIED_CASES = frozenset(
     'en/portfolio/2024/markosoli-store/index.html',
     'en/portfolio/2025/gogolya-apartment/index.html',
     'en/portfolio/2025/vesteros-house/index.html',
+    'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'portfolio/2025/continental-apartment/index.html',
     # Current mobile PSI cohort: this case is outside the historical 39 routes.
     'portfolio/2024/domazhyr-house/index.html',
@@ -29,6 +30,7 @@ MINIFIED_CASES = frozenset(
 CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2025/vesteros-house/index.html',
     'en/portfolio/2025/zamartynivska-apartment/index.html',
+    'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
 CASE_LOCALE_TOOLS_MARKER = 'data-case-executor-tools'
 

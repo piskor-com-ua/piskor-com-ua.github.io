@@ -24,6 +24,7 @@ class CaseMinificationTests(unittest.TestCase):
         expected.add('en/portfolio/2024/markosoli-store/index.html')
         expected.add('en/portfolio/2025/gogolya-apartment/index.html')
         expected.add('en/portfolio/2025/vesteros-house/index.html')
+        expected.add('en/portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2024/domazhyr-house/index.html')
         expected.add('portfolio/2024/stavova-apartment/index.html')
         expected.add('portfolio/2025/continental-apartment/index.html')
@@ -123,7 +124,11 @@ class CaseMinificationTests(unittest.TestCase):
         from zabava_first_paint import _lazy_tools
 
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
-        self.assertEqual(CASE_LOCALE_TOOL_PAGES, {route, 'en/portfolio/2025/vesteros-house/index.html'})
+        self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
+            route,
+            'en/portfolio/2025/vesteros-house/index.html',
+            'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
+        })
         consent_source = self.root / 'analytics-consent.js'
         source_bytes = consent_source.read_bytes()
         executor = _lazy_tools(self.root)

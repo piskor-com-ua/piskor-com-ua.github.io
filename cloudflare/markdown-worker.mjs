@@ -285,12 +285,16 @@ export async function handle(request, env, context, data, dependencies = {}) {
 export default {
   async fetch(request, env, context) {
     const response = await handle(request, env, context, PUBLIC_PAGE_DATA);
-    const version = env.PISKOR_WORKER_VERSION?.id;
-    if (!version || !request.headers.has('Cloudflare-Workers-Version-Overrides')) return response;
+    // A partial origin response can contain only part of an encoded stream.
+    if (response.status === 206) return response;
+    const version = request.headers.has('Cloudflare-Workers-Version-Overrides') ? env.PISKOR_WORKER_VERSION?.id : null;
+    const brotli = response.headers.get('X-Piskor-HTML-Brotli-Quality') === '11';
+    if (!version && !brotli) return response;
     const url = new URL(request.url);
     if (url.origin !== 'https://piskor.com.ua' || url.pathname !== MARKOSOLI_HTML_ROUTE) return response;
     const headers = new Headers(response.headers);
-    headers.set('X-Piskor-Worker-Version', version);
+    if (version) headers.set('X-Piskor-Worker-Version', version);
+    // Use the same encoded stream for ordinary and version-selected requests.
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

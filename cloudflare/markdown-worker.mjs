@@ -7,6 +7,7 @@ const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-aut
 const MARKOSOLI_HTML_ROUTE = '/portfolio/2024/markosoli-vault-store/';
 const MARKOSOLI_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/markosoli-vault-store-uk.br';
 const MARKOSOLI_ENCODING_HEADER = 'X-Piskor-Markosoli-Accept-Encoding';
+const COMPLETE_HEADERS = 'false:';
 const CONTENT_CODING = /^[!#$%&'*+.^_`|~\w-]+(?:\s*;\s*q\s*=\s*(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i;
 const PORTFOLIO_CATALOGS = new Set(['/portfolio/', '/en/portfolio/']);
 const decodedHtml = new WeakMap();
@@ -134,7 +135,9 @@ async function precompressedHtml(request, data, env, cache) {
   if (markosoli) {
     if (env.MARKOSOLI_HTML_PRECOMPRESSED_ENABLED !== 'true' ||
         ['Range', 'If-Match', 'If-Unmodified-Since'].some(header => request.headers.has(header))) return null;
-    const originalEncoding = request.headers.get(MARKOSOLI_ENCODING_HEADER);
+    const signal = request.headers.get(MARKOSOLI_ENCODING_HEADER);
+    if (!signal?.startsWith(COMPLETE_HEADERS)) return null;
+    const originalEncoding = signal.slice(COMPLETE_HEADERS.length);
     if (!explicitlyAcceptsBrotli(originalEncoding) ||
         !originalEncoding.split(',').every(coding => CONTENT_CODING.test(coding.trim()))) return null;
   }

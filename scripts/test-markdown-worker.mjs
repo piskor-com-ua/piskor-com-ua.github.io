@@ -342,7 +342,7 @@ test('Markosoli Brotli 11 requires both platform and overwritten request encodin
   const fallback = () => new Response('origin');
   const makeRequest = (path, clientEncoding, headerValue, options = {}) => {
     const headers = new Headers({'Accept-Encoding': 'br, gzip', ...options.headers});
-    if (headerValue !== undefined) headers.set(marker, headerValue);
+    if (headerValue !== undefined) headers.set(marker, (options.markerPrefix ?? 'false:') + headerValue);
     const request = new Request(origin + path, {method: options.method, headers});
     Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: clientEncoding}});
     return request;
@@ -358,6 +358,8 @@ test('Markosoli Brotli 11 requires both platform and overwritten request encodin
   }
   const fallbackCases = [
     [makeRequest(route, 'gzip', 'br'), env],
+    [makeRequest(route, 'br', 'br', {markerPrefix: 'true:'}), env],
+    [makeRequest(route, 'br', 'br', {markerPrefix: ''}), env],
     [new Request(origin + route, {headers: {'Accept-Encoding': 'br', [marker]: 'br'}}), env],
     [makeRequest(route, 'br', 'br'), edgeEnv],
     [makeRequest(route, 'br', 'br', {headers: {Authorization: ''}}), env],

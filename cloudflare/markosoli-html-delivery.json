@@ -2,31 +2,36 @@
   "phase": "http_request_late_transform",
   "rules": [
     {
-      "description": "Clear the Markosoli HTML encoding signal",
+      "description": "Set the original Markosoli HTML encoding",
       "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path eq \"/portfolio/2024/markosoli-vault-store/\" and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {
           "x-piskor-markosoli-accept-encoding": {
-            "operation": "remove"
-          }
-        }
-      },
-      "enabled": true
-    },
-    {
-      "description": "Copy the original Markosoli HTML encoding",
-      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path eq \"/portfolio/2024/markosoli-vault-store/\" and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"} and not http.request.headers.truncated)",
-      "action": "rewrite",
-      "action_parameters": {
-        "headers": {
-          "x-piskor-markosoli-accept-encoding": {
             "operation": "set",
-            "expression": "join(raw.http.request.headers[\"accept-encoding\"], \",\")"
+            "expression": "concat(to_string(http.request.headers.truncated), \":\", coalesce(join(raw.http.request.headers[\"accept-encoding\"], \",\"), \"\"))"
           }
         }
       },
       "enabled": true
     }
-  ]
+  ],
+  "response_header_rule": {
+    "phase": "http_response_headers_transform",
+    "description": "Markosoli Vault UA HTML response delivery",
+    "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path eq \"/portfolio/2024/markosoli-vault-store/\" and http.request.method in {\"GET\" \"HEAD\"} and http.response.code in {200 304} and http.response.content_type.media_type eq \"text/html\")",
+    "action": "rewrite",
+    "action_parameters": {
+      "headers": {
+        "speculation-rules": {
+          "operation": "remove"
+        },
+        "vary": {
+          "operation": "set",
+          "value": "Accept-Encoding, Accept"
+        }
+      }
+    },
+    "enabled": true
+  }
 }

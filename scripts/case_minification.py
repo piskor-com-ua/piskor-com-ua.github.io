@@ -34,6 +34,7 @@ CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2025/vesteros-house/index.html',
     'en/portfolio/2025/zamartynivska-apartment/index.html',
     'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
+    'en/portfolio/2023/avalon-flex-apartment/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2023/two-storey-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',

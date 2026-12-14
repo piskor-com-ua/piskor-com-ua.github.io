@@ -3,7 +3,7 @@ from base64 import b64decode
 from dataclasses import dataclass
 from fractions import Fraction
 from hashlib import sha256
-from html import unescape
+from html import escape, unescape
 from io import BytesIO
 from pathlib import Path
 import re
@@ -113,6 +113,7 @@ class VisibleFrame:
     master_size: tuple[int, int]
     crop_size: tuple[int, int]
     crop_sha: str
+    quality: int = 52
 
 
 GLOSS_FRAME = VisibleFrame(
@@ -146,7 +147,45 @@ VISIBLE_FRAMES = {
         crop_size=(650, 528),
         crop_sha='d6f546626074066b53946ca9318da52dac65458b4f4b92ca2d4c403077b4f44d',
     ),
+    Path('en/portfolio/2023/two-storey-house-briukhovychi/index.html'): VisibleFrame(
+        marker='data-two-storey-briukhovychi-inline-cover',
+        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))',
+        native_avif='assets/responsive/case-cover/portfolio/two-storey-house-briukhovychi/two-storey-house-briukhovychi-01-768.avif',
+        native_sha='b14e94c2bfc900cc44c5a2ec8a55109eb2341522186d5d4eb33dbe2bcfa557ee',
+        native_width=768,
+        fallback_url='/assets/portfolio/two-storey-house-briukhovychi/two-storey-house-briukhovychi-01-1440.webp?v=a07651caeb74',
+        fallback_size=(1440, 1080),
+        master='assets/portfolio/two-storey-house-briukhovychi/two-storey-house-briukhovychi-01-2200.webp',
+        master_sha='f7576dbb6af4517f88437c38ebfd5afafa934a6bd1d4b38b0dd7d001ec3c9628',
+        master_size=(2200, 1650),
+        crop_size=(650, 528),
+        crop_sha='02dca90273854584c0fe02aec638c80fffb015dfe266b6fe878b9bfb35ab26c5',
+        quality=54,
+    ),
 }
+BERLOHA_PAGE = Path('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
+BERLOHA_GEOMETRY = '.berloha-lounge-bar-lviv-page .project-cover img{aspect-ratio:1400/796;height:auto;object-position:center}'
+BERLOHA_MEDIA = '(390px <= width <= 413px) and (resolution: 1.75dppx)'
+BERLOHA_NATIVE_MEDIA = (
+    '(width <= 700px) and ((width < 390px) or (width > 413px) or '
+    '(resolution < 1.75dppx) or (resolution > 1.75dppx))'
+)
+BERLOHA_DESKTOP_ICONS = '(width > 700px)'
+BERLOHA_TIMER_GLYPHS = '0123456789:'
+BERLOHA_FRAME = VisibleFrame(
+    marker='data-berloha-inline-cover',
+    native_sizes='(max-width: 700px) calc(100vw - 48px)',
+    native_avif='assets/responsive/case-cover/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-640.avif',
+    native_sha='b44f79aa8e83eec5ae79e010ce9a927c014ba6eaaa7e00547fd5d694ffcb8cbd',
+    native_width=640,
+    fallback_url='/assets/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-1440.webp?v=d65c6e45716f',
+    fallback_size=(1400, 796),
+    master='assets/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-1440.webp',
+    master_sha='d65c6e45716ff0c04dbb180cddb75a0d0f4f8f6a585a2d2ecb30c94a1f7fe920',
+    master_size=(1400, 796),
+    crop_size=(640, 364),
+    crop_sha='08bec5632d1c826b0825e6d44590e839835d6e81b2c8c310974594f4c9f67828',
+)
 FRANKA_PAGE = Path('en/portfolio/2025/franka-apartment/index.html')
 FRANKA_UK_PAGE = Path('portfolio/2025/franka-apartment/index.html')
 CONTINENTAL_EN_PAGE = Path('en/portfolio/2025/continental-apartment/index.html')
@@ -275,7 +314,7 @@ def _prepend_font_preload(html, font):
     return VIEWPORT.subn(lambda tag: tag[0] + hint, html)
 
 
-def _scoped_case_roboto(output, html, controller):
+def _scoped_case_roboto(output, html, controller, *, regular_extra=''):
     document = Document(html).root
     html_node, = document.find(lambda node: node.tag == 'html')
     language = html_node.attrs.get('lang')
@@ -287,6 +326,7 @@ def _scoped_case_roboto(output, html, controller):
     regular = set(map(ord, ' '.join([
         title, *(node.text() for node in headings), *(node.text().upper() for node in labels),
     ])))
+    regular.update(map(ord, regular_extra))
     characters = critical_characters(html, controller, language, has_notice=False)
     return inline_critical_roboto(output, html, characters, regular_characters=regular)
 
@@ -343,7 +383,8 @@ def _optimize_exact_case(output, page, asset_path):
     return size
 
 
-def _visible_frame_inputs(output, page, html, source, image, profile):
+def _visible_frame_inputs(output, page, html, source, image, profile, *,
+                          frame_css=GEOMETRY, native_media='(max-width: 700px)'):
     avif = _attributes(source)
     webp = _attributes(image)
     viewports = VIEWPORT.findall(html)
@@ -353,8 +394,8 @@ def _visible_frame_inputs(output, page, html, source, image, profile):
     expected_original = f'/{profile.native_avif}?v={profile.native_sha[:12]} {profile.native_width}w'
     expected_master = f'/{profile.master}?v={profile.master_sha[:12]} {profile.master_size[0]}w'
     fallback_width, fallback_height = map(str, profile.fallback_size)
-    if (GEOMETRY not in html or not avif.get('sizes', '').startswith(profile.native_sizes + ', ') or
-            avif.get('media') != '(max-width: 700px)' or
+    if (frame_css not in html or not avif.get('sizes', '').startswith(profile.native_sizes + ', ') or
+            unescape(avif.get('media', '')) != native_media or
             expected_original not in avif.get('srcset', '').split(', ') or
             webp.get('sizes') != avif.get('sizes') or
             webp.get('srcset', '').split(', ')[-1] != expected_master or
@@ -383,7 +424,7 @@ def _encode_visible_frame(master, profile):
         box = tuple(map(float, (left, top, left + crop_width, top + crop_height)))
         cropped = original.convert('RGB').resize(profile.crop_size, Image.Resampling.LANCZOS, box=box)
     encoded = BytesIO()
-    cropped.save(encoded, 'AVIF', quality=52, subsampling='4:4:4', speed=3, max_threads=1)
+    cropped.save(encoded, 'AVIF', quality=profile.quality, subsampling='4:4:4', speed=3, max_threads=1)
     payload = encoded.getvalue()
     if sha256(payload).hexdigest() != profile.crop_sha:
         raise ValueError(f'AVIF encoder did not produce the reviewed visible frame: {profile.master}')
@@ -396,7 +437,7 @@ def _visible_frame_source(payload, profile):
             f'sizes="calc(100vw - 48px)" {profile.marker}>')
 
 
-def _visible_frame_icons(output):
+def _visible_frame_icons(output, desktop_media=DESKTOP_ICON_MEDIA):
     png = (output / FAVICON_PNG).read_bytes()
     ico = (output / EXACT_FAVICON).read_bytes()
     if sha256(png).hexdigest() != VISIBLE_FRAME_PNG_SHA or sha256(ico).hexdigest() != VISIBLE_FRAME_ICO_SHA:
@@ -404,9 +445,24 @@ def _visible_frame_icons(output):
     ico_tag = f'<link rel="icon" href="/{EXACT_FAVICON}?v={VISIBLE_FRAME_ICO_SHA[:12]}" sizes="any"'
     png_tag = '<link rel="icon" type="image/png" sizes="32x32" href="'
     desktop_png = png_tag + f'/{FAVICON_PNG}?v={VISIBLE_FRAME_PNG_SHA[:12]}"'
-    return (ico_tag + '>', desktop_png + '>', ico_tag + f' media="{DESKTOP_ICON_MEDIA}">',
-            desktop_png + f' media="{DESKTOP_ICON_MEDIA}">',
+    return (ico_tag + '>', desktop_png + '>', ico_tag + f' media="{desktop_media}">',
+            desktop_png + f' media="{desktop_media}">',
             png_tag + asset_data_uri('image/png', png) + '" media="(max-width: 700px)">')
+
+
+def _inline_visible_frame_dependencies(output, page, html, *,
+                                       regular_extra='', desktop_media=DESKTOP_ICON_MEDIA):
+    controller = (output / 'analytics-consent.js').read_text()
+    html, font, _, _ = _scoped_case_roboto(output, html, controller, regular_extra=regular_extra)
+    html, viewports = _prepend_font_preload(html, font)
+    logos = LOGO_IMAGE.findall(html)
+    original_ico, original_png, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(output, desktop_media)
+    if (viewports != 1 or len(logos) != 2 or any('fetchpriority' in _attributes(tag) for tag, _ in logos) or
+            html.count(original_ico) != 1 or html.count(original_png) != 1):
+        raise ValueError(f'Case is missing its original logos, icons or viewport: {page}')
+    html = LOGO_IMAGE.sub(r'\1 fetchpriority="low"\2', html)
+    html = html.replace(original_ico, desktop_ico, 1).replace(original_png, desktop_png + mobile_png, 1)
+    return html
 
 
 def _optimize_visible_frame(output, page, profile):
@@ -420,15 +476,7 @@ def _optimize_visible_frame(output, page, profile):
     payload = _encode_visible_frame(master, profile)
     html = html.replace(source, _visible_frame_source(payload, profile) + source, 1)
     html = html.replace(preload, _replace_attribute(preload, 'media', VISIBLE_FRAME_PRELOAD_MEDIA), 1)
-    html, font, _, _ = _scoped_case_roboto(output, html, (output / 'analytics-consent.js').read_text())
-    html, viewports = _prepend_font_preload(html, font)
-    logos = LOGO_IMAGE.findall(html)
-    original_ico, original_png, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(output)
-    if (viewports != 1 or len(logos) != 2 or any('fetchpriority' in _attributes(tag) for tag, _ in logos) or
-            html.count(original_ico) != 1 or html.count(original_png) != 1):
-        raise ValueError(f'Case is missing its original logos, icons or viewport: {page}')
-    html = LOGO_IMAGE.sub(r'\1 fetchpriority="low"\2', html)
-    html = html.replace(original_ico, desktop_ico, 1).replace(original_png, desktop_png + mobile_png, 1)
+    html = _inline_visible_frame_dependencies(output, page, html)
     _validate_visible_frame(output, page, html, profile)
     page.write_text(html)
     return len(payload)
@@ -449,15 +497,79 @@ def _validate_visible_frame(output, page, html, profile):
     if (prefix != 'data:image/avif;base64' or html.count(uri) != 1 or
             sha256(encoded).hexdigest() != profile.crop_sha or compact[0] != _visible_frame_source(encoded, profile)):
         raise ValueError(f'First frame differs from the reviewed single AVIF candidate: {page}')
-    _, _, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(output)
-    if re.findall(r'<link rel="icon"[^>]*>', html) != [desktop_ico, desktop_png, mobile_png]:
+    _validate_visible_frame_dependencies(output, page, html)
+
+
+def _validate_visible_frame_dependencies(output, page, html, desktop_media=DESKTOP_ICON_MEDIA):
+    _, _, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(output, desktop_media)
+    document = Document(html).root
+    icons = document.find(lambda node: node.tag == 'link' and node.attrs.get('rel') == 'icon')
+    if [icon.attrs for icon in icons] != [_attributes(tag) for tag in (desktop_ico, desktop_png, mobile_png)]:
         raise ValueError(f'Mobile and desktop icons differ from the reviewed media and original bytes: {page}')
     versioned_logo = '/' + LOGO + '?v=' + sha256((output / LOGO).read_bytes()).hexdigest()[:12]
     logos = LOGO_IMAGE.findall(html)
     if (len(logos) != 2 or any(_attributes(tag).get('fetchpriority') != 'low' for tag, _ in logos) or
             html.count(f'srcset="{versioned_logo}"') != 2):
         raise ValueError(f'Case must retain both original shared logos at low priority: {page}')
-    _validate_font_preload(Document(html).root, html, page)
+    _validate_font_preload(document, html, page)
+
+
+def _reviewed_berloha_frame():
+    # Retain the reviewed 640×364 full-frame encode. AV1 encoder builds can
+    # change these bytes even when the archived master and settings match.
+    path = Path(__file__).with_name('case_cover_assets') / 'berloha-lounge-bar-lviv-640.avif'
+    payload = path.read_bytes()
+    if sha256(payload).hexdigest() != BERLOHA_FRAME.crop_sha:
+        raise ValueError('Berloha build input differs from the reviewed full-frame AVIF')
+    with Image.open(BytesIO(payload)) as image:
+        if image.format != 'AVIF' or image.size != BERLOHA_FRAME.crop_size or image.n_frames != 1:
+            raise ValueError('Berloha build input changed its reviewed AVIF geometry')
+    return payload
+
+
+def _berloha_frame_source(payload, sizes):
+    uri = asset_data_uri('image/avif', payload)
+    return (f'<source type="image/avif" media="{escape(BERLOHA_MEDIA)}" srcset="{uri} 640w" '
+            f'sizes="{sizes}" {BERLOHA_FRAME.marker}>')
+
+
+def _optimize_berloha_cover(output, page):
+    html = page.read_text()
+    _, source, image, preload, _ = _cover_tags(html)
+    _visible_frame_inputs(output, page, html, source, image, BERLOHA_FRAME, frame_css=BERLOHA_GEOMETRY)
+    if BERLOHA_FRAME.marker in html or _attributes(preload).get('media') != '(max-width: 700px)':
+        raise ValueError('Berloha preload no longer matches the reviewed native cover')
+    payload = _reviewed_berloha_frame()
+    compact = _berloha_frame_source(payload, _attributes(source)['sizes'])
+    native = _replace_attribute(source, 'media', BERLOHA_NATIVE_MEDIA)
+    html = html.replace(source, native + compact, 1)
+    html = html.replace(preload, _replace_attribute(preload, 'media', BERLOHA_NATIVE_MEDIA), 1)
+    # Chromium can paint its native video's time label in weight 400 while
+    # laying out the first frame. Keep the original digits and colon inline.
+    html = _inline_visible_frame_dependencies(output, page, html, regular_extra=BERLOHA_TIMER_GLYPHS,
+                                              desktop_media=BERLOHA_DESKTOP_ICONS)
+    _validate_berloha_cover(output, page, html)
+    page.write_text(html)
+    return len(payload)
+
+
+def _validate_berloha_cover(output, page, html):
+    picture, source, image, preload, _ = _cover_tags(html)
+    profile = BERLOHA_FRAME
+    _visible_frame_inputs(output, page, html, source, image, profile, frame_css=BERLOHA_GEOMETRY,
+                          native_media=BERLOHA_NATIVE_MEDIA)
+    compact = re.findall(r'<source\b[^>]*\b' + profile.marker + r'\b[^>]*>', picture)
+    if (len(compact) != 1 or html.count(profile.marker) != 1 or source + compact[0] not in picture or
+            unescape(_attributes(preload).get('media', '')) != BERLOHA_NATIVE_MEDIA):
+        raise ValueError('Berloha cover does not match its reviewed native preload and frame')
+    uri, _ = _attributes(compact[0]).get('srcset', '').split()
+    prefix, payload = uri.split(',', 1)
+    encoded = b64decode(payload, validate=True)
+    if (prefix != 'data:image/avif;base64' or html.count(uri) != 1 or
+            sha256(encoded).hexdigest() != profile.crop_sha or
+            compact[0] != _berloha_frame_source(encoded, _attributes(source)['sizes'])):
+        raise ValueError('Berloha inline AVIF differs from the reviewed original frame')
+    _validate_visible_frame_dependencies(output, page, html, BERLOHA_DESKTOP_ICONS)
 
 
 def optimize_case_cover_first_paint(output):
@@ -468,6 +580,7 @@ def optimize_case_cover_first_paint(output):
                   for route, asset in EXACT_COVERS.items()})
     sizes.update({str(route.parent): _optimize_visible_frame(output, output / route, profile)
                   for route, profile in VISIBLE_FRAMES.items()})
+    sizes[str(BERLOHA_PAGE.parent)] = _optimize_berloha_cover(output, output / BERLOHA_PAGE)
     return sizes
 
 
@@ -518,8 +631,13 @@ def validate_case_cover_first_paint(output, page, html):
     frame = VISIBLE_FRAMES.get(relative)
     if any(profile.marker in html and profile != frame for profile in VISIBLE_FRAMES.values()):
         raise ValueError(f'Compact cover was applied outside its reviewed case: {page}')
+    if BERLOHA_FRAME.marker in html and relative != BERLOHA_PAGE:
+        raise ValueError(f'Berloha compact cover was applied outside its reviewed case: {page}')
     if frame is not None:
         _validate_visible_frame(output, page, html, frame)
+        return
+    if relative == BERLOHA_PAGE:
+        _validate_berloha_cover(output, page, html)
         return
     if relative in EXACT_COVERS:
         picture, source, image, preload, _ = _cover_tags(html)

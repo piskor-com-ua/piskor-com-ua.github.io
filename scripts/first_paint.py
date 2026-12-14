@@ -41,6 +41,7 @@ TARGET_CASE_SCOPES = frozenset(
 PAGE_STYLE_SCOPES = frozenset({
     'portfolio/2026/roksoliany-apartment/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
+    'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2020/family-house-solonka/index.html',
     'portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2022/shingle-house-pidriasne/index.html',

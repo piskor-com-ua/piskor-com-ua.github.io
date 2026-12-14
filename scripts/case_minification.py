@@ -18,6 +18,7 @@ MINIFIED_CASES = frozenset(
     'en/portfolio/2024/markosoli-store/index.html',
     'en/portfolio/2025/gogolya-apartment/index.html',
     'en/portfolio/2025/vesteros-house/index.html',
+    'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'portfolio/2025/continental-apartment/index.html',
@@ -32,7 +33,9 @@ MINIFIED_CASES = frozenset(
 CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2025/vesteros-house/index.html',
     'en/portfolio/2025/zamartynivska-apartment/index.html',
+    'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
+    'en/portfolio/2023/two-storey-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
 CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | {'portfolio/2026/gloss-nail-bar-lviv/index.html'}

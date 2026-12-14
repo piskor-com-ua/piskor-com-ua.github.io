@@ -15,9 +15,11 @@ module.exports = async function checkNativeFonts(browser, origin) {
   const sharedInlinePreloadRoutes = new Set([
     '/engineering-automation/',
     '/en/engineering-automation/',
+    '/en/portfolio/2021/berloha-lounge-bar-lviv/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/en/portfolio/2022/shingle-house-pidriasne/',
     '/en/portfolio/2023/private-house-briukhovychi/',
+    '/en/portfolio/2023/two-storey-house-briukhovychi/',
     '/en/portfolio/2024/fitme-fitness-club/',
     '/en/portfolio/2024/markosoli-store/',
     '/en/portfolio/2024/markosoli-vault-store/',
@@ -111,6 +113,12 @@ module.exports = async function checkNativeFonts(browser, origin) {
             assert.equal(a.filter(code => b.includes(code)).length, 0, 'Font ranges overlap');
             assert.deepEqual([...a, ...b].sort((x, y) => x - y), originalCoverage,
               route + ': original full character coverage changed');
+          }
+          if (route === '/en/portfolio/2021/berloha-lounge-bar-lviv/') {
+            const timerCodes = Array.from('0123456789:', character => character.codePointAt(0));
+            const regular = expand(critical.find(face => face.weight === '400').range);
+            assert.ok(timerCodes.every(code => regular.includes(code)),
+              route + ': native video timer requires all original glyphs in the inline regular face');
           }
           // Actual complementary font requests are allowed for this profile.
           // This remains a font contract probe, never a performance measurement.

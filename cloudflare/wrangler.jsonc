@@ -5,8 +5,10 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [],
+  "version_metadata": { "binding": "PISKOR_WORKER_VERSION" },
   "vars": {
     "HTML_PRECOMPRESSED_DISABLED": "true",
+    "MARKOSOLI_HTML_PRECOMPRESSED_ENABLED": "false",
     "PUBLIC_EDGE_CACHE_ENABLED": "true"
   },
   "observability": {

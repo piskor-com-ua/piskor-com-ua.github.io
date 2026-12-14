@@ -23,6 +23,7 @@ MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
 MAX_BUNDLE_BYTES = 3 * 1024 * 1024  # Conservative local budget, not Cloudflare's 64 MiB limit.
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
 ENGINEERING_HTML_ROUTE = '/engineering-automation/'
+MARKOSOLI_HTML_ROUTE = '/portfolio/2024/markosoli-vault-store/'
 ENGINEERING_FIRST_FRAME = re.compile(
     rb'<div class="engineering-demo-frame is-active" data-demo-frame="living-day">'
     rb'<picture>[^<]*(?:<(?!/div>)[^<]*)*</div>(?=<div class="engineering-demo-frame" data-demo-frame=)'
@@ -30,7 +31,11 @@ ENGINEERING_FIRST_FRAME = re.compile(
 # Local guard for the measured Zabava payload/model; not a production timing
 # guarantee. Raising it requires renewed performance verification.
 MAX_HTML_BROTLI_BYTES = 43_200
-HTML_PROFILES = {HTML_ROUTE: ('en', MAX_HTML_BROTLI_BYTES), ENGINEERING_HTML_ROUTE: ('uk', 42_000)}
+HTML_PROFILES = {
+    HTML_ROUTE: ('en', MAX_HTML_BROTLI_BYTES),
+    ENGINEERING_HTML_ROUTE: ('uk', 42_000),
+    MARKOSOLI_HTML_ROUTE: ('uk', 42_000),
+}
 
 
 def sha(body):

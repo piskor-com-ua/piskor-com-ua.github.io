@@ -4,6 +4,10 @@ const DISCOVERY = '</.well-known/ard.json>; rel="ard"; type="application/ard+jso
 const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
 const ENGINEERING_HTML_ROUTE = '/engineering-automation/';
 const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-automation.br';
+const MARKOSOLI_HTML_ROUTE = '/portfolio/2024/markosoli-vault-store/';
+const MARKOSOLI_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/markosoli-vault-store-uk.br';
+const MARKOSOLI_ENCODING_HEADER = 'X-Piskor-Markosoli-Accept-Encoding';
+const CONTENT_CODING = /^[!#$%&'*+.^_`|~\w-]+(?:\s*;\s*q\s*=\s*(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i;
 const PORTFOLIO_CATALOGS = new Set(['/portfolio/', '/en/portfolio/']);
 const decodedHtml = new WeakMap();
 export const PUBLIC_EDGE_TTL = 2678400;
@@ -82,12 +86,12 @@ function explicitlyAcceptsBrotli(value) {
   return Boolean(match) && (match[1] === undefined || Number(match[1]) > 0);
 }
 
-async function cachedEngineeringHtml(body, item, etag, headers, cache) {
+async function cachedEncodedHtml(body, item, etag, headers, cache, cachePath) {
   if (!cache || typeof cache.match !== 'function' || typeof cache.put !== 'function') {
     headers.set('X-Piskor-Edge-Cache', 'UNAVAILABLE');
     return body;
   }
-  const url = new URL(ENGINEERING_BROTLI_CACHE_PATH, 'https://piskor.com.ua');
+  const url = new URL(cachePath, 'https://piskor.com.ua');
   url.searchParams.set('v', item.encodedSha256);
   const key = new Request(url, {method: 'GET'});
   let state = 'MISS';
@@ -124,22 +128,32 @@ async function cachedEngineeringHtml(body, item, etag, headers, cache) {
 async function precompressedHtml(request, data, env, cache) {
   const url = new URL(request.url);
   const engineering = url.pathname === ENGINEERING_HTML_ROUTE;
-  if (engineering) {
-    if (env.ENGINEERING_HTML_PRECOMPRESSED_DISABLED === 'true' || env.PUBLIC_EDGE_CACHE_ENABLED !== 'true' ||
-        request.headers.has('Authorization') || request.headers.has('X-Piskor-Authorization-Present')) return null;
+  const markosoli = url.pathname === MARKOSOLI_HTML_ROUTE;
+  const cachePath = engineering ? ENGINEERING_BROTLI_CACHE_PATH : markosoli ? MARKOSOLI_BROTLI_CACHE_PATH : null;
+  if (engineering && env.ENGINEERING_HTML_PRECOMPRESSED_DISABLED === 'true') return null;
+  if (markosoli) {
+    if (env.MARKOSOLI_HTML_PRECOMPRESSED_ENABLED !== 'true' ||
+        ['Range', 'If-Match', 'If-Unmodified-Since'].some(header => request.headers.has(header))) return null;
+    const originalEncoding = request.headers.get(MARKOSOLI_ENCODING_HEADER);
+    if (!explicitlyAcceptsBrotli(originalEncoding) ||
+        !originalEncoding.split(',').every(coding => CONTENT_CODING.test(coding.trim()))) return null;
+  }
+  if (cachePath) {
+    if (env.PUBLIC_EDGE_CACHE_ENABLED !== 'true' || request.headers.has('Authorization') ||
+        request.headers.has('X-Piskor-Authorization-Present')) return null;
   } else if (url.pathname !== HTML_ROUTE || env.HTML_PRECOMPRESSED_DISABLED === 'true') return null;
   // Cloudflare normalizes the header to br,gzip. Only its original client
   // value establishes consent to Brotli; missing/null/empty CF values do not.
   // Plain Fetch Request environments have no cf property and use the header.
-  const clientEncoding = request.cf === undefined
+  const clientEncoding = request.cf === undefined && !markosoli
     ? request.headers.get('Accept-Encoding') : request.cf?.clientAcceptEncoding;
   if (url.origin !== 'https://piskor.com.ua' || url.search ||
       !['GET', 'HEAD'].includes(request.method) || request.headers.get('Accept') === 'text/markdown' ||
       !explicitlyAcceptsBrotli(clientEncoding)) return null;
   const item = data.html?.[url.pathname];
-  const language = engineering ? 'uk' : 'en';
+  const language = cachePath ? 'uk' : 'en';
   if (!item || item.encoding !== 'br' || item.language !== language || item.revision !== data.revision ||
-      (engineering && item.quality !== 11) ||
+      (cachePath && item.quality !== 11) ||
       !/^[a-f0-9]{64}$/.test(item.sha256) || !/^[a-f0-9]{64}$/.test(item.encodedSha256) ||
       !Number.isSafeInteger(item.bytes) || item.bytes <= 0 ||
       !Number.isSafeInteger(item.encodedBytes) || item.encodedBytes <= 0 ||
@@ -147,14 +161,14 @@ async function precompressedHtml(request, data, env, cache) {
   const etag = `"sha256-${item.encodedSha256}-br"`;
   const headers = new Headers({
     'Content-Type': 'text/html; charset=utf-8', 'Content-Language': language,
-    'Content-Encoding': 'br', 'Cache-Control': engineering ?
+    'Content-Encoding': 'br', 'Cache-Control': cachePath ?
       'public, max-age=0, must-revalidate, no-transform' : 'public, max-age=600, no-transform',
     'Vary': 'Accept, Accept-Encoding', 'ETag': etag,
     'Access-Control-Allow-Origin': '*',
     'Content-Signal': 'ai-input=yes, ai-train=no, search=yes',
     'Link': DISCOVERY, 'X-Piskor-HTML-Version': data.revision, 'X-Piskor-HTML-SHA256': item.sha256,
   });
-  if (engineering) headers.set('X-Piskor-HTML-Brotli-Quality', String(item.quality));
+  if (cachePath) headers.set('X-Piskor-HTML-Brotli-Quality', String(item.quality));
   const condition = request.headers.get('If-None-Match');
   const unchanged = condition?.split(',').some(part => part.trim() === '*' || part.trim().replace(/^W\//, '') === etag);
   const status = unchanged ? 304 : 200;
@@ -167,7 +181,7 @@ async function precompressedHtml(request, data, env, cache) {
       if (body.byteLength !== item.encodedBytes) return null;
       decodedHtml.set(item, body);
     }
-    if (engineering) body = await cachedEngineeringHtml(body, item, etag, headers, cache);
+    if (cachePath) body = await cachedEncodedHtml(body, item, etag, headers, cache, cachePath);
   }
   // Cloudflare requires manual for already encoded bytes. No Content-Length:
   // Workers derives the actual transmitted size from this fixed Uint8Array.
@@ -204,7 +218,8 @@ export async function handle(request, env, context, data, dependencies = {}) {
   const originFetch = dependencies.fetch ?? fetch;
   const nowSeconds = dependencies.nowSeconds ?? Date.now() / 1000;
   const url = new URL(request.url);
-  if (url.origin === 'https://piskor.com.ua' && url.pathname === ENGINEERING_BROTLI_CACHE_PATH) {
+  if (url.origin === 'https://piskor.com.ua' &&
+      [ENGINEERING_BROTLI_CACHE_PATH, MARKOSOLI_BROTLI_CACHE_PATH].includes(url.pathname)) {
     return new Response(null, {status: 404, headers: {'Cache-Control': 'no-store'}});
   }
   const readable = request.method === 'GET' || request.method === 'HEAD';
@@ -249,7 +264,13 @@ export async function handle(request, env, context, data, dependencies = {}) {
   }
   const html = await precompressedHtml(request, data, env, documentCache);
   if (html) return html;
-  const response = await originFetch(request);
+  let originRequest = request;
+  if (url.origin === 'https://piskor.com.ua' && url.pathname === MARKOSOLI_HTML_ROUTE &&
+      request.headers.has(MARKOSOLI_ENCODING_HEADER)) {
+    originRequest = new Request(request);
+    originRequest.headers.delete(MARKOSOLI_ENCODING_HEADER);
+  }
+  const response = await originFetch(originRequest);
   const diagnostic = diagnosticParameters(request, env, data.revision, nowSeconds);
   if (!diagnostic || response.status !== 200 ||
       response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'text/html') return response;
@@ -259,7 +280,19 @@ export async function handle(request, env, context, data, dependencies = {}) {
 }
 
 export default {
-  fetch(request, env, context) {
-    return handle(request, env, context, PUBLIC_PAGE_DATA);
+  async fetch(request, env, context) {
+    const response = await handle(request, env, context, PUBLIC_PAGE_DATA);
+    const version = env.PISKOR_WORKER_VERSION?.id;
+    if (!version || !request.headers.has('Cloudflare-Workers-Version-Overrides')) return response;
+    const url = new URL(request.url);
+    if (url.origin !== 'https://piskor.com.ua' || url.pathname !== MARKOSOLI_HTML_ROUTE) return response;
+    const headers = new Headers(response.headers);
+    headers.set('X-Piskor-Worker-Version', version);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+      encodeBody: headers.has('Content-Encoding') ? 'manual' : 'automatic',
+    });
   },
 };

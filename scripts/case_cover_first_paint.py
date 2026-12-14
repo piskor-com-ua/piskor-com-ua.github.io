@@ -119,6 +119,8 @@ class VisibleFrame:
     subsampling: str = '4:4:4'
 
 
+MARKOSOLI_VAULT_UK_PAGE = Path('portfolio/2024/markosoli-vault-store/index.html')
+MARKOSOLI_VAULT_AVIF_SHA = '55c3263e4964a6c14240de92ae93e86782af1852b70348ff97c42cc45fc62a18'
 GLOSS_FRAME = VisibleFrame(
     marker='data-gloss-inline-cover',
     native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(47.985459vw, 486.51924px))',
@@ -136,6 +138,20 @@ GLOSS_FRAME = VisibleFrame(
 VISIBLE_FRAMES = {
     Path('en/portfolio/2026/gloss-nail-bar-lviv/index.html'): GLOSS_FRAME,
     Path('portfolio/2026/gloss-nail-bar-lviv/index.html'): GLOSS_FRAME,
+    MARKOSOLI_VAULT_UK_PAGE: VisibleFrame(
+        marker='data-markosoli-vault-uk-inline-cover',
+        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))',
+        native_avif='assets/responsive/case-cover/portfolio/markosoli-vault-store/markosoli-vault-store-01-768.avif',
+        native_sha=MARKOSOLI_VAULT_AVIF_SHA,
+        native_width=768,
+        fallback_url='/assets/portfolio/markosoli-vault-store/markosoli-vault-store-01-1440.webp?v=c7f8336fc8da',
+        fallback_size=(1440, 1080),
+        master='assets/portfolio/markosoli-vault-store/markosoli-vault-store-01-2200.webp',
+        master_sha='d0ddfedd0d3cd36acec96454e720ba885cb0818ab65b6441741ecaf9c3281c8a',
+        master_size=(2200, 1650),
+        crop_size=(768, 576),
+        crop_sha=MARKOSOLI_VAULT_AVIF_SHA,
+    ),
     Path('en/portfolio/2023/private-house-briukhovychi/index.html'): VisibleFrame(
         marker='data-briukhovychi-private-inline-cover',
         native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(128.80156vw, 1305.9047px))',
@@ -193,7 +209,7 @@ BERLOHA_DESKTOP_ICONS = '(width > 700px)'
 BERLOHA_TIMER_GLYPHS = '0123456789:'
 BERLOHA_TIMER_FONT_SHA = '8888de7f3f2ee6052bdc873081663eba8d457e18291b119d687b34f62c12506c'
 BERLOHA_PACKED_FONT_SHA = '51f4e2e6c185745f11d5283d14c6077acf9393be84cd316c5d7ff7020d4fb3fc'
-BERLOHA_MOBILE_ICON_SHA = '7a031e2dab9ceccaf19a0c0817c8ba79a9d75f3b59e3fef9e68265f0057b7bbe'
+INDEXED_MOBILE_ICON_SHA = '7a031e2dab9ceccaf19a0c0817c8ba79a9d75f3b59e3fef9e68265f0057b7bbe'
 BERLOHA_JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 BERLOHA_FRAME = VisibleFrame(
     marker='data-berloha-inline-cover',
@@ -476,12 +492,13 @@ def _visible_frame_icons(output, desktop_media=DESKTOP_ICON_MEDIA, *, mobile_png
 
 
 def _inline_visible_frame_dependencies(output, page, html, *,
-                                       regular_extra='', desktop_media=DESKTOP_ICON_MEDIA):
+                                       regular_extra='', desktop_media=DESKTOP_ICON_MEDIA, mobile_png=None):
     controller = (output / 'analytics-consent.js').read_text()
     html, font, _, _ = _scoped_case_roboto(output, html, controller, regular_extra=regular_extra)
     html, viewports = _prepend_font_preload(html, font)
     logos = LOGO_IMAGE.findall(html)
-    original_ico, original_png, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(output, desktop_media)
+    original_ico, original_png, desktop_ico, desktop_png, mobile_png = _visible_frame_icons(
+        output, desktop_media, mobile_png=mobile_png)
     if (viewports != 1 or len(logos) != 2 or any('fetchpriority' in _attributes(tag) for tag, _ in logos) or
             html.count(original_ico) != 1 or html.count(original_png) != 1):
         raise ValueError(f'Case is missing its original logos, icons or viewport: {page}')
@@ -498,10 +515,18 @@ def _optimize_visible_frame(output, page, profile):
             _attributes(preload).get('imagesrcset') != _attributes(source).get('srcset') or
             _attributes(preload).get('imagesizes') != _attributes(source).get('sizes')):
         raise ValueError(f'Native cover preload is not in its reviewed state: {page}')
-    payload = _encode_visible_frame(master, profile)
+    same_cover = profile.crop_sha == profile.native_sha
+    if same_cover:
+        payload = (output / profile.native_avif).read_bytes()
+        with Image.open(BytesIO(payload)) as image_file:
+            if image_file.format != 'AVIF' or image_file.size != profile.crop_size or image_file.n_frames != 1:
+                raise ValueError(f'Inline image differs from the reviewed native AVIF: {page}')
+    else:
+        payload = _encode_visible_frame(master, profile)
     html = html.replace(source, _visible_frame_source(payload, profile) + source, 1)
     html = html.replace(preload, _replace_attribute(preload, 'media', VISIBLE_FRAME_PRELOAD_MEDIA), 1)
-    html = _inline_visible_frame_dependencies(output, page, html)
+    mobile_png = _indexed_mobile_icon(output) if page.relative_to(output) == MARKOSOLI_VAULT_UK_PAGE else None
+    html = _inline_visible_frame_dependencies(output, page, html, mobile_png=mobile_png)
     _validate_visible_frame(output, page, html, profile)
     page.write_text(html)
     return len(payload)
@@ -522,7 +547,8 @@ def _validate_visible_frame(output, page, html, profile):
     if (prefix != 'data:image/avif;base64' or html.count(uri) != 1 or
             sha256(encoded).hexdigest() != profile.crop_sha or compact[0] != _visible_frame_source(encoded, profile)):
         raise ValueError(f'First frame differs from the reviewed single AVIF candidate: {page}')
-    _validate_visible_frame_dependencies(output, page, html)
+    mobile_png = _indexed_mobile_icon(output) if page.relative_to(output) == MARKOSOLI_VAULT_UK_PAGE else None
+    _validate_visible_frame_dependencies(output, page, html, mobile_png=mobile_png)
 
 
 def _validate_visible_frame_dependencies(output, page, html, desktop_media=DESKTOP_ICON_MEDIA, *, mobile_png=None):
@@ -558,15 +584,15 @@ def _berloha_frame_source(payload, sizes):
             f'sizes="{sizes}" {BERLOHA_FRAME.marker}>')
 
 
-def _berloha_mobile_icon(output):
+def _indexed_mobile_icon(output):
     path = Path(__file__).with_name('case_cover_assets') / 'berloha-mobile-favicon.png'
     replacement = path.read_bytes()
-    if sha256(replacement).hexdigest() != BERLOHA_MOBILE_ICON_SHA:
-        raise ValueError('Berloha mobile favicon changed its reviewed PNG bytes')
+    if sha256(replacement).hexdigest() != INDEXED_MOBILE_ICON_SHA:
+        raise ValueError('Indexed mobile favicon changed its reviewed PNG bytes')
     with Image.open(output / FAVICON_PNG) as original, Image.open(BytesIO(replacement)) as image:
         if (image.format != 'PNG' or image.size != original.size or
                 image.convert('RGBA').tobytes() != original.convert('RGBA').tobytes()):
-            raise ValueError('Berloha mobile favicon changed its original pixels')
+            raise ValueError('Indexed mobile favicon changed its original pixels')
     return replacement
 
 
@@ -596,7 +622,7 @@ def _optimize_berloha_transport(output, html):
     font = b64decode(font_uri.split(',', 1)[1], validate=True)
     html = html.replace(font_uri, asset_data_uri('font/woff2', _repack_berloha_font(font)))
     *_, original_icon = _visible_frame_icons(output, BERLOHA_DESKTOP_ICONS)
-    *_, indexed_icon = _visible_frame_icons(output, BERLOHA_DESKTOP_ICONS, mobile_png=_berloha_mobile_icon(output))
+    *_, indexed_icon = _visible_frame_icons(output, BERLOHA_DESKTOP_ICONS, mobile_png=_indexed_mobile_icon(output))
     if html.count(original_icon) != 1:
         raise ValueError('Berloha requires the reviewed inline mobile icon')
     html = html.replace(original_icon, indexed_icon, 1)
@@ -645,7 +671,7 @@ def _validate_berloha_cover(output, page, html):
             compact[0] != _berloha_frame_source(encoded, _attributes(source)['sizes'])):
         raise ValueError('Berloha inline AVIF differs from the reviewed original frame')
     _validate_visible_frame_dependencies(output, page, html, BERLOHA_DESKTOP_ICONS,
-                                         mobile_png=_berloha_mobile_icon(output))
+                                         mobile_png=_indexed_mobile_icon(output))
     font_uri, = set(FONT_URI.findall(html))
     if (html.count(font_uri) != 3 or
             sha256(b64decode(font_uri.split(',', 1)[1], validate=True)).hexdigest() != BERLOHA_PACKED_FONT_SHA):

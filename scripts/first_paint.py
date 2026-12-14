@@ -637,15 +637,28 @@ def validate_page_inline_scripts(output, page, html):
     actual = re.findall(r'<script\b[^>]*\b' + PAGE_INLINE_MARKER + r'=["\']([^"\']+)["\']', html, re.I)
     if tuple(actual) != names or HOME_INLINE_MARKER in html:
         raise ValueError('Page inline controller coverage/order differs')
-    closing = list(re.finditer(r'</body\s*>', html, re.I))
+    closing = list(BODY_END.finditer(html))
+    if len(closing) != 1:
+        raise ValueError('Page inline source/hash/DOM-ready wrapper/body position differs')
+    controller_end = closing[0].start()
+    relative_path = Path(page).relative_to(output)
+    from case_cover_first_paint import BERLOHA_JSON_LD, BERLOHA_PAGE
+    if relative_path == BERLOHA_PAGE:
+        schema = BERLOHA_JSON_LD.search(html)
+        if schema is not None and schema.end() == controller_end:
+            data = json.loads(schema[1])
+            if not isinstance(data, dict) or data.get('@context') != 'https://schema.org':
+                raise ValueError('Unexpected Berloha structured data after the page controllers')
+            controller_end = schema.start()
+    before_end = html[:controller_end]
     expected = payload
-    if len(closing) == 1 and not html[:closing[0].start()].endswith(expected):
+    if not before_end.endswith(expected):
         from case_minification import MINIFIED_CASES, minify_fragment
-        if Path(page).relative_to(output).as_posix() in MINIFIED_CASES | ENGINEERING_INLINE_PAGES | LANDING_PAGES | CATALOG_FIRST_PAINT_PROFILES.keys():
+        if relative_path.as_posix() in MINIFIED_CASES | ENGINEERING_INLINE_PAGES | LANDING_PAGES | CATALOG_FIRST_PAINT_PROFILES.keys():
             # The source hashes and once/DOM-ready wrapper remain part of the
             # exact canonical transform; never accept a caller-supplied digest.
             expected = minify_fragment(payload)
-    if len(closing) != 1 or not html[:closing[0].start()].endswith(expected):
+    if not before_end.endswith(expected):
         raise ValueError('Page inline source/hash/DOM-ready wrapper/body position differs')
     for attrs, ancestry, inert in _page_script_tags(html):
         if PAGE_INLINE_MARKER in dict(attrs) and (ancestry != ('html', 'body') or inert):

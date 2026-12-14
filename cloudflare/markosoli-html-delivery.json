@@ -15,23 +15,5 @@
       },
       "enabled": true
     }
-  ],
-  "response_header_rule": {
-    "phase": "http_response_headers_transform",
-    "description": "Markosoli Vault UA HTML response delivery",
-    "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path eq \"/portfolio/2024/markosoli-vault-store/\" and http.request.method in {\"GET\" \"HEAD\"} and http.response.code in {200 304} and http.response.content_type.media_type eq \"text/html\")",
-    "action": "rewrite",
-    "action_parameters": {
-      "headers": {
-        "speculation-rules": {
-          "operation": "remove"
-        },
-        "vary": {
-          "operation": "set",
-          "value": "Accept-Encoding, Accept"
-        }
-      }
-    },
-    "enabled": true
-  }
+  ]
 }

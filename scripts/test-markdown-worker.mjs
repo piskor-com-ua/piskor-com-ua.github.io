@@ -630,4 +630,40 @@ test('actual generated artifact: every generated route/mode and direct MD matche
       assert.equal(encoded.length, metadata.encodedBytes);
     } else assert.equal(encoded.length, 0);
   }
+  const markosoli = '/portfolio/2024/markosoli-vault-store/';
+  const markosoliHtml = fs.readFileSync(path.join(site, markosoli, 'index.html'));
+  const markosoliRelease = manifest.html_representations[markosoli];
+  const workerVersion = '00000000-0000-4000-8000-000000000001';
+  const markosoliEnv = {...edgeEnv, MARKOSOLI_HTML_PRECOMPRESSED_ENABLED: 'true', PISKOR_WORKER_VERSION: {id: workerVersion}};
+  for (const override of [false, true]) {
+    const headers = {'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br'};
+    if (override) headers['Cloudflare-Workers-Version-Overrides'] = `piskor-markdown="${workerVersion}"`;
+    const request = new Request(origin + markosoli, {headers});
+    Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: 'br'}});
+    const response = await module.default.fetch(request, markosoliEnv, {});
+    assert.equal(response.headers.get('Vary'), 'Accept, Accept-Encoding');
+    assert.equal(response.headers.get('X-Piskor-Worker-Version'), override ? workerVersion : null);
+    const encoded = Buffer.from(await response.arrayBuffer());
+    assert.equal(digest(encoded), markosoliRelease.encodedSha256);
+    assert.deepEqual(brotliDecompressSync(encoded), markosoliHtml);
+  }
+  const originalFetch = globalThis.fetch;
+  const partial = new Response(Buffer.alloc(16), {status: 206, headers: {
+    'Content-Encoding': 'gzip', 'Content-Length': '16', 'Content-Range': 'bytes 0-15/1000',
+  }});
+  const partialRequest = new Request(origin + markosoli, {headers: {
+    'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br',
+    'Cloudflare-Workers-Version-Overrides': `piskor-markdown="${workerVersion}"`, Range: 'bytes=0-15',
+  }});
+  Object.defineProperty(partialRequest, 'cf', {value: {clientAcceptEncoding: 'br'}});
+  globalThis.fetch = request => {
+    assert.equal(request.headers.get('Range'), 'bytes=0-15');
+    assert.equal(request.headers.has('X-Piskor-Markosoli-Accept-Encoding'), false);
+    return partial;
+  };
+  try {
+    assert.equal(await module.default.fetch(partialRequest, markosoliEnv, {}), partial);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

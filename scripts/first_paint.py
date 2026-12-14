@@ -609,6 +609,13 @@ def validate_page_inline_scripts(output, page, html):
         if Path(page).relative_to(output).as_posix() != ROUTE or profile != 'case':
             raise ValueError('Zabava tools delivery is restricted to its reviewed route')
         payload = transform_critical_payload(output, payload)
+    from case_minification import CASE_LOCALE_TOOL_PAGES, CASE_LOCALE_TOOLS_MARKER, validate_localized_case_consent
+    if CASE_LOCALE_TOOLS_MARKER in html:
+        from zabava_first_paint import transform_critical_payload
+        if Path(page).relative_to(output).as_posix() not in CASE_LOCALE_TOOL_PAGES or profile != 'case':
+            raise ValueError('English consent and lazy tools are restricted to the reviewed cases')
+        validate_localized_case_consent(output, html)
+        payload = transform_critical_payload(output, payload, marker=CASE_LOCALE_TOOLS_MARKER)
     from landing_minification import LANDING_PAGES, LANDING_TOOLS_MARKER
     if LANDING_TOOLS_MARKER in html:
         from zabava_first_paint import transform_critical_payload

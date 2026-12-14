@@ -116,6 +116,47 @@ class CaseMinificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Stale generated'):
             validate_page_inline_scripts(self.root, self.page, html)
 
+    def test_reviewed_english_case_compiles_exact_consent_and_reuses_existing_executor(self):
+        from case_minification import CASE_LOCALE_TOOL_PAGES, CASE_LOCALE_TOOLS_MARKER
+        from zabava_first_paint import _lazy_tools
+
+        route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
+        self.assertEqual(CASE_LOCALE_TOOL_PAGES, {route})
+        consent_source = self.root / 'analytics-consent.js'
+        source_bytes = consent_source.read_bytes()
+        executor = _lazy_tools(self.root)
+        module = self.root / executor['filename']
+        module.parent.mkdir(parents=True)
+        module.write_text(executor['implementation'])
+        original = self.page.read_text()
+        target = self.root / route
+        target.parent.mkdir(parents=True)
+        target.write_text(original)
+        translation = self.root / route.removeprefix('en/')
+        translation.parent.mkdir(parents=True)
+        translation.write_text(original.replace('lang="en"', 'lang="uk"'))
+
+        self.assertEqual(minify_reviewed_cases(self.root), 3)
+        self.assertEqual(self.page.read_text(), minify_fragment(original))
+        self.assertEqual(translation.read_text(), minify_fragment(original.replace('lang="en"', 'lang="uk"')))
+        updated = target.read_text()
+        self.assertIn(CASE_LOCALE_TOOLS_MARKER, updated)
+        self.assertIn('Your privacy choices', updated)
+        self.assertNotIn('Ваш вибір щодо аналітики', updated)
+        self.assertIn(executor['filename'], updated)
+        validate_page_inline_scripts(self.root, target, updated)
+        with self.assertRaisesRegex(ValueError, 'restricted'):
+            validate_page_inline_scripts(self.root, translation, updated)
+        with self.assertRaisesRegex(ValueError, 'exact English specialization'):
+            validate_page_inline_scripts(self.root, target,
+                                         updated.replace('Your privacy choices', 'Changed privacy choices'))
+        self.assertEqual(minify_reviewed_cases(self.root), 0)
+        self.assertEqual(consent_source.read_bytes(), source_bytes)
+        self.assertEqual(module.read_text(), executor['implementation'])
+        module.unlink()
+        with self.assertRaisesRegex(ValueError, 'Missing prepared shared'):
+            validate_page_inline_scripts(self.root, target, updated)
+
 
 if __name__ == '__main__':
     unittest.main()

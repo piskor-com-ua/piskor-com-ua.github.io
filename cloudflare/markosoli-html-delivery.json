@@ -1,0 +1,32 @@
+{
+  "phase": "http_request_late_transform",
+  "rules": [
+    {
+      "description": "Clear the Markosoli HTML encoding signal",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path eq \"/portfolio/2024/markosoli-vault-store/\" and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
+      "action": "rewrite",
+      "action_parameters": {
+        "headers": {
+          "x-piskor-markosoli-accept-encoding": {
+            "operation": "remove"
+          }
+        }
+      },
+      "enabled": true
+    },
+    {
+      "description": "Copy the original Markosoli HTML encoding",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path eq \"/portfolio/2024/markosoli-vault-store/\" and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"} and not http.request.headers.truncated)",
+      "action": "rewrite",
+      "action_parameters": {
+        "headers": {
+          "x-piskor-markosoli-accept-encoding": {
+            "operation": "set",
+            "expression": "join(raw.http.request.headers[\"accept-encoding\"], \",\")"
+          }
+        }
+      },
+      "enabled": true
+    }
+  ]
+}

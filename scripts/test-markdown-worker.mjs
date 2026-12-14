@@ -330,6 +330,75 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
   assert.equal(markdown.headers.get('X-Piskor-Edge-Purge-Prefix'), 'piskor.com.ua/agent-markdown/index.md');
 });
 
+test('Markosoli Brotli 11 requires both platform and overwritten request encoding signals', async () => {
+  const route = '/portfolio/2024/markosoli-vault-store/';
+  const prefix = '/.well-known/piskor-cache/markosoli-vault-store-uk.br';
+  const marker = 'X-Piskor-Markosoli-Accept-Encoding';
+  const cache = new PublicDocumentCache();
+  const env = {...edgeEnv, MARKOSOLI_HTML_PRECOMPRESSED_ENABLED: 'true'};
+  const item = {...htmlItem, quality: 11, language: 'uk'};
+  const source = {...data, pages: {...data.pages, [route]: {markdown: '/agent-markdown/index.md'}},
+    html: {[route]: item}};
+  const fallback = () => new Response('origin');
+  const makeRequest = (path, clientEncoding, headerValue, options = {}) => {
+    const headers = new Headers({'Accept-Encoding': 'br, gzip', ...options.headers});
+    if (headerValue !== undefined) headers.set(marker, headerValue);
+    const request = new Request(origin + path, {method: options.method, headers});
+    Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: clientEncoding}});
+    return request;
+  };
+  for (const value of [undefined, '', '*', 'gzip', 'br;q=0', 'br;q=x', 'br,br;q=0', 'br,gzip;q=bad']) {
+    const response = await handle(makeRequest(route, 'br,gzip', value), env, {}, source, {
+      cache, fetch: seen => {
+        assert.equal(seen.headers.has(marker), false);
+        return fallback();
+      },
+    });
+    assert.equal(await response.text(), 'origin');
+  }
+  const fallbackCases = [
+    [makeRequest(route, 'gzip', 'br'), env],
+    [new Request(origin + route, {headers: {'Accept-Encoding': 'br', [marker]: 'br'}}), env],
+    [makeRequest(route, 'br', 'br'), edgeEnv],
+    [makeRequest(route, 'br', 'br', {headers: {Authorization: ''}}), env],
+    [makeRequest(route, 'br', 'br', {headers: {'X-Piskor-Authorization-Present': '1'}}), env],
+    [makeRequest(route, 'br', 'br', {headers: {Range: 'bytes=0-29'}}), env],
+    [makeRequest(route, 'br', 'br', {headers: {'If-Match': '"other"'}}), env],
+    [makeRequest(route, 'br', 'br', {headers: {'If-Unmodified-Since': 'Fri, 11 Dec 2026 10:00:00 GMT'}}), env],
+    [makeRequest(route + '?utm_source=probe', 'br', 'br'), env],
+    [makeRequest(route, 'br', 'br', {method: 'POST'}), env],
+  ];
+  for (const [request, environment] of fallbackCases) {
+    const response = await handle(request, environment, {}, source, {cache, fetch: fallback});
+    assert.equal(await response.text(), 'origin');
+  }
+  assert.equal(cache.writes, 0);
+  assert.equal(cache.matches, 0);
+  for (const state of ['MISS', 'HIT']) {
+    const response = await handle(makeRequest(route, 'br,gzip', 'br;q=0.5,gzip'), env, {}, source,
+      {cache, fetch: fallback});
+    assert.equal(response.headers.get('X-Piskor-Edge-Cache'), state);
+    assert.equal(response.headers.get('X-Piskor-Edge-TTL'), '2678400');
+    assert.equal(response.headers.get('Content-Encoding'), 'br');
+    assert.equal(response.headers.get('Content-Language'), 'uk');
+    assert.deepEqual(brotliDecompressSync(Buffer.from(await response.arrayBuffer())), sourceHtml);
+  }
+  const storedKey = origin + prefix + '?v=' + item.encodedSha256;
+  assert.equal(cache.entries.get(storedKey).headers.get('Content-Encoding'), null);
+  const head = await handle(makeRequest(route, 'br', 'br', {method: 'HEAD'}), env, {}, source,
+    {cache, fetch: fallback});
+  assert.equal(head.headers.get('Content-Encoding'), 'br');
+  assert.equal(await head.text(), '');
+  const conditional = makeRequest(route, 'br', 'br', {headers: {'If-None-Match': head.headers.get('ETag')}});
+  assert.equal((await handle(conditional, env, {}, source, {cache, fetch: fallback})).status, 304);
+  const markdown = makeRequest(route, 'br', 'br', {headers: {Accept: 'text/markdown'}});
+  const document = await handle(markdown, env, {}, source, {cache, fetch: fallback});
+  assert.equal(document.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
+  const inaccessible = await handle(new Request(storedKey), env, {}, source, {cache, fetch: fallback});
+  assert.equal(inaccessible.status, 404);
+  assert.equal(inaccessible.headers.get('Cache-Control'), 'no-store');
+});
+
 test('portfolio diagnostic marks a query on the negotiated response without changing the edge copy', async () => {
   const cache = new PublicDocumentCache();
   const env = {...edgeEnv, MD_DIAGNOSTIC_START: '1800000000'};

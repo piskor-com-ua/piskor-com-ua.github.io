@@ -25,6 +25,7 @@ MINIFIED_CASES = frozenset(
     # Current mobile PSI cohort: this case is outside the historical 39 routes.
     'portfolio/2024/domazhyr-house/index.html',
     'portfolio/2024/stavova-apartment/index.html',
+    'portfolio/2024/markosoli-vault-store/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
@@ -39,7 +40,10 @@ CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2023/two-storey-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
-CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | {'portfolio/2026/gloss-nail-bar-lviv/index.html'}
+CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | {
+    'portfolio/2024/markosoli-vault-store/index.html',
+    'portfolio/2026/gloss-nail-bar-lviv/index.html',
+}
 CASE_LOCALE_TOOLS_MARKER = 'data-case-executor-tools'
 
 

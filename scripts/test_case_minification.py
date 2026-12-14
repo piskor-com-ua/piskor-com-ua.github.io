@@ -30,6 +30,7 @@ class CaseMinificationTests(unittest.TestCase):
         expected.add('portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2024/domazhyr-house/index.html')
         expected.add('portfolio/2024/stavova-apartment/index.html')
+        expected.add('portfolio/2024/markosoli-vault-store/index.html')
         expected.add('portfolio/2025/continental-apartment/index.html')
         expected.add('portfolio/2026/roksoliany-apartment/index.html')
         self.assertEqual(MINIFIED_CASES, expected)
@@ -202,7 +203,10 @@ class CaseMinificationTests(unittest.TestCase):
         from zabava_first_paint import _lazy_tools
 
         route = 'portfolio/2026/gloss-nail-bar-lviv/index.html'
-        self.assertEqual(CASE_EXECUTOR_TOOL_PAGES - CASE_LOCALE_TOOL_PAGES, {route})
+        self.assertEqual(CASE_EXECUTOR_TOOL_PAGES - CASE_LOCALE_TOOL_PAGES, {
+            route,
+            'portfolio/2024/markosoli-vault-store/index.html',
+        })
         data = _lazy_tools(self.root)
         module = self.root / data['filename']
         module.parent.mkdir(parents=True)

@@ -144,6 +144,8 @@ def purge_plan(current, previous=None):
     html_encoding_prefixes = []
     if 'engineering-automation/index.html' in affected:
         html_encoding_prefixes.append(urlsplit(current['origin']).netloc + '/.well-known/piskor-cache/engineering-automation.br')
+    if 'portfolio/2024/markosoli-vault-store/index.html' in affected:
+        html_encoding_prefixes.append(urlsplit(current['origin']).netloc + '/.well-known/piskor-cache/markosoli-vault-store-uk.br')
     policy = json.loads(POLICY.read_text())
     # Retire only versions whose underlying bytes changed or disappeared.
     # Query strings remain part of the key; don't purge an unchanged version.

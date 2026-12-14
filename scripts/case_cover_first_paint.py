@@ -116,6 +116,7 @@ class VisibleFrame:
     crop_size: tuple[int, int]
     crop_sha: str
     quality: int = 52
+    subsampling: str = '4:4:4'
 
 
 GLOSS_FRAME = VisibleFrame(
@@ -176,8 +177,9 @@ VISIBLE_FRAMES = {
         master_sha='4cf7589b16d590267d60fb35b7ba697398c478eb3329d874a737ac9eb1a0ec2c',
         master_size=(2200, 1650),
         crop_size=(650, 528),
-        crop_sha='c9be4913a82440be2811bd5057972f872dfc062372d69e356613e69c4e232f93',
+        crop_sha='398141ccac65066853f16cf4590eb68feeb2d148e34c885d8bd91d00feb646da',
         quality=54,
+        subsampling='4:2:0',
     ),
 }
 BERLOHA_PAGE = Path('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
@@ -445,7 +447,8 @@ def _encode_visible_frame(master, profile):
         box = tuple(map(float, (left, top, left + crop_width, top + crop_height)))
         cropped = original.convert('RGB').resize(profile.crop_size, Image.Resampling.LANCZOS, box=box)
     encoded = BytesIO()
-    cropped.save(encoded, 'AVIF', quality=profile.quality, subsampling='4:4:4', speed=3, max_threads=1)
+    cropped.save(encoded, 'AVIF', quality=profile.quality, subsampling=profile.subsampling,
+                 range='full', speed=3, max_threads=1)
     payload = encoded.getvalue()
     if sha256(payload).hexdigest() != profile.crop_sha:
         raise ValueError(f'AVIF encoder did not produce the reviewed visible frame: {profile.master}')

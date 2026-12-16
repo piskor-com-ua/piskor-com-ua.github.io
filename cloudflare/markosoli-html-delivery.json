@@ -23,7 +23,7 @@
       "language": "en",
       "cachePath": "/.well-known/piskor-cache/avalon-holiday-apartment-en.br",
       "enableVar": "AVALON_HOLIDAY_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 13800
+      "maxBytes": 14500
     },
     "/portfolio/2025/neoclassic-apartment/": {
       "language": "uk",

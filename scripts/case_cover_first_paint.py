@@ -92,11 +92,14 @@ FAVICON_ICO = re.compile(r'(<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0
 DESKTOP_ICON_MEDIA = '(min-width: 701px)'
 VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
 FONT_URI = re.compile(r'data:font/woff2;base64,[A-Za-z0-9+/=]+')
-VISIBLE_FRAME_MEDIA = '(390px <= width <= 413px) and (resolution: 1.75dppx) and (scripting: enabled)'
-VISIBLE_FRAME_PRELOAD_MEDIA = (
-    '(width <= 700px) and ((width < 390px) or (width > 413px) or '
-    '(resolution < 1.75dppx) or (resolution > 1.75dppx) or (not (scripting: enabled)))'
-)
+def _visible_frame_media(max_width):
+    cover = f'(390px <= width <= {max_width}px) and (resolution: 1.75dppx) and (scripting: enabled)'
+    preload = (f'(width <= 700px) and ((width < 390px) or (width > {max_width}px) or '
+               '(resolution < 1.75dppx) or (resolution > 1.75dppx) or (not (scripting: enabled)))')
+    return cover, preload
+
+
+VISIBLE_FRAME_MEDIA, VISIBLE_FRAME_PRELOAD_MEDIA = _visible_frame_media(413)
 VISIBLE_FRAME_PNG_SHA = '9efda01b649597da4f7985c34681e697421c114bf238732e0ed9f464bec873d3'
 VISIBLE_FRAME_ICO_SHA = '9b421218f6e0210a30ce30735c70cad51790ef8cbdc6eb22d4345fa0577576f3'
 
@@ -117,6 +120,7 @@ class VisibleFrame:
     crop_sha: str
     quality: int = 52
     subsampling: str = '4:4:4'
+    max_width: int = 413
 
 
 MARKOSOLI_VAULT_UK_PAGE = Path('portfolio/2024/markosoli-vault-store/index.html')
@@ -136,6 +140,21 @@ GLOSS_FRAME = VisibleFrame(
     crop_sha='768545124b6c9d1c4c0fb1ea73e25cda9232ec79353117c9976ec03ef59888d3',
 )
 VISIBLE_FRAMES = {
+    Path('portfolio/2025/zamartynivska-apartment/index.html'): VisibleFrame(
+        marker='data-zamartynivska-uk-inline-cover',
+        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))',
+        native_avif='assets/responsive/case-cover/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-768.avif',
+        native_sha='ecfca25b6e204ce1ca219ed85977df0a98cdf79641f2c1acdf7dfe217e7c526f',
+        native_width=768,
+        fallback_url='/assets/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-1440.webp?v=cfc6a8c94a26',
+        fallback_size=(1440, 1080),
+        master='assets/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-2200.webp',
+        master_sha='183b536fbecb4f9029a44ba837f468cd3a339c6ebcc671946862fa4020aa5f71',
+        master_size=(2200, 1650),
+        crop_size=(768, 576),
+        crop_sha='ecfca25b6e204ce1ca219ed85977df0a98cdf79641f2c1acdf7dfe217e7c526f',
+        max_width=420,
+    ),
     Path('en/portfolio/2026/gloss-nail-bar-lviv/index.html'): GLOSS_FRAME,
     Path('portfolio/2026/gloss-nail-bar-lviv/index.html'): GLOSS_FRAME,
     MARKOSOLI_VAULT_UK_PAGE: VisibleFrame(
@@ -473,7 +492,8 @@ def _encode_visible_frame(master, profile):
 
 def _visible_frame_source(payload, profile):
     uri = asset_data_uri('image/avif', payload)
-    return (f'<source type="image/avif" media="{VISIBLE_FRAME_MEDIA}" srcset="{uri} {profile.crop_size[0]}w" '
+    media, _ = _visible_frame_media(profile.max_width)
+    return (f'<source type="image/avif" media="{media}" srcset="{uri} {profile.crop_size[0]}w" '
             f'sizes="calc(100vw - 48px)" {profile.marker}>')
 
 
@@ -524,7 +544,8 @@ def _optimize_visible_frame(output, page, profile):
     else:
         payload = _encode_visible_frame(master, profile)
     html = html.replace(source, _visible_frame_source(payload, profile) + source, 1)
-    html = html.replace(preload, _replace_attribute(preload, 'media', VISIBLE_FRAME_PRELOAD_MEDIA), 1)
+    _, preload_media = _visible_frame_media(profile.max_width)
+    html = html.replace(preload, _replace_attribute(preload, 'media', preload_media), 1)
     mobile_png = _indexed_mobile_icon(output) if page.relative_to(output) == MARKOSOLI_VAULT_UK_PAGE else None
     html = _inline_visible_frame_dependencies(output, page, html, mobile_png=mobile_png)
     _validate_visible_frame(output, page, html, profile)
@@ -535,9 +556,10 @@ def _optimize_visible_frame(output, page, profile):
 def _validate_visible_frame(output, page, html, profile):
     picture, source, image, preload, _ = _cover_tags(html)
     _visible_frame_inputs(output, page, html, source, image, profile)
+    _, preload_media = _visible_frame_media(profile.max_width)
     compact = re.findall(r'<source\b[^>]*\b' + profile.marker + r'\b[^>]*>', picture)
     if (len(compact) != 1 or html.count(profile.marker) != 1 or compact[0] + source not in picture or
-            unescape(_attributes(preload).get('media', '')) != VISIBLE_FRAME_PRELOAD_MEDIA or
+            unescape(_attributes(preload).get('media', '')) != preload_media or
             _attributes(preload).get('imagesrcset') != _attributes(source).get('srcset') or
             _attributes(preload).get('imagesizes') != _attributes(source).get('sizes')):
         raise ValueError(f'Compact source must precede the native fallback and match its preload guard: {page}')

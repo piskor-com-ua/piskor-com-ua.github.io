@@ -330,14 +330,16 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
   assert.equal(markdown.headers.get('X-Piskor-Edge-Purge-Prefix'), 'piskor.com.ua/agent-markdown/index.md');
 });
 
-test('Markosoli Brotli 11 requires both platform and overwritten request encoding signals', async () => {
-  const route = '/portfolio/2024/markosoli-vault-store/';
-  const prefix = '/.well-known/piskor-cache/markosoli-vault-store-uk.br';
+const deliveryProfiles = JSON.parse(fs.readFileSync(new URL('../cloudflare/markosoli-html-delivery.json', import.meta.url))).profiles;
+for (const [route, profile] of Object.entries(deliveryProfiles)) {
+  test(`Scoped Brotli delivery honors encoding and cache boundaries for ${route}`, async () => {
+  const prefix = profile.cachePath;
   const marker = 'X-Piskor-Markosoli-Accept-Encoding';
   const cache = new PublicDocumentCache();
-  const env = {...edgeEnv, MARKOSOLI_HTML_PRECOMPRESSED_ENABLED: 'true'};
-  const item = {...htmlItem, quality: 11, language: 'uk'};
+  const env = {...edgeEnv, [profile.enableVar]: 'true'};
+  const item = {...htmlItem, quality: 11, language: profile.language};
   const source = {...data, pages: {...data.pages, [route]: {markdown: '/agent-markdown/index.md'}},
+    scopedHtml: {[route]: profile},
     html: {[route]: item}};
   const fallback = () => new Response('origin');
   const makeRequest = (path, clientEncoding, headerValue, options = {}) => {
@@ -382,7 +384,7 @@ test('Markosoli Brotli 11 requires both platform and overwritten request encodin
     assert.equal(response.headers.get('X-Piskor-Edge-Cache'), state);
     assert.equal(response.headers.get('X-Piskor-Edge-TTL'), '2678400');
     assert.equal(response.headers.get('Content-Encoding'), 'br');
-    assert.equal(response.headers.get('Content-Language'), 'uk');
+    assert.equal(response.headers.get('Content-Language'), profile.language);
     assert.deepEqual(brotliDecompressSync(Buffer.from(await response.arrayBuffer())), sourceHtml);
   }
   const storedKey = origin + prefix + '?v=' + item.encodedSha256;
@@ -400,6 +402,7 @@ test('Markosoli Brotli 11 requires both platform and overwritten request encodin
   assert.equal(inaccessible.status, 404);
   assert.equal(inaccessible.headers.get('Cache-Control'), 'no-store');
 });
+}
 
 test('portfolio diagnostic marks a query on the negotiated response without changing the edge copy', async () => {
   const cache = new PublicDocumentCache();

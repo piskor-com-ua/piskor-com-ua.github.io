@@ -4,9 +4,8 @@ const DISCOVERY = '</.well-known/ard.json>; rel="ard"; type="application/ard+jso
 const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
 const ENGINEERING_HTML_ROUTE = '/engineering-automation/';
 const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-automation.br';
-const MARKOSOLI_HTML_ROUTE = '/portfolio/2024/markosoli-vault-store/';
-const MARKOSOLI_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/markosoli-vault-store-uk.br';
-const MARKOSOLI_ENCODING_HEADER = 'X-Piskor-Markosoli-Accept-Encoding';
+// Keep the wire header used by the active, shared Cloudflare request rule.
+const ORIGINAL_ENCODING_HEADER = 'X-Piskor-Markosoli-Accept-Encoding';
 const COMPLETE_HEADERS = 'false:';
 const CONTENT_CODING = /^[!#$%&'*+.^_`|~\w-]+(?:\s*;\s*q\s*=\s*(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i;
 const PORTFOLIO_CATALOGS = new Set(['/portfolio/', '/en/portfolio/']);
@@ -128,14 +127,16 @@ async function cachedEncodedHtml(body, item, etag, headers, cache, cachePath) {
 
 async function precompressedHtml(request, data, env, cache) {
   const url = new URL(request.url);
+  if (url.origin !== 'https://piskor.com.ua' || url.search || !['GET', 'HEAD'].includes(request.method) ||
+      request.headers.get('Accept') === 'text/markdown') return null;
   const engineering = url.pathname === ENGINEERING_HTML_ROUTE;
-  const markosoli = url.pathname === MARKOSOLI_HTML_ROUTE;
-  const cachePath = engineering ? ENGINEERING_BROTLI_CACHE_PATH : markosoli ? MARKOSOLI_BROTLI_CACHE_PATH : null;
+  const profile = data.scopedHtml?.[url.pathname];
+  const cachePath = engineering ? ENGINEERING_BROTLI_CACHE_PATH : profile?.cachePath;
   if (engineering && env.ENGINEERING_HTML_PRECOMPRESSED_DISABLED === 'true') return null;
-  if (markosoli) {
-    if (env.MARKOSOLI_HTML_PRECOMPRESSED_ENABLED !== 'true' ||
+  if (profile) {
+    if (env[profile.enableVar] !== 'true' ||
         ['Range', 'If-Match', 'If-Unmodified-Since'].some(header => request.headers.has(header))) return null;
-    const signal = request.headers.get(MARKOSOLI_ENCODING_HEADER);
+    const signal = request.headers.get(ORIGINAL_ENCODING_HEADER);
     if (!signal?.startsWith(COMPLETE_HEADERS)) return null;
     const originalEncoding = signal.slice(COMPLETE_HEADERS.length);
     if (!explicitlyAcceptsBrotli(originalEncoding) ||
@@ -148,18 +149,17 @@ async function precompressedHtml(request, data, env, cache) {
   // Cloudflare normalizes the header to br,gzip. Only its original client
   // value establishes consent to Brotli; missing/null/empty CF values do not.
   // Plain Fetch Request environments have no cf property and use the header.
-  const clientEncoding = request.cf === undefined && !markosoli
+  const clientEncoding = request.cf === undefined && !profile
     ? request.headers.get('Accept-Encoding') : request.cf?.clientAcceptEncoding;
-  if (url.origin !== 'https://piskor.com.ua' || url.search ||
-      !['GET', 'HEAD'].includes(request.method) || request.headers.get('Accept') === 'text/markdown' ||
-      !explicitlyAcceptsBrotli(clientEncoding)) return null;
+  if (!explicitlyAcceptsBrotli(clientEncoding)) return null;
   const item = data.html?.[url.pathname];
-  const language = cachePath ? 'uk' : 'en';
+  const language = profile?.language ?? (engineering ? 'uk' : 'en');
   if (!item || item.encoding !== 'br' || item.language !== language || item.revision !== data.revision ||
       (cachePath && item.quality !== 11) ||
       !/^[a-f0-9]{64}$/.test(item.sha256) || !/^[a-f0-9]{64}$/.test(item.encodedSha256) ||
       !Number.isSafeInteger(item.bytes) || item.bytes <= 0 ||
       !Number.isSafeInteger(item.encodedBytes) || item.encodedBytes <= 0 ||
+      (profile && item.encodedBytes > profile.maxBytes) ||
       typeof item.bodyBase64 !== 'string') return null;
   const etag = `"sha256-${item.encodedSha256}-br"`;
   const headers = new Headers({
@@ -222,7 +222,8 @@ export async function handle(request, env, context, data, dependencies = {}) {
   const nowSeconds = dependencies.nowSeconds ?? Date.now() / 1000;
   const url = new URL(request.url);
   if (url.origin === 'https://piskor.com.ua' &&
-      [ENGINEERING_BROTLI_CACHE_PATH, MARKOSOLI_BROTLI_CACHE_PATH].includes(url.pathname)) {
+      (url.pathname === ENGINEERING_BROTLI_CACHE_PATH ||
+       Object.values(data.scopedHtml ?? {}).some(profile => profile.cachePath === url.pathname))) {
     return new Response(null, {status: 404, headers: {'Cache-Control': 'no-store'}});
   }
   const readable = request.method === 'GET' || request.method === 'HEAD';
@@ -268,10 +269,10 @@ export async function handle(request, env, context, data, dependencies = {}) {
   const html = await precompressedHtml(request, data, env, documentCache);
   if (html) return html;
   let originRequest = request;
-  if (url.origin === 'https://piskor.com.ua' && url.pathname === MARKOSOLI_HTML_ROUTE &&
-      request.headers.has(MARKOSOLI_ENCODING_HEADER)) {
+  if (url.origin === 'https://piskor.com.ua' && data.scopedHtml?.[url.pathname] &&
+      request.headers.has(ORIGINAL_ENCODING_HEADER)) {
     originRequest = new Request(request);
-    originRequest.headers.delete(MARKOSOLI_ENCODING_HEADER);
+    originRequest.headers.delete(ORIGINAL_ENCODING_HEADER);
   }
   const response = await originFetch(originRequest);
   const diagnostic = diagnosticParameters(request, env, data.revision, nowSeconds);
@@ -291,7 +292,7 @@ export default {
     const brotli = response.headers.get('X-Piskor-HTML-Brotli-Quality') === '11';
     if (!version && !brotli) return response;
     const url = new URL(request.url);
-    if (url.origin !== 'https://piskor.com.ua' || url.pathname !== MARKOSOLI_HTML_ROUTE) return response;
+    if (url.origin !== 'https://piskor.com.ua' || !PUBLIC_PAGE_DATA.scopedHtml?.[url.pathname]) return response;
     const headers = new Headers(response.headers);
     if (version) headers.set('X-Piskor-Worker-Version', version);
     // Use the same encoded stream for ordinary and version-selected requests.

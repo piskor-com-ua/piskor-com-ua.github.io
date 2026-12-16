@@ -1,0 +1,55 @@
+import copy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from scoped_html_delivery import CONFIG, load_profiles
+
+
+class ScopedHtmlDeliveryTest(unittest.TestCase):
+    def setUp(self):
+        self.config = json.loads(CONFIG.read_text())
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / 'delivery.json'
+
+    def load(self, config):
+        self.path.write_text(json.dumps(config))
+        return load_profiles(self.path)
+
+    def test_production_profiles_are_distinct_and_valid(self):
+        profiles = self.load(self.config)
+        self.assertEqual(len(profiles), 3)
+        self.assertEqual(len({profile['cachePath'] for profile in profiles.values()}), 3)
+        self.assertEqual(len({profile['enableVar'] for profile in profiles.values()}), 3)
+
+    def test_invalid_profiles_and_rule_drift_are_rejected(self):
+        routes = list(self.config['profiles'])
+        variants = []
+        wrong_language = copy.deepcopy(self.config)
+        wrong_language['profiles'][routes[1]]['language'] = 'uk'
+        variants.append(wrong_language)
+        duplicate_switch = copy.deepcopy(self.config)
+        duplicate_switch['profiles'][routes[1]]['enableVar'] = duplicate_switch['profiles'][routes[0]]['enableVar']
+        variants.append(duplicate_switch)
+        duplicate_cache = copy.deepcopy(self.config)
+        duplicate_cache['profiles'][routes[2]]['cachePath'] = duplicate_cache['profiles'][routes[0]]['cachePath']
+        variants.append(duplicate_cache)
+        disabled_rule = copy.deepcopy(self.config)
+        disabled_rule['rules'][0]['enabled'] = False
+        variants.append(disabled_rule)
+        changed_scope = copy.deepcopy(self.config)
+        changed_scope['rules'][0]['expression'] = changed_scope['rules'][0]['expression'].replace(routes[1], '/')
+        variants.append(changed_scope)
+        changed_header = copy.deepcopy(self.config)
+        changed_header['rules'][0]['action_parameters']['headers'].clear()
+        variants.append(changed_header)
+        for config in variants:
+            with self.subTest(config=config):
+                with self.assertRaises(ValueError):
+                    self.load(config)
+
+
+if __name__ == '__main__':
+    unittest.main()

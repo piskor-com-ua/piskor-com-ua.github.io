@@ -41,6 +41,7 @@ CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
 CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | {
+    'portfolio/2025/zamartynivska-apartment/index.html',
     'portfolio/2024/markosoli-vault-store/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
 }

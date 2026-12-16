@@ -35,6 +35,7 @@ MINIFIED_CASES = frozenset(
 
 
 CASE_LOCALE_TOOL_PAGES = frozenset({
+    'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
     'en/portfolio/2023/troyanda/index.html',
     'en/portfolio/2023/avalon-holiday-apartment/index.html',
     'en/portfolio/2025/vesteros-house/index.html',

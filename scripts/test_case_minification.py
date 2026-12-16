@@ -35,6 +35,7 @@ class CaseMinificationTests(unittest.TestCase):
         expected.add('portfolio/2024/markosoli-vault-store/index.html')
         expected.add('portfolio/2025/continental-apartment/index.html')
         expected.add('portfolio/2026/roksoliany-apartment/index.html')
+        expected.add('portfolio/2023/troyanda/index.html')
         self.assertEqual(MINIFIED_CASES, expected)
         self.assertNotIn('en/portfolio/index.html', MINIFIED_CASES)
         self.assertNotIn('en/portfolio/2026/bedroom-lighting-automation/index.html', MINIFIED_CASES)
@@ -212,6 +213,7 @@ class CaseMinificationTests(unittest.TestCase):
             route,
             'portfolio/2024/markosoli-vault-store/index.html',
             'portfolio/2025/zamartynivska-apartment/index.html',
+            'portfolio/2023/troyanda/index.html',
         })
         data = _lazy_tools(self.root)
         module = self.root / data['filename']

@@ -46,6 +46,7 @@ PAGE_STYLE_SCOPES = frozenset({
     'portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
+    'en/portfolio/2023/troyanda/index.html',
     'en/portfolio/2023/avalon-holiday-apartment/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2024/markosoli-store/index.html',

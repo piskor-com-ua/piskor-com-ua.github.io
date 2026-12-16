@@ -30,12 +30,18 @@
       "cachePath": "/.well-known/piskor-cache/neoclassic-apartment-uk.br",
       "enableVar": "NEOCLASSIC_HTML_PRECOMPRESSED_ENABLED",
       "maxBytes": 13000
+    },
+    "/en/portfolio/2023/troyanda/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/troyanda-en.br",
+      "enableVar": "TROYANDA_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 11000
     }
   },
   "rules": [
     {
       "description": "Set the original Markosoli HTML encoding",
-      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {

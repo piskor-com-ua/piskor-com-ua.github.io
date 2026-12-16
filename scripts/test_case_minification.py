@@ -132,6 +132,7 @@ class CaseMinificationTests(unittest.TestCase):
 
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
         self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
+            'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
             route,
             'en/portfolio/2023/troyanda/index.html',
             'en/portfolio/2023/avalon-holiday-apartment/index.html',

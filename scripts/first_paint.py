@@ -528,7 +528,8 @@ def _page_script_tags(html):
     return parser.scripts
 
 
-def _validate_page_external_scripts(output, html, profile, before_inline=False):
+def _validate_page_external_scripts(output, html, profile, before_inline=False,
+                                    allow_avalon_registration=False):
     """Review every external dependency, including retained defer controllers.
 
     Moving code to DOM-ready would reverse its execution order relative to any
@@ -543,12 +544,30 @@ def _validate_page_external_scripts(output, html, profile, before_inline=False):
     else:
         allowed = (critical,)
     ordered = []
+    avalon_registrations = 0
     for attributes, ancestry, inert in _page_script_tags(html):
         attrs = dict(attributes)
         if 'src' not in attrs:
             continue
         reference = urlsplit(unescape(attrs['src']))
         name = reference.path.lstrip('/')
+        if 'data-avalon-external-register' in attrs and allow_avalon_registration:
+            expected_attrs = {'data-inline-page-critical', 'data-case-executor-tools',
+                              'data-source-sha256', 'defer', 'fetchpriority',
+                              'data-avalon-external-register', 'src'}
+            source = output / name
+            if (set(attrs) != expected_attrs or len(attributes) != len(expected_attrs)
+                    or attrs['data-inline-page-critical'] != 'agent-tools.js'
+                    or attrs['fetchpriority'] != 'low' or ancestry != ('html', 'body') or inert
+                    or reference.scheme or reference.netloc or reference.fragment
+                    or not re.fullmatch(r'assets/avalon-agent-register-[a-f0-9]{12}\.js', name)
+                    or not source.is_file()):
+                raise ValueError('Unsupported Avalon agent registration')
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
+            if name != f'assets/avalon-agent-register-{digest}.js' or reference.query != 'v=' + digest:
+                raise ValueError('Avalon agent registration URL does not match its content')
+            avalon_registrations += 1
+            continue
         if (name not in {name for inventory in allowed for name in inventory}
                 or reference.scheme or reference.netloc or reference.path != '/' + name
                 or not _page_script_attributes_reviewed(profile, name, attributes)
@@ -563,6 +582,8 @@ def _validate_page_external_scripts(output, html, profile, before_inline=False):
         ordered.append(name)
     if tuple(ordered) not in allowed:
         raise ValueError('Page external dependency coverage/order differs')
+    if avalon_registrations != int(allow_avalon_registration):
+        raise ValueError('Avalon agent registration coverage differs')
 
 
 def page_critical_profile(output, page, html):
@@ -662,12 +683,18 @@ def validate_page_inline_scripts(output, page, html):
             # The source hashes and once/DOM-ready wrapper remain part of the
             # exact canonical transform; never accept a caller-supplied digest.
             expected = minify_fragment(payload)
+    from avalon_first_paint import EXTERNAL_REGISTER, ROUTE as AVALON_ROUTE, externalize_registration
+    if EXTERNAL_REGISTER in html:
+        if relative_path != AVALON_ROUTE or profile != 'case':
+            raise ValueError('External case registration is restricted to Avalon EN')
+        expected = externalize_registration(output, expected)
     if not before_end.endswith(expected):
         raise ValueError('Page inline source/hash/DOM-ready wrapper/body position differs')
     for attrs, ancestry, inert in _page_script_tags(html):
         if PAGE_INLINE_MARKER in dict(attrs) and (ancestry != ('html', 'body') or inert):
             raise ValueError('Page inline controller is not in active body context')
-    _validate_page_external_scripts(output, html, profile)
+    _validate_page_external_scripts(output, html, profile,
+                                    allow_avalon_registration=EXTERNAL_REGISTER in html)
 
 
 def _plan_page_critical_scripts(output):

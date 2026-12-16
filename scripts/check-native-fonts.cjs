@@ -3,7 +3,10 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 
 module.exports = async function checkNativeFonts(browser, origin) {
-  const externalCriticalRoute = '/en/portfolio/2023/avalon-holiday-apartment/';
+  const externalCriticalRoutes = new Map([
+    ['/en/portfolio/2023/avalon-holiday-apartment/', 'avalon-en-critical-'],
+    ['/en/portfolio/2020/sholts-restaurant-drohobych/', 'sholts-en-critical-'],
+  ]);
   const { routes, annualInlineRoutes } = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c', [
     'import json, sys',
     "sys.path.insert(0, 'scripts')",
@@ -70,7 +73,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     try {
       let currentRoute;
       await context.route('**/*', route => ['image', 'media'].includes(route.request().resourceType())
-        || (route.request().resourceType() === 'font' && !inlineRoutes.has(currentRoute) && currentRoute !== externalCriticalRoute)
+        || (route.request().resourceType() === 'font' && !inlineRoutes.has(currentRoute) && !externalCriticalRoutes.has(currentRoute))
         || new URL(route.request().url()).origin !== origin ? route.abort() : route.continue());
       const page = await context.newPage();
       let fonts = [];
@@ -94,12 +97,12 @@ module.exports = async function checkNativeFonts(browser, origin) {
               crossOrigin: link.crossOrigin })),
         }));
         assert.ok(result.family.includes('Roboto'), route + ': original font family changed');
-        if (inlineRoutes.has(route) || route === externalCriticalRoute) {
+        if (inlineRoutes.has(route) || externalCriticalRoutes.has(route)) {
           const faces = result.faces.filter(face => face.family.replace(/["']/g, '') === 'Roboto');
           assert.equal(faces.length, 4, route + ': original complementary faces missing');
-          if (route === externalCriticalRoute) {
+          if (externalCriticalRoutes.has(route)) {
             for (const face of faces) {
-              const match = face.src.match(/\/?assets\/fonts\/avalon-en-critical-[a-f0-9]{12}\.woff2\?v=[a-f0-9]{12}/);
+              const match = face.src.match(new RegExp('/?assets/fonts/' + externalCriticalRoutes.get(route) + '[a-f0-9]{12}\\.woff2\\?v=[a-f0-9]{12}'));
               if (match) face.inline = '/' + match[0].replace(/^\//, '');
             }
           }
@@ -107,7 +110,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
           assert.equal(critical.length, 2);
           assert.deepEqual(critical.map(face => face.weight).sort(), ['300', '400']);
           assert.ok(faces.every(face => face.display === 'swap'));
-          if (sharedInlinePreloadRoutes.has(route) || route === externalCriticalRoute) {
+          if (sharedInlinePreloadRoutes.has(route) || externalCriticalRoutes.has(route)) {
             assert.equal(result.preloads.length, 1, route + ': exactly one shared inline Roboto preload is required');
             const [preload] = result.preloads;
             assert.equal(preload.type, 'font/woff2');
@@ -144,7 +147,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
           }, 'ҐґЄєІіЇїЙйКиїв м² !? ' + String.fromCodePoint(glyph));
           assert.ok(fonts.some(url => url.includes('roboto-light-subset.woff2')));
           assert.ok(fonts.some(url => url.includes('roboto-regular-subset.woff2')));
-          if (route === externalCriticalRoute) assert.ok(fonts.some(url => url.includes('avalon-en-critical-')));
+          if (externalCriticalRoutes.has(route)) assert.ok(fonts.some(url => url.includes(externalCriticalRoutes.get(route))));
         } else {
           assert.ok(result.preloads.some(link => link.href.includes('roboto-light')), route + ': original light-font preload missing');
         }

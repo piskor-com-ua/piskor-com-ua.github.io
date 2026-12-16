@@ -129,6 +129,13 @@ function mcpApartmentIntent(words) {
     return {service: true, city: words.map(mcpApartmentCity).find(Boolean)};
   }
 
+  const cities = new Set(words.map(mcpApartmentCity).filter(Boolean));
+  const austrianCapital = /(?:^| )столиц(?:я|і|ю|ею) австрі(?:я|ї|ю|єю)(?: |$)/u.test(words.join(' '));
+  if (austrianCapital && words.some(word => /^квартир[а-яіїєґ]*$/u.test(word)) &&
+      [...cities].every(city => city === 'відень')) {
+    return {service: false, city: 'відень'};
+  }
+
   const short = words.join(' ').match(/^(дизайн|інтер'єр) (?:інтер'єру )?квартир[аиуі]?(?: (?:(?:у|в|з|зі|із) )?([а-яіїєґ]+))?$/u);
   if (!short) return null;
   const city = short[2] ? mcpApartmentCity(short[2]) : null;

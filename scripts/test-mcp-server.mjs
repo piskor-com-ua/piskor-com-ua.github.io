@@ -468,6 +468,9 @@ test('Ukrainian apartment searches promote the matching case or service beyond c
     chunk(paths.vienna, 'Віденська класика', 'Дизайн квартири у Відні'),
   ];
   for (const [query, first, maxResults] of [
+    ['Квартира в столиці Австрії з каміном і кам’яним кухонним островом', paths.vienna, 40],
+    ['Квартира в столиці Австрії та у Львові', paths.catalogue, 10],
+    ['Квартира в Австрії', paths.catalogue, 10],
     ['Інтер’єр квартири Відень', paths.vienna, 40],
     ['Інтер’єр квартири у Відні', paths.vienna, 40],
     ['Інтер’єр квартири з Відня', paths.vienna, 40],

@@ -14,6 +14,9 @@ REVISION = '1' * 40
 
 class MarkdownWorkerBuild(unittest.TestCase):
     def setUp(self):
+        profiles = patch.object(worker, 'load_profiles', return_value={})
+        profiles.start()
+        self.addCleanup(profiles.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.site = self.root / 'site'

@@ -105,10 +105,20 @@ for page in output.rglob('*.html'):
         from engineering_minification import validate_engineering_consent
         validate_engineering_consent(output, html)
     if relative_page in top10_font_preload_routes:
-        regular_font = [node for node in font_preloads
-                        if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-regular-subset.woff2']
-        assert len(regular_font) == 1 and 'crossorigin' in regular_font[0].attrs, (
-            str(page) + ': PSI critical request chain font must be preloaded once with CORS')
+        if relative_page == 'portfolio/2025/zamartynivska-apartment/index.html':
+            inline_fonts = re.findall(
+                r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
+                r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
+            assert len(inline_fonts) == 2 and {weight for _, weight in inline_fonts} == {'300', '400'}
+            assert (len({source for source, _ in inline_fonts}) == 1 and len(font_preloads) == 1
+                    and font_preloads[0].attrs.get('href') == inline_fonts[0][0]
+                    and 'crossorigin' in font_preloads[0].attrs), (
+                        str(page) + ': preload both original inline Roboto weights')
+        else:
+            regular_font = [node for node in font_preloads
+                            if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-regular-subset.woff2']
+            assert len(regular_font) == 1 and 'crossorigin' in regular_font[0].attrs, (
+                str(page) + ': PSI critical request chain font must be preloaded once with CORS')
     if relative_page in {'engineering-automation/index.html', 'en/engineering-automation/index.html'}:
         inline_roboto = re.findall(
             r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '

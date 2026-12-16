@@ -13,6 +13,7 @@ import re
 from urllib.parse import urlsplit
 
 from mcp_discovery import generate_mcp_data, CONTRACT_PATH
+from scoped_html_delivery import CONFIG as HTML_DELIVERY_CONFIG, load_profiles
 from sitemap_lastmod import sitemap_urls
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,6 @@ MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
 MAX_BUNDLE_BYTES = 3 * 1024 * 1024  # Conservative local budget, not Cloudflare's 64 MiB limit.
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
 ENGINEERING_HTML_ROUTE = '/engineering-automation/'
-MARKOSOLI_HTML_ROUTE = '/portfolio/2024/markosoli-vault-store/'
 ENGINEERING_FIRST_FRAME = re.compile(
     rb'<div class="engineering-demo-frame is-active" data-demo-frame="living-day">'
     rb'<picture>[^<]*(?:<(?!/div>)[^<]*)*</div>(?=<div class="engineering-demo-frame" data-demo-frame=)'
@@ -34,7 +34,6 @@ MAX_HTML_BROTLI_BYTES = 43_200
 HTML_PROFILES = {
     HTML_ROUTE: ('en', MAX_HTML_BROTLI_BYTES),
     ENGINEERING_HTML_ROUTE: ('uk', 42_000),
-    MARKOSOLI_HTML_ROUTE: ('uk', 42_000),
 }
 
 
@@ -107,6 +106,8 @@ def html_representation(site, route, language, byte_budget, revision):
 
 def build(site, out, revision):
     site, out = Path(site).resolve(), Path(out).resolve()
+    scoped_html = load_profiles()
+    html_profiles = HTML_PROFILES | {route: (item['language'], item['maxBytes']) for route, item in scoped_html.items()}
     if not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('Revision must be the exact40-character Git commit SHA')
     if not (site / '.nojekyll').is_file() or not (site / 'agent-markdown/routes.json').is_file():
@@ -133,7 +134,7 @@ def build(site, out, revision):
             raise ValueError('Unsupported authored route: ' + route)
         if route in pages or language not in ('uk', 'en'):
             raise ValueError('Duplicate route or unsupported language')
-        if route in HTML_PROFILES and language != HTML_PROFILES[route][0]:
+        if route in html_profiles and language != html_profiles[route][0]:
             raise ValueError(f'Precompressed route has the wrong inventory language: {route}')
         html = parsed.path.lstrip('/') + ('index.html' if parsed.path.endswith('/') else '')
         expected_md = '/agent-markdown/' + str(Path(html).with_suffix('.md'))
@@ -168,12 +169,16 @@ def build(site, out, revision):
                 parsed.path not in pages):
             raise ValueError('Sitemap URL must map to an authored canonical Markdown route: ' + url)
         pages[parsed.path]['servesMarkdownWithQuery'] = True
+    for route in scoped_html:
+        if not pages.get(route, {}).get('servesMarkdownWithQuery'):
+            raise ValueError(f'Expected a scoped HTML delivery route in the published canonical inventory: {route}')
     if '/404.html' in pages:
         pages['/404.html?lang=uk'] = pages['/404.html'].copy()
     mcp = generate_mcp_data(site, revision)
     html = {route: html_representation(site, route, language, budget, revision)
-            for route, (language, budget) in HTML_PROFILES.items() if route in pages}
-    data = {'revision': revision, 'pages': pages, 'documents': documents, 'mcp': mcp, 'html': html}
+            for route, (language, budget) in html_profiles.items() if route in pages}
+    data = {'revision': revision, 'pages': pages, 'documents': documents, 'mcp': mcp, 'html': html,
+            'scopedHtml': scoped_html}
     handler, mcp_handler = HANDLER.read_bytes(), MCP_HANDLER.read_bytes()
     # Exact, checked composition keeps the deployed module self-contained without a
     # bundler or runtime dependency. Fail closed if either module gains an import.
@@ -189,6 +194,8 @@ def build(site, out, revision):
     source_paths = {'markdown_handler': HANDLER, 'mcp_handler': MCP_HANDLER,
                     'mcp_discovery': MCP_DISCOVERY, 'mcp_contract': CONTRACT_PATH,
                     'worker_builder': Path(__file__).resolve(),
+                    'scoped_html_delivery': HTML_DELIVERY_CONFIG,
+                    'scoped_html_reader': Path(__file__).resolve().with_name('scoped_html_delivery.py'),
                     'sitemap_reader': ROOT / 'scripts/sitemap_lastmod.py',
                     'mcp_design_contract': ROOT / 'docs/public-http-mcp.md',
                     'wrangler_config': ROOT / 'cloudflare/wrangler.jsonc',
@@ -219,6 +226,7 @@ def build(site, out, revision):
                 'bundle_bytes': len(bundle), 'bundle_gzip9_bytes': len(gzip.compress(bundle, mtime=0)),
                 'source_page_states': len(inventory['pages']), 'routing_keys_with_uk404_alias': len(pages),
                 'markdown_files': files, 'markdown_total_bytes': sum(x['bytes'] for x in files.values()),
+                'scoped_html_delivery': scoped_html,
                 'html_representations': {route: {key: value for key, value in item.items() if key != 'bodyBase64'}
                                          for route, item in html.items()},
                 'local_budget_bytes': MAX_BUNDLE_BYTES, 'token_headers': 'omitted-no-model-independent-token-count',

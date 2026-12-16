@@ -15,6 +15,7 @@ from agent_catalog import Document
 from fingerprint_resources import VERSION
 from optimize_assets import TEXT_SUFFIXES
 from portfolio_picture_delivery import MODULE_ATTR
+from scoped_html_delivery import load_profiles
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / 'cloudflare/cache-policy.json'
@@ -98,7 +99,8 @@ def inventory(site, revision='local'):
                     if Path(relative).suffix in STABLE_DOCUMENT_SUFFIXES or relative == '.well-known/api-catalog')
     return {'version': 1, 'revision': revision, 'origin': origin,
             'policy_sha256': digest(POLICY.read_bytes()), 'edge_min_ttl': policy['edge_min_ttl'],
-            'files': files, 'versioned_urls': dict(sorted(versions.items())), 'stable_documents': stable}
+            'files': files, 'versioned_urls': dict(sorted(versions.items())), 'stable_documents': stable,
+            'scoped_html_delivery': load_profiles()}
 
 
 def purge_plan(current, previous=None):
@@ -114,8 +116,17 @@ def purge_plan(current, previous=None):
         for owner, record in records.items():
             for target in record['dependencies']:
                 reverse[target].add(owner)
-    affected = set(changed)
-    pending = list(changed)
+    # Older inventories predate delivery metadata and had only Markosoli enabled.
+    legacy = {'/portfolio/2024/markosoli-vault-store/': {
+        'language': 'uk', 'cachePath': '/.well-known/piskor-cache/markosoli-vault-store-uk.br',
+        'enableVar': 'MARKOSOLI_HTML_PRECOMPRESSED_ENABLED', 'maxBytes': 42000}}
+    current_profiles = current.get('scoped_html_delivery', legacy)
+    old_profiles = previous.get('scoped_html_delivery', legacy) if previous else {}
+    delivery_changed = {route for route in set(current_profiles) | set(old_profiles)
+                        if current_profiles.get(route) != old_profiles.get(route)}
+    delivery_files = {route.lstrip('/') + 'index.html' for route in delivery_changed}
+    affected = set(changed) | {name for name in delivery_files if name in now or name in old}
+    pending = list(affected)
     while pending:
         for owner in reverse[pending.pop()]:
             if owner not in affected:
@@ -144,8 +155,12 @@ def purge_plan(current, previous=None):
     html_encoding_prefixes = []
     if 'engineering-automation/index.html' in affected:
         html_encoding_prefixes.append(urlsplit(current['origin']).netloc + '/.well-known/piskor-cache/engineering-automation.br')
-    if 'portfolio/2024/markosoli-vault-store/index.html' in affected:
-        html_encoding_prefixes.append(urlsplit(current['origin']).netloc + '/.well-known/piskor-cache/markosoli-vault-store-uk.br')
+    for route in sorted(set(current_profiles) | set(old_profiles)):
+        if route.lstrip('/') + 'index.html' in affected:
+            for profile in (current_profiles.get(route), old_profiles.get(route)):
+                if profile:
+                    html_encoding_prefixes.append(urlsplit(current['origin']).netloc + profile['cachePath'])
+    html_encoding_prefixes = sorted(set(html_encoding_prefixes))
     policy = json.loads(POLICY.read_text())
     # Retire only versions whose underlying bytes changed or disappeared.
     # Query strings remain part of the key; don't purge an unchanged version.

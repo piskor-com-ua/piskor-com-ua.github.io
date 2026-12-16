@@ -117,6 +117,25 @@ class CachePolicyTest(unittest.TestCase):
         after['files']['assets/photo.webp']['sha256'] = 'new-bytes'
         self.assertEqual(purge_plan(after, before)['affected_files'], ['app.js', 'assets/photo.webp', 'index.html'])
 
+    def test_delivery_membership_change_invalidates_unchanged_exact_page(self):
+        route = '/en/portfolio/2020/sholts-restaurant-drohobych/'
+        page = self.site / route.lstrip('/') / 'index.html'
+        page.parent.mkdir(parents=True)
+        page.write_text('<html lang="en"><body>Sholts</body></html>')
+        before = inventory(self.site, 'before')
+        before['scoped_html_delivery'] = {}
+        after = inventory(self.site, 'after')
+        plan = purge_plan(after, before)
+        urls = {url for batch in plan['url_batches'] for url in batch}
+        self.assertEqual(plan['changed_files'], [])
+        self.assertEqual(plan['affected_files'], [route.lstrip('/') + 'index.html'])
+        self.assertEqual(urls, {'https://piskor.com.ua' + route,
+                                'https://piskor.com.ua' + route + 'index.html'})
+        self.assertIn('piskor.com.ua/.well-known/piskor-cache/sholts-restaurant-drohobych-en.br',
+                      plan['html_encoding_prefixes'])
+        self.assertNotIn('piskor.com.ua/.well-known/piskor-cache/markosoli-vault-store-uk.br',
+                         plan['html_encoding_prefixes'])
+
     def test_policy_minimum_and_rpc_exclusion_cannot_drift(self):
         policy = json.loads(POLICY.read_text())
         self.assertGreaterEqual(policy['edge_min_ttl'], 2678400)

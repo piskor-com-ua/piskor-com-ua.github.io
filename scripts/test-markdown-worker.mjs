@@ -330,14 +330,16 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
   assert.equal(markdown.headers.get('X-Piskor-Edge-Purge-Prefix'), 'piskor.com.ua/agent-markdown/index.md');
 });
 
-test('Markosoli Brotli 11 requires both platform and overwritten request encoding signals', async () => {
-  const route = '/portfolio/2024/markosoli-vault-store/';
-  const prefix = '/.well-known/piskor-cache/markosoli-vault-store-uk.br';
+const deliveryProfiles = JSON.parse(fs.readFileSync(new URL('../cloudflare/markosoli-html-delivery.json', import.meta.url))).profiles;
+for (const [route, profile] of Object.entries(deliveryProfiles)) {
+  test(`Scoped Brotli delivery honors encoding and cache boundaries for ${route}`, async () => {
+  const prefix = profile.cachePath;
   const marker = 'X-Piskor-Markosoli-Accept-Encoding';
   const cache = new PublicDocumentCache();
-  const env = {...edgeEnv, MARKOSOLI_HTML_PRECOMPRESSED_ENABLED: 'true'};
-  const item = {...htmlItem, quality: 11, language: 'uk'};
+  const env = {...edgeEnv, [profile.enableVar]: 'true'};
+  const item = {...htmlItem, quality: 11, language: profile.language};
   const source = {...data, pages: {...data.pages, [route]: {markdown: '/agent-markdown/index.md'}},
+    scopedHtml: {[route]: profile},
     html: {[route]: item}};
   const fallback = () => new Response('origin');
   const makeRequest = (path, clientEncoding, headerValue, options = {}) => {
@@ -382,7 +384,7 @@ test('Markosoli Brotli 11 requires both platform and overwritten request encodin
     assert.equal(response.headers.get('X-Piskor-Edge-Cache'), state);
     assert.equal(response.headers.get('X-Piskor-Edge-TTL'), '2678400');
     assert.equal(response.headers.get('Content-Encoding'), 'br');
-    assert.equal(response.headers.get('Content-Language'), 'uk');
+    assert.equal(response.headers.get('Content-Language'), profile.language);
     assert.deepEqual(brotliDecompressSync(Buffer.from(await response.arrayBuffer())), sourceHtml);
   }
   const storedKey = origin + prefix + '?v=' + item.encodedSha256;
@@ -400,6 +402,7 @@ test('Markosoli Brotli 11 requires both platform and overwritten request encodin
   assert.equal(inaccessible.status, 404);
   assert.equal(inaccessible.headers.get('Cache-Control'), 'no-store');
 });
+}
 
 test('portfolio diagnostic marks a query on the negotiated response without changing the edge copy', async () => {
   const cache = new PublicDocumentCache();
@@ -630,40 +633,42 @@ test('actual generated artifact: every generated route/mode and direct MD matche
       assert.equal(encoded.length, metadata.encodedBytes);
     } else assert.equal(encoded.length, 0);
   }
-  const markosoli = '/portfolio/2024/markosoli-vault-store/';
-  const markosoliHtml = fs.readFileSync(path.join(site, markosoli, 'index.html'));
-  const markosoliRelease = manifest.html_representations[markosoli];
-  const workerVersion = '00000000-0000-4000-8000-000000000001';
-  const markosoliEnv = {...edgeEnv, MARKOSOLI_HTML_PRECOMPRESSED_ENABLED: 'true', PISKOR_WORKER_VERSION: {id: workerVersion}};
-  for (const override of [false, true]) {
-    const headers = {'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br'};
-    if (override) headers['Cloudflare-Workers-Version-Overrides'] = `piskor-markdown="${workerVersion}"`;
-    const request = new Request(origin + markosoli, {headers});
-    Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: 'br'}});
-    const response = await module.default.fetch(request, markosoliEnv, {});
-    assert.equal(response.headers.get('Vary'), 'Accept, Accept-Encoding');
-    assert.equal(response.headers.get('X-Piskor-Worker-Version'), override ? workerVersion : null);
-    const encoded = Buffer.from(await response.arrayBuffer());
-    assert.equal(digest(encoded), markosoliRelease.encodedSha256);
-    assert.deepEqual(brotliDecompressSync(encoded), markosoliHtml);
-  }
-  const originalFetch = globalThis.fetch;
-  const partial = new Response(Buffer.alloc(16), {status: 206, headers: {
-    'Content-Encoding': 'gzip', 'Content-Length': '16', 'Content-Range': 'bytes 0-15/1000',
-  }});
-  const partialRequest = new Request(origin + markosoli, {headers: {
-    'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br',
-    'Cloudflare-Workers-Version-Overrides': `piskor-markdown="${workerVersion}"`, Range: 'bytes=0-15',
-  }});
-  Object.defineProperty(partialRequest, 'cf', {value: {clientAcceptEncoding: 'br'}});
-  globalThis.fetch = request => {
-    assert.equal(request.headers.get('Range'), 'bytes=0-15');
-    assert.equal(request.headers.has('X-Piskor-Markosoli-Accept-Encoding'), false);
-    return partial;
-  };
-  try {
-    assert.equal(await module.default.fetch(partialRequest, markosoliEnv, {}), partial);
-  } finally {
-    globalThis.fetch = originalFetch;
+  for (const [markosoli, profile] of Object.entries(manifest.scoped_html_delivery)) {
+    const markosoliHtml = fs.readFileSync(path.join(site, markosoli, 'index.html'));
+    const markosoliRelease = manifest.html_representations[markosoli];
+    const workerVersion = '00000000-0000-4000-8000-000000000001';
+    const markosoliEnv = {...edgeEnv, [profile.enableVar]: 'true', PISKOR_WORKER_VERSION: {id: workerVersion}};
+    for (const override of [false, true]) {
+      const headers = {'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br'};
+      if (override) headers['Cloudflare-Workers-Version-Overrides'] = `piskor-markdown="${workerVersion}"`;
+      const request = new Request(origin + markosoli, {headers});
+      Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: 'br'}});
+      const response = await module.default.fetch(request, markosoliEnv, {});
+      assert.equal(response.headers.get('Vary'), 'Accept, Accept-Encoding');
+      assert.equal(response.headers.get('Content-Language'), profile.language);
+      assert.equal(response.headers.get('X-Piskor-Worker-Version'), override ? workerVersion : null);
+      const encoded = Buffer.from(await response.arrayBuffer());
+      assert.equal(digest(encoded), markosoliRelease.encodedSha256);
+      assert.deepEqual(brotliDecompressSync(encoded), markosoliHtml);
+    }
+    const originalFetch = globalThis.fetch;
+    const partial = new Response(Buffer.alloc(16), {status: 206, headers: {
+      'Content-Encoding': 'gzip', 'Content-Length': '16', 'Content-Range': 'bytes 0-15/1000',
+    }});
+    const partialRequest = new Request(origin + markosoli, {headers: {
+      'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br',
+      'Cloudflare-Workers-Version-Overrides': `piskor-markdown="${workerVersion}"`, Range: 'bytes=0-15',
+    }});
+    Object.defineProperty(partialRequest, 'cf', {value: {clientAcceptEncoding: 'br'}});
+    globalThis.fetch = request => {
+      assert.equal(request.headers.get('Range'), 'bytes=0-15');
+      assert.equal(request.headers.has('X-Piskor-Markosoli-Accept-Encoding'), false);
+      return partial;
+    };
+    try {
+      assert.equal(await module.default.fetch(partialRequest, markosoliEnv, {}), partial);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   }
 });

@@ -153,14 +153,15 @@ class CaseMinificationTests(unittest.TestCase):
 
         self.assertEqual(minify_reviewed_cases(self.root), 3)
         self.assertEqual(self.page.read_text(), minify_fragment(original))
-        self.assertEqual(translation.read_text(), minify_fragment(original.replace('lang="en"', 'lang="uk"')))
+        self.assertIn('data-case-executor-tools', translation.read_text())
+        validate_page_inline_scripts(self.root, translation, translation.read_text())
         updated = target.read_text()
         self.assertIn(CASE_LOCALE_TOOLS_MARKER, updated)
         self.assertIn('Your privacy choices', updated)
         self.assertNotIn('Ваш вибір щодо аналітики', updated)
         self.assertIn(executor['filename'], updated)
         validate_page_inline_scripts(self.root, target, updated)
-        with self.assertRaisesRegex(ValueError, 'restricted'):
+        with self.assertRaisesRegex(ValueError, 'Ukrainian lazy tools require a Ukrainian document'):
             validate_page_inline_scripts(self.root, translation, updated)
         with self.assertRaisesRegex(ValueError, 'exact English specialization'):
             validate_page_inline_scripts(self.root, target,
@@ -206,6 +207,7 @@ class CaseMinificationTests(unittest.TestCase):
         self.assertEqual(CASE_EXECUTOR_TOOL_PAGES - CASE_LOCALE_TOOL_PAGES, {
             route,
             'portfolio/2024/markosoli-vault-store/index.html',
+            'portfolio/2025/zamartynivska-apartment/index.html',
         })
         data = _lazy_tools(self.root)
         module = self.root / data['filename']

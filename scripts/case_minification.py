@@ -13,6 +13,7 @@ MINIFIED_CASES = frozenset(
     if route not in TARGET_COHORT.get('redirect_aliases', {})
     and re.fullmatch(r'/(?:en/)?portfolio/\d{4}/[^/]+/', route)
 ) | frozenset({
+    'en/portfolio/2023/avalon-holiday-apartment/index.html',
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     'en/portfolio/2024/markosoli-store/index.html',
@@ -32,6 +33,7 @@ MINIFIED_CASES = frozenset(
 
 
 CASE_LOCALE_TOOL_PAGES = frozenset({
+    'en/portfolio/2023/avalon-holiday-apartment/index.html',
     'en/portfolio/2025/vesteros-house/index.html',
     'en/portfolio/2025/zamartynivska-apartment/index.html',
     'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',

@@ -20,6 +20,7 @@ class CaseMinificationTests(unittest.TestCase):
             and re.fullmatch(r'/(?:en/)?portfolio/\d{4}/[^/]+/', route)
         }
         expected.add('en/portfolio/2022/zabava-restaurant-sambir/index.html')
+        expected.add('en/portfolio/2023/avalon-holiday-apartment/index.html')
         expected.add('en/portfolio/2022/shingle-house-pidriasne/index.html')
         expected.add('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
         expected.add('en/portfolio/2023/private-house-briukhovychi/index.html')
@@ -130,6 +131,7 @@ class CaseMinificationTests(unittest.TestCase):
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
         self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
             route,
+            'en/portfolio/2023/avalon-holiday-apartment/index.html',
             'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
             'en/portfolio/2023/avalon-flex-apartment/index.html',
             'en/portfolio/2023/private-house-briukhovychi/index.html',

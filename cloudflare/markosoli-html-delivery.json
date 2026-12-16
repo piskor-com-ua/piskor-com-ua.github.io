@@ -18,12 +18,18 @@
       "cachePath": "/.well-known/piskor-cache/zamartynivska-apartment-uk.br",
       "enableVar": "ZAMARTYNIVSKA_HTML_PRECOMPRESSED_ENABLED",
       "maxBytes": 42000
+    },
+    "/en/portfolio/2023/avalon-holiday-apartment/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/avalon-holiday-apartment-en.br",
+      "enableVar": "AVALON_HOLIDAY_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 13800
     }
   },
   "rules": [
     {
       "description": "Set the original Markosoli HTML encoding",
-      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {

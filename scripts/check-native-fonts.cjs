@@ -4,7 +4,6 @@ const { execFileSync } = require('node:child_process');
 
 module.exports = async function checkNativeFonts(browser, origin) {
   const externalCriticalRoutes = new Map([
-    ['/portfolio/2020/shenc-park-yavoriv/', 'shenc-uk-critical-'],
     ['/en/portfolio/2020/dolce-flower-lviv/', 'dolce-en-critical-'],
     ['/en/portfolio/2023/avalon-holiday-apartment/', 'avalon-en-critical-'],
     ['/en/portfolio/2020/sholts-restaurant-drohobych/', 'sholts-en-critical-'],
@@ -50,6 +49,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/portfolio/2026/gloss-nail-bar-lviv/',
   ]);
   const inlineRoutes = new Set([
+    '/portfolio/2020/shenc-park-yavoriv/',
     '/portfolio/',
     '/en/portfolio/',
     ...annualInlineRoutes,

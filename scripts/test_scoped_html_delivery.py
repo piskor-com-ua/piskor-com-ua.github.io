@@ -20,9 +20,9 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
 
     def test_production_profiles_are_distinct_and_valid(self):
         profiles = self.load(self.config)
-        self.assertEqual(len(profiles), 8)
-        self.assertEqual(len({profile['cachePath'] for profile in profiles.values()}), 8)
-        self.assertEqual(len({profile['enableVar'] for profile in profiles.values()}), 8)
+        self.assertEqual(len(profiles), 9)
+        self.assertEqual(len({profile['cachePath'] for profile in profiles.values()}), 9)
+        self.assertEqual(len({profile['enableVar'] for profile in profiles.values()}), 9)
 
     def test_invalid_profiles_and_rule_drift_are_rejected(self):
         routes = list(self.config['profiles'])

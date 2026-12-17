@@ -32,6 +32,7 @@ from case_cover_first_paint import optimize_case_cover_first_paint
 from avalon_first_paint import optimize_avalon_first_paint
 from sholts_first_paint import optimize_sholts_first_paint
 from dolce_first_paint import optimize_dolce_first_paint
+from shenc_first_paint import optimize_shenc_first_paint
 from cache_policy import write_report as write_cache_report
 from sitemap_lastmod import add_sitemap_lastmod
 
@@ -91,6 +92,7 @@ print(f'Reviewed case compact covers (bytes): {optimize_case_cover_first_paint(o
 print(f'Avalon EN first-screen delivery: {optimize_avalon_first_paint(out)}')
 print(f'Sholts EN first-screen delivery: {optimize_sholts_first_paint(out)}')
 print(f'Dolce Flower EN first-screen delivery: {optimize_dolce_first_paint(out)}')
+print(f'Shenc Park UA first-screen delivery: {optimize_shenc_first_paint(out)}')
 agent_pages = generate_agent_content(out)
 print(f'Compiled service landing pages: {minify_landing_pages(out)}')
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')

@@ -218,12 +218,15 @@ for page in output.rglob('*.html'):
                 assert opened.format == 'AVIF' and opened.size == (WIDTH, round(WIDTH / ASPECT))
                 opened.verify()
             icon, = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'icon')
-            if relative in ANNUAL_CATALOG_PROFILES:
+            if relative in ANNUAL_CATALOG_PROFILES and relative != EN_2024:
                 kind, encoded = icon.attrs['href'].split(',', 1)
                 assert kind == 'data:image/png;base64'
                 assert b64decode(encoded, validate=True) == (output / 'assets/favicon-32.png').read_bytes()
             else:
                 assert urlsplit(icon.attrs['href']).path == '/assets/favicon-32.png'
+                if relative == EN_2024:
+                    digest = hashlib.sha256((output / 'assets/favicon-32.png').read_bytes()).hexdigest()[:12]
+                    assert parse_qs(urlsplit(icon.attrs['href']).query) == {'v': [digest]}
             logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
             assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
             assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo

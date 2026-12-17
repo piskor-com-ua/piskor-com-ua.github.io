@@ -2,6 +2,7 @@
 from hashlib import sha256
 from html import unescape
 from io import BytesIO
+from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
@@ -31,6 +32,36 @@ MAX_COVER_BYTES = 12_000
 ANNUAL_MAX_COVER_BYTES = 16_384
 LOGO = 'assets/responsive/piskor-logo.webp'
 LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
+EN_2024 = 'en/portfolio/2024/index.html'
+RETAINED_FONTS = Path(__file__).with_name('retained-fonts')
+EN_2024_FONT_PREFIX = 'catalog-en-2024-critical-'
+
+
+def _external_en_2024_font(output, html, font):
+    """Keep each published font available to HTML cached from an older release."""
+    digest = sha256(font).hexdigest()[:12]
+    name = f'{EN_2024_FONT_PREFIX}{digest}.woff2'
+    archived = sorted(RETAINED_FONTS.glob(EN_2024_FONT_PREFIX + '*.woff2'))
+    if not archived or name not in {path.name for path in archived}:
+        raise ValueError('Archive the reviewed catalog font before publishing its URL')
+    folder = output / 'assets/fonts'
+    folder.mkdir(parents=True, exist_ok=True)
+    for asset in archived:
+        body = asset.read_bytes()
+        if asset.name != f'{EN_2024_FONT_PREFIX}{sha256(body).hexdigest()[:12]}.woff2':
+            raise ValueError('Archived catalog font hash does not match its name')
+        (folder / asset.name).write_bytes(body)
+        if asset.name == name and body != font:
+            raise ValueError('Archived catalog font differs from the generated font')
+    data_url = asset_data_uri('font/woff2', font)
+    if html.count(data_url) != 2:
+        raise ValueError('Expected one shared critical font for both Roboto weights')
+    url = f'/assets/fonts/{name}?v={digest}'
+    html = html.replace(data_url, url)
+    preload = f'<link rel="preload" as="font" type="font/woff2" href="{url}" crossorigin>'
+    if html.count('<style data-catalog-styles') != 1:
+        raise ValueError('Expected one catalog stylesheet for the critical font preload')
+    return html.replace('<style data-catalog-styles', preload + '<style data-catalog-styles', 1)
 
 
 def _mobile_cover(output, html, image, *, quality, max_bytes):
@@ -109,7 +140,9 @@ def _optimize_catalog(output, page, language, *, annual=False):
     title = consent_copy(controller, language, has_notice=False)['title']
     regular = set(map(ord, unescape(' '.join(eyebrows).upper()) + ' ' + title))
     text = critical_characters(font_scope, controller, language, has_notice=False)
-    html, _, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
+    html, font, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
+    if page.relative_to(output).as_posix() == EN_2024:
+        html = _external_en_2024_font(output, html, font)
     # Use the same logo in the header and footer. Start the one shared image
     # request early instead of transferring its encoded bytes in the HTML.
     logo = f'/{LOGO}?v={sha256((output / LOGO).read_bytes()).hexdigest()[:12]}'

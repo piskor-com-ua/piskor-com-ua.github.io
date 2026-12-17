@@ -19,7 +19,7 @@ from portfolio_picture_delivery import (ANNUAL_CATALOG_PROFILES, CATALOG_FIRST_P
                                         expand_portfolio_pictures)
 from portfolio_first_paint import (ANNUAL_MAX_COVER_BYTES, ASPECT, COMPACT_MEDIA, COVER_DIRECTORY,
                                    COVER_MARKER, EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
-                                   MAX_COVER_BYTES, WIDTH)
+                                   MAX_COVER_BYTES, WIDTH, EN_2024, EN_2024_FONT_PREFIX)
 
 
 def card_label_text(node):
@@ -183,8 +183,17 @@ for page in output.rglob('*.html'):
         assert len(styles) == 1, str(page) + ': missing shared inline catalog styles'
         fonts = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
         compact = relative in CATALOG_FIRST_PAINT_PROFILES
-        assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {
-            '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
+        if relative == EN_2024:
+            assert len(fonts) == 1 and 'crossorigin' in fonts[0].attrs
+            url = fonts[0].attrs['href']
+            path = urlsplit(url).path
+            assert re.fullmatch('/assets/fonts/' + EN_2024_FONT_PREFIX + r'[a-f0-9]{12}\.woff2', path)
+            digest = hashlib.sha256((output / path.lstrip('/')).read_bytes()).hexdigest()[:12]
+            assert parse_qs(urlsplit(url).query) == {'v': [digest]} and path.endswith(digest + '.woff2')
+            assert html.count('url("' + url + '")') == 2
+        else:
+            assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {
+                '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
         pictures = root.find(lambda n: n.tag == 'picture' and n.find(lambda child: child.has_class('portfolio-card-cover')))
         assert len(pictures) == len(page_cards), str(page) + ': missing responsive format fallback'
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')

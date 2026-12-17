@@ -8,8 +8,29 @@ from PIL import Image, ImageOps
 
 from case_cover_first_paint import _scoped_case_roboto
 from critical_roboto import asset_data_uri
+from interior_first_paint import embed_critical_asset
+from mobile_lcp_cover_delivery import _attributes, _cover_tags, _replace_attribute
 
 ROUTE = Path('portfolio/2020/shenc-park-yavoriv/index.html')
+INLINE_MEDIA = '(width <= 413px) and (resolution <= 1.75dppx)'
+PRELOAD_MEDIA = '(width <= 700px) and ((width > 413px) or (resolution > 1.75dppx))'
+
+
+def _inline_mobile_cover(html, data):
+    # 640px covers the real 365px frame at 413 CSS px and DPR <= 1.75.
+    # All other viewports retain the original responsive AVIF and preload.
+    _, source, _, preload, _ = _cover_tags(html)
+    source_attrs, preload_attrs = _attributes(source), _attributes(preload)
+    if (source_attrs.get('media') != '(max-width: 700px)' or
+            preload_attrs.get('media') != '(max-width: 700px)' or
+            source_attrs.get('srcset') != preload_attrs.get('imagesrcset') or
+            source_attrs.get('sizes') != preload_attrs.get('imagesizes')):
+        raise ValueError('Shenc Park cover or preload changed')
+    uri = asset_data_uri('image/avif', data)
+    inline = (f'<source type="image/avif" media="{INLINE_MEDIA}" '
+              f'srcset="{uri} 640w" sizes="{source_attrs["sizes"]}" data-shenc-inline-cover>')
+    html = html.replace(source, inline + source, 1)
+    return html.replace(preload, _replace_attribute(preload, 'media', PRELOAD_MEDIA), 1)
 
 
 def optimize_shenc_first_paint(output):
@@ -23,6 +44,9 @@ def optimize_shenc_first_paint(output):
         buffer = BytesIO()
         image.save(buffer, 'AVIF', quality=42, speed=0, max_threads=2)
     data = buffer.getvalue()
+    compact = BytesIO()
+    image.save(compact, 'AVIF', quality=32, speed=0, max_threads=2)
+    compact_data = compact.getvalue()
     digest = hashlib.sha256(data).hexdigest()[:12]
     asset = output / 'assets/responsive/case-cover/portfolio/shenc-park-yavoriv' / f'restaurant-02-640-{digest}.avif'
     asset.write_bytes(data)
@@ -32,6 +56,11 @@ def optimize_shenc_first_paint(output):
     if count != 2:
         raise ValueError('Expected the same reviewed 640w cover in preload and source')
 
+    html = _inline_mobile_cover(html, compact_data)
+    _, _, image_tag, _, _ = _cover_tags(html)
+    if 'decoding=' in image_tag:
+        raise ValueError('Unexpected existing Shenc Park cover decoding hint')
+    html = html.replace(image_tag, image_tag[:-1] + ' decoding="sync">', 1)
     controller = (output / 'analytics-consent.js').read_text()
     html, font, _, _ = _scoped_case_roboto(output, html, controller)
     data_url = asset_data_uri('font/woff2', font)
@@ -40,15 +69,15 @@ def optimize_shenc_first_paint(output):
     font_asset.write_bytes(font)
     if html.count(data_url) != 2:
         raise ValueError('Expected the same verified Roboto font in both faces')
-    font_url = '/' + font_asset.relative_to(output).as_posix() + '?v=' + font_hash
-    html = html.replace(data_url, font_url)
-    html = html.replace('</head>', f'<link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="{font_url}"></head>', 1)
+    # Reuse the exact font in both declarations; a third data-URL preload
+    # delays parsing without a network benefit. Retain the old asset for cached HTML.
     icon = re.compile(r'(<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0-9]+" sizes="any")>')
     html, count = icon.subn(r'\1 media="(min-width: 701px)">', html)
     if count != 1 or len(re.findall(r'/assets/favicon-32\.png\?v=[a-f0-9]+', html)) != 1:
         raise ValueError('Expected the original favicon pair')
+    html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
     html, count = re.subn(r'(<img src="/assets/piskor-logo\.png\?v=[a-f0-9]+")', r'\1 fetchpriority="low"', html, count=1)
     if count != 1:
         raise ValueError('Expected the original studio logo')
     page.write_text(html)
-    return {'cover': len(data), 'font': len(font)}
+    return {'cover': len(data), 'inline_cover': len(compact_data), 'font': len(font)}

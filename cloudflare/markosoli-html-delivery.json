@@ -53,7 +53,7 @@
       "language": "uk",
       "cachePath": "/.well-known/piskor-cache/shenc-park-yavoriv-uk.br",
       "enableVar": "SHENC_PARK_UK_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 18000
+      "maxBytes": 43000
     }
   },
   "rules": [

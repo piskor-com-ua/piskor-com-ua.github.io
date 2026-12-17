@@ -19,6 +19,7 @@ class CaseMinificationTests(unittest.TestCase):
             if route not in manifest.get('redirect_aliases', {})
             and re.fullmatch(r'/(?:en/)?portfolio/\d{4}/[^/]+/', route)
         }
+        expected.add('en/portfolio/2020/dolce-flower-lviv/index.html')
         expected.add('en/portfolio/2022/zabava-restaurant-sambir/index.html')
         expected.add('en/portfolio/2023/troyanda/index.html')
         expected.add('en/portfolio/2023/avalon-holiday-apartment/index.html')
@@ -132,6 +133,7 @@ class CaseMinificationTests(unittest.TestCase):
 
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
         self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
+            'en/portfolio/2020/dolce-flower-lviv/index.html',
             'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
             route,
             'en/portfolio/2023/troyanda/index.html',

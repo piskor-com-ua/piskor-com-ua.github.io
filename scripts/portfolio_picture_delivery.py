@@ -13,11 +13,11 @@ from deferred_mobile_media import (
 from mobile_lcp_cover_delivery import _attributes
 
 PORTFOLIO_PROFILES = {'portfolio/index.html': 'uk', 'en/portfolio/index.html': 'en'}
-# December 13 mobile PSI: these annual routes exceeded 1 s on the first card
-# even with the existing eager responsive image and matching preload.
+# Measured annual routes with LCP risk on the first card, despite an eager
+# responsive image and matching preload. EN 2024 was reviewed on December 17.
 ANNUAL_CATALOG_PROFILES = {
     **{f'portfolio/{year}/index.html': 'uk' for year in range(2020, 2027)},
-    **{f'en/portfolio/{year}/index.html': 'en' for year in (2020, 2021, 2023, 2026)},
+    **{f'en/portfolio/{year}/index.html': 'en' for year in (2020, 2021, 2023, 2024, 2026)},
 }
 CATALOG_FIRST_PAINT_PROFILES = PORTFOLIO_PROFILES | ANNUAL_CATALOG_PROFILES
 MODULE_ATTR = 'data-portfolio-pictures'

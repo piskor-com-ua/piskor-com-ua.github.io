@@ -57,7 +57,7 @@ class CatalogTokens(HTMLParser):
             self.classes.update(WORDS.findall(data))
 
 
-def catalog_classes(output, pages):
+def catalog_classes(output, pages, *, html_overrides=None):
     """Union every catalog and its loaded scripts, including inline consent.
 
     Keep all script words as possible dynamic classes. Escaped script words
@@ -69,7 +69,7 @@ def catalog_classes(output, pages):
     classes = set()
     for page in pages:
         parser = CatalogTokens()
-        html = page.read_text()
+        html = html_overrides[page] if html_overrides is not None and page in html_overrides else page.read_text()
         parser.feed(html)
         classes.update(parser.classes)
         scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>', html, re.I | re.S)

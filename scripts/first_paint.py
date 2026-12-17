@@ -690,6 +690,11 @@ def validate_page_inline_scripts(output, page, html):
         if relative_path != AVALON_ROUTE or profile != 'case':
             raise ValueError('External case registration is restricted to Avalon EN')
         expected = externalize_registration(output, expected)
+    from portfolio_first_paint import EN_2024, EN_2024_AGENT_MARKER, externalize_en_2024_agent
+    if EN_2024_AGENT_MARKER in html:
+        if relative_path.as_posix() != EN_2024 or profile != 'catalog':
+            raise ValueError('Conditional tool registration is restricted to catalog 2024 EN')
+        expected = externalize_en_2024_agent(output, expected)
     if not before_end.endswith(expected):
         raise ValueError('Page inline source/hash/DOM-ready wrapper/body position differs')
     for attrs, ancestry, inert in _page_script_tags(html):

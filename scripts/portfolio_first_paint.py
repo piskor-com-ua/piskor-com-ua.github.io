@@ -34,7 +34,50 @@ LOGO = 'assets/responsive/piskor-logo.webp'
 LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
 EN_2024 = 'en/portfolio/2024/index.html'
 RETAINED_FONTS = Path(__file__).with_name('retained-fonts')
+RETAINED_AGENT_SCRIPTS = Path(__file__).with_name('retained-agent-scripts')
 EN_2024_FONT_PREFIX = 'catalog-en-2024-critical-'
+EN_2024_AGENT_PREFIX = 'catalog-en-2024-lazy-agent-'
+EN_2024_AGENT_MARKER = 'data-catalog-en-2024-agent-loader'
+
+
+def externalize_en_2024_agent(output, html, *, create=False):
+    """Load the exact native-tool registration only in a WebMCP-capable browser."""
+    pattern = re.compile(r'(<script\b(?=[^>]*\bdata-inline-page-critical="agent-tools\.js")'
+                         r'(?=[^>]*\bdata-portfolio-lazy-agent-tools\b)[^>]*>)([\s\S]*?)(</script>)')
+    matches = list(pattern.finditer(html))
+    if len(matches) != 1 or EN_2024_AGENT_MARKER in html:
+        raise ValueError('Expected one reviewed catalog tool registration')
+    match = matches[0]
+    source = match[2]
+    prefix = 'document.addEventListener("DOMContentLoaded",()=>{'
+    suffix = '},{once:!0})'
+    if not source.startswith(prefix) or not source.endswith(suffix):
+        raise ValueError('Unexpected catalog tool registration wrapper')
+    body = source[len(prefix):-len(suffix)]
+    external = ('(()=>{const start=()=>{' + body +
+                '};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()})();')
+    digest = sha256(external.encode()).hexdigest()[:12]
+    name = f'{EN_2024_AGENT_PREFIX}{digest}.js'
+    archived = sorted(RETAINED_AGENT_SCRIPTS.glob(EN_2024_AGENT_PREFIX + '*.js'))
+    if name not in {asset.name for asset in archived}:
+        raise ValueError('Archive the reviewed catalog agent script before publishing its URL')
+    for asset in archived:
+        data = asset.read_bytes()
+        if asset.name != f'{EN_2024_AGENT_PREFIX}{sha256(data).hexdigest()[:12]}.js':
+            raise ValueError('Archived catalog agent script hash does not match its name')
+        target = Path(output) / 'assets' / asset.name
+        if create:
+            target.write_bytes(data)
+        elif not target.is_file() or target.read_bytes() != data:
+            raise ValueError('Missing retained catalog agent script')
+        if asset.name == name and data != external.encode():
+            raise ValueError('Archived catalog agent script differs from generated code')
+    url = f'/assets/{name}?v={digest}'
+    loader = ('document.addEventListener("DOMContentLoaded",()=>{if(document.modelContext||navigator.modelContext)'
+              '{const s=document.createElement("script");s.src="' + url +
+              '";s.fetchPriority="low";document.head.append(s)}},{once:true})')
+    tag = match[1][:-1] + ' ' + EN_2024_AGENT_MARKER + '>' + loader + match[3]
+    return html[:match.start()] + tag + html[match.end():]
 
 
 def _external_en_2024_font(output, html, font):
@@ -160,7 +203,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html, count = re.subn(icon, '', html)
     if count != 1:
         raise ValueError('Unexpected portfolio favicon markup')
-    if annual:
+    if annual and page.relative_to(output).as_posix() != EN_2024:
         # Preserve the icon without a separate request during the first paint.
         html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
     if not annual or SCRIPT_MARKER in html:
@@ -188,6 +231,8 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html = html[:controller_start] + structured + html[controller_start:]
     html = html.replace(structured, '', 1)
     compact = minify_fragment(html)
+    if page.relative_to(output).as_posix() == EN_2024:
+        compact = externalize_en_2024_agent(output, compact, create=True)
     validate_page_inline_scripts(output, page, compact)
     page.write_text(compact)
     return len(cover)

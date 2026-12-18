@@ -1,12 +1,12 @@
 uk:
-  title: Відчуйте,<br><span>як дім реагує.</span>
-  intro: Світло для відпочинку. Тепло до вашого повернення. Менше звичних перевірок перед виходом. Проєктуємо автоматизацію навколо того, як ви живете.
+  title: Розумний дім<br><span>у Львові</span>
+  intro: Проєктуємо автоматизацію квартир і приватних будинків. На прикладі вітальні спробуйте змінити освітлення, закрити штори й налаштувати опалення.
   explore: Спробувати керування
   watch: Побачити світло в дії
   area_photo_note: Простір для цього рішення
   scenes_label: Сценарії щоденного життя
-  scenes_title: Що змінюється<br>однією дією?
-  scenes_intro: Оберіть момент дня й подивіться, як можуть взаємодіяти системи. Це приклади для обговорення вашого проєкту, а не пульт керування будинком.
+  scenes_title: Як працює<br>розумний дім?
+  scenes_intro: Оберіть ранок, вечір або вихід із дому. Подивіться, які дії можна об’єднати в один сценарій і що залишити під ручним керуванням.
   scene_legend: Оберіть приклад сценарію
   scene_note: Приклад сценарію
   scenes:
@@ -34,42 +34,42 @@ uk:
       alt: Передпокій будинку з дзеркалом, консольними меблями та вхідними дверима
       room: Передпокій · Будинок у Брюховичах
       systems: [{label: Освітлення, value: Вимкнути погоджені групи}, {label: Опалення, value: Режим відсутності}, {label: Захист, value: Перевірка станів перед виходом}]
-  approach_title: Технології працюють.<br>Інтер’єр залишається вашим.
-  approach: Сценарії починаються з ваших звичок, а не з переліку гаджетів. Ми узгоджуємо керування з плануванням, електрикою та обладнанням. Звичайні вимикачі й ручний резервний спосіб залишаються частиною рішення.
-  areas_title: Комфорт складається<br>з узгоджених деталей.
-  areas_intro: Від світла над столом до захисту води. Добираємо потрібні функції під простір і бюджет, перевіряємо сумісність та визначаємо межі керування.
+  approach_title: Де розмістити вимикач<br>і що він має вмикати?
+  approach: У спальні зручно одним натисканням біля ліжка вимкнути світло в усій квартирі, а вночі підсвітити лише шлях до ванної. Ще до прокладання кабелів звіряємо план меблів із розташуванням вимикачів і світильників. Кожну групу світла можна залишити на окремій клавіші.
+  areas_title: Автоматизація будівель<br>від світла до клімату
+  areas_intro: У квартирі зручно керувати світлом і температурою окремо в кожній кімнаті. У приватному будинку до системи можна під’єднати ворота й освітлення подвір’я. Для офісу передбачаємо окремі режими для робочих місць і переговорної.
   areas:
-    - {tag: Освітлення, title: Світло під заняття, text: 'Окремі групи, димування та сцени для роботи, вечері чи відпочинку. Датчики присутності й денного світла додаємо там, де вони справді корисні.', image: /assets/portfolio/briukhovychi-house/living-detail, alt: Локальне й контурне освітлення у вітальні}
-    - {tag: Клімат, title: Власний клімат у кожній зоні, text: 'Узгоджуємо опалення, теплу підлогу, кондиціонування та вентиляцію. Кімнати можуть мати різні режими відповідно до користування.', image: /assets/portfolio/briukhovychi-house/bedroom, alt: Приватна спальня як окрема зона комфорту}
+    - {tag: Освітлення, title: Керування освітленням, text: 'Окремі групи, димування та сцени для роботи, вечері чи відпочинку. Датчики присутності й денного світла додаємо там, де вони справді корисні.', image: /assets/portfolio/briukhovychi-house/living-detail, alt: Локальне й контурне освітлення у вітальні}
+    - {tag: Клімат, title: Опалення й вентиляція за зонами, text: 'Узгоджуємо опалення, теплу підлогу, кондиціонування та вентиляцію. Кімнати можуть мати різні режими відповідно до користування.', image: /assets/portfolio/briukhovychi-house/bedroom, alt: Приватна спальня як окрема зона комфорту}
     - {tag: Штори, title: Денне світло й приватність, text: 'Штори та ролети можуть працювати разом зі світлом. Узгоджуємо приводи, спосіб керування й ручний резервний режим.', image: /assets/portfolio/briukhovychi-house/living, alt: Великі вікна й штори у спільному просторі будинку}
-    - {tag: Безпека та вода, title: Спокій перед виходом, text: 'Перевірка доступів, охорона, датчики диму, газу чи протікання та перекриття води. Склад захисту визначаємо окремим технічним завданням.', image: /assets/portfolio/briukhovychi-house/entrance, alt: Вхідна зона будинку зі зберіганням біля дверей}
+    - {tag: Безпека та вода, title: Захист від протікання води й контроль доступу, text: 'Перевірка доступів, охорона, датчики диму, газу чи протікання та перекриття води. Склад захисту визначаємо окремим технічним завданням.', image: /assets/portfolio/briukhovychi-house/entrance, alt: Вхідна зона будинку зі зберіганням біля дверей}
     - {tag: Зовнішні системи, title: Зручність за порогом, text: 'Освітлення підходів і тераси, ворота та зовнішні системи можна включити до спільного керування з перевіркою безпечних станів.', image: /assets/portfolio/briukhovychi-house/garden, alt: Подвір’я з басейном і вечірнім освітленням огорожі та саду}
     - {tag: Енергія та побут, title: Контроль без зайвих дій, text: 'Сценарії «вдома» й «усе вимкнути», контроль погоджених навантажень та взаємодія з побутовою технікою, якщо її підтримують вибрані пристрої.', image: /assets/portfolio/briukhovychi-house/kitchen, alt: Кухня з інтегрованою побутовою технікою}
-  areas_note: Інтер’єри й подвір’я на зображеннях належать будинку у Брюховичах. Розділи пояснюють можливий склад послуги; конкретне обладнання й функції погоджуємо для кожного об’єкта.
+  areas_note: На фото — будинок у Брюховичах. Для вашого проєкту доберемо функції з урахуванням бюджету й сумісності обладнання.
   video_eyebrow: Побачити різницю
   video_title: Світло змінює кімнату.<br>Меблі залишаються на місці.
   video_text: У відеовізуалізації дворівневої квартири світло розкриває нішу, напис над ліжком і відкриті полиці. Подивіться, як послідовність акцентів змінює атмосферу спальні.
   video_alt: Відеовізуалізація зміни освітлення фіолетової спальні
   video_caption: Дворівневий лофт у Львові · Проєктна відеовізуалізація, не запис встановленої системи
   video_link: Повна історія квартири
-  proof_title: У кожного простору<br>свій сценарій.
-  proof_intro: Два приклади з портфоліо показують різні етапи роботи з автоматизацією.
+  proof_title: Автоматизація<br>в проєктах PISKOR
+  proof_intro: У будинку в Брюховичах система вже працює. У львівському лофті зміну освітлення показуємо на відеовізуалізації.
   proof_link: Переглянути кейс
   projects:
-    - {path: /portfolio/2026/briukhovychi-house/, image: /assets/portfolio/briukhovychi-house/living, alt: Світла вітальня будинку з wellness-зоною у Брюховичах, label: Реалізований інтер’єр та автоматизація, title: Будинок із wellness-зоною, text: 'Освітлення, клімат, штори й захист у щоденних сценаріях великого будинку.'}
-    - {path: /portfolio/2021/two-level-loft-lviv/, image: /assets/portfolio/bedroom-lighting-automation/violet-bedroom, alt: Фіолетова спальня з написом і підвісним кріслом, label: Дизайн та світлова відеовізуалізація, title: Дворівневий лофт у Львові, text: Особистий характер кімнат і проєктний світловий сценарій однієї зі спалень.}
-  contact_title: Яким має бути<br>ваш звичайний день?
-  contact_text: Розкажіть, що хочете спростити вдома чи в робочому просторі. Почнемо з кількох щоденних ситуацій і визначимо потрібний склад проєкту.
-  contact_link: Обговорити мій простір
+    - {path: /portfolio/2026/briukhovychi-house/, image: /assets/portfolio/briukhovychi-house/living, alt: Світла вітальня будинку з wellness-зоною у Брюховичах, label: Реалізований інтер’єр та автоматизація, title: Будинок у Брюховичах · 398 м², text: 'Мешканці обирають світло для вечері однією клавішею. Опалення працює за розкладом у кожній зоні, а в разі протікання система перекриває воду й сповіщає власників.'}
+    - {path: /portfolio/2021/two-level-loft-lviv/, image: /assets/portfolio/bedroom-lighting-automation/violet-bedroom, alt: Фіолетова спальня з написом і підвісним кріслом, label: Дизайн та світлова відеовізуалізація, title: Дворівневий лофт у Львові, text: Порівняйте спальню при загальному світлі й з локальним підсвічуванням полиць та узголів’я.}
+  contact_title: Що ви хочете<br>автоматизувати?
+  contact_text: Надішліть план приміщення або вкажіть площу й етап ремонту. Розкажіть, чим хочете керувати та яке обладнання вже маєте. Це допоможе визначити обсяг проєкту.
+  contact_link: Обговорити проєкт
 en:
-  title: Feel your home<br><span>respond.</span>
-  intro: Light for winding down. A warm home when you return. Fewer checks before you leave. We design automation around the way you live.
+  title: Smart home<br><span>design in Lviv</span>
+  intro: We design automation systems for houses and apartments. Try dimming the lights, closing the curtains and adjusting the heat in this living room.
   explore: Try the controls
   watch: See light in action
   area_photo_note: The space behind the solution
   scenes_label: Everyday routines
-  scenes_title: What changes<br>with one action?
-  scenes_intro: Choose a moment of the day to explore how systems can work together. These are examples for your brief, not a live home control panel.
+  scenes_title: How does a smart<br>home work?
+  scenes_intro: Choose a time of day or see what happens when you leave. Each example shows how one switch can control several systems.
   scene_legend: Choose an example routine
   scene_note: Example routine
   scenes:
@@ -97,30 +97,30 @@ en:
       alt: House entrance hall with a mirror, console furniture and entrance doors
       room: Entrance hall · Briukhovychi house
       systems: [{label: Lighting, value: Switch off agreed groups}, {label: Heating, value: Away setting}, {label: Protection, value: Check states before leaving}]
-  approach_title: Technology at work.<br>Your interior stays yours.
-  approach: We start with your habits, not a device list. Controls are coordinated with the layout, electrical design and equipment. Familiar switches and a manual fallback remain part of the solution.
-  areas_title: Comfort comes from<br>details working together.
-  areas_intro: From light above the table to water protection. We choose functions around the space and budget, check compatibility and agree what each control should do.
+  approach_title: What should the switch<br>beside your bed do?
+  approach: One press can turn off the lights throughout the apartment. A second button can light just the path to the bathroom at night. Before wiring begins, we check the furniture plan so you can reach the controls from bed and still use each light independently.
+  areas_title: Building automation<br>for homes and offices
+  areas_intro: In an apartment, you might want separate heating schedules for the bedroom and living room. In a house, you can also link the gate to driveway lighting. An office may need different lighting controls for desks and meeting rooms.
   areas:
-    - {tag: Lighting, title: Light for what you do, text: 'Separate groups, dimming and scenes for work, dinner or rest. Presence and daylight sensors belong where they add real value.', image: /assets/portfolio/briukhovychi-house/living-detail, alt: Local and perimeter lighting in the living room}
-    - {tag: Climate, title: Comfort room by room, text: 'We coordinate heating, underfloor heating, cooling and ventilation. Rooms can follow different settings according to how you use them.', image: /assets/portfolio/briukhovychi-house/bedroom, alt: Private bedroom as a separate comfort zone}
+    - {tag: Lighting, title: Lighting controls and dimming, text: 'Separate groups, dimming and scenes for work, dinner or rest. Presence and daylight sensors belong where they add real value.', image: /assets/portfolio/briukhovychi-house/living-detail, alt: Local and perimeter lighting in the living room}
+    - {tag: Climate, title: Heating and ventilation by room, text: 'We coordinate heating, underfloor heating, cooling and ventilation. Rooms can follow different settings according to how you use them.', image: /assets/portfolio/briukhovychi-house/bedroom, alt: Private bedroom as a separate comfort zone}
     - {tag: Shading, title: Daylight and privacy, text: 'Curtains and blinds can work alongside lighting. We agree drives, controls and a manual fallback.', image: /assets/portfolio/briukhovychi-house/living, alt: Large windows and curtains in the shared living area}
-    - {tag: Safety and water, title: Peace of mind before you leave, text: 'Access checks, alarms, smoke, gas or leak detection and water shut-off. The scope of protection follows a separate technical brief.', image: /assets/portfolio/briukhovychi-house/entrance, alt: House entrance with storage beside the door}
+    - {tag: Safety and water, title: Leak detection and access control, text: 'Access checks, alarms, smoke, gas or leak detection and water shut-off. The scope of protection follows a separate technical brief.', image: /assets/portfolio/briukhovychi-house/entrance, alt: House entrance with storage beside the door}
     - {tag: Outdoor systems, title: Convenience beyond the door, text: 'Approach and terrace lighting, gates and outdoor systems can share controls, with safe operating states checked in the design.', image: /assets/portfolio/briukhovychi-house/garden, alt: Garden and pool with evening lighting along the boundary and planting}
     - {tag: Energy and daily routines, title: Fewer routine checks, text: 'Home and all-off modes, control of agreed loads and connections to household appliances where the chosen devices support them.', image: /assets/portfolio/briukhovychi-house/kitchen, alt: Kitchen with integrated household appliances}
-  areas_note: The interiors and garden shown belong to the Briukhovychi house. These sections explain possible service areas; specific equipment and functions are agreed for each property.
+  areas_note: The photographs show a house in Briukhovychi. We check which features suit your property, equipment and budget.
   video_eyebrow: See the difference
   video_title: Light changes the room.<br>The furniture stays put.
   video_text: In the duplex apartment visualisation, light reveals the recess, statement above the bed and open shelves. Watch how the sequence of accents changes the bedroom’s atmosphere.
   video_alt: Video visualisation of lighting changes in the violet bedroom
   video_caption: Two-level loft in Lviv · Design visualisation, not a recording of an installed system
   video_link: Explore the apartment story
-  proof_title: Each space has<br>its own routine.
-  proof_intro: Two portfolio examples show different stages of working with automation.
+  proof_title: Home automation<br>in and around Lviv
+  proof_intro: The house in Briukhovychi has a working automation system. For the loft in Lviv, a lighting visualisation shows how the bedroom could look in the evening.
   proof_link: Explore the case
   projects:
-    - {path: /en/portfolio/2026/briukhovychi-house/, image: /assets/portfolio/briukhovychi-house/living, alt: Bright living room in the Briukhovychi house with a wellness area, label: Completed interior and automation, title: House with a wellness area, text: 'Lighting, climate, shading and protection within a large home’s daily routines.'}
-    - {path: /en/portfolio/2021/two-level-loft-lviv/, image: /assets/portfolio/bedroom-lighting-automation/violet-bedroom, alt: Violet bedroom with a statement and hanging chair, label: Interior design and lighting visualisation, title: A two-level loft in Lviv, text: Rooms with individual character and a designed lighting sequence for one bedroom.}
-  contact_title: What should your<br>ordinary day feel like?
-  contact_text: Tell us what you want to make easier at home or at work. We will start with a few daily situations and define the right design scope.
-  contact_link: Discuss my space
+    - {path: /en/portfolio/2026/briukhovychi-house/, image: /assets/portfolio/briukhovychi-house/living, alt: Bright living room in the Briukhovychi house with a wellness area, label: Completed interior and automation, title: House in Briukhovychi · 398 m², text: 'The owners can set the lights for dinner with one button. Each heating zone follows its own schedule. If a sensor detects a leak, the system shuts off the water supply to the affected area and alerts the owners.'}
+    - {path: /en/portfolio/2021/two-level-loft-lviv/, image: /assets/portfolio/bedroom-lighting-automation/violet-bedroom, alt: Violet bedroom with a statement and hanging chair, label: Interior design and lighting visualisation, title: A two-level loft in Lviv, text: See how separate controls for the recessed lighting and open shelves change the focus of the bedroom.}
+  contact_title: What would you<br>like to automate?
+  contact_text: Send a floor plan or tell us the floor area and how far along you are with the build or renovation. Let us know what you want to control and which systems are already in place.
+  contact_link: Discuss your project

@@ -9,9 +9,10 @@ from urllib.parse import urlsplit
 from PIL import Image, ImageOps
 
 from case_minification import minify_fragment
+from catalog_css import catalog_classes, prune_catalog_css
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from deferred_mobile_media import SCRIPT_MARKER
-from first_paint import generated_root, validate_page_inline_scripts
+from first_paint import _scoped_style_classes, generated_root, validate_page_inline_scripts
 from interior_first_paint import embed_critical_asset
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
 from mobile_lcp_cover_delivery import _attributes, _catalog_cover_tags, _replace_attribute
@@ -139,6 +140,8 @@ def _mobile_cover(output, html, image, *, quality, max_bytes):
 def _optimize_catalog(output, page, language, *, annual=False):
     html = page.read_text()
     validate_page_inline_scripts(output, page, html)
+    # A known controller inventory is a prerequisite for route-scoped CSS.
+    scoped = page.relative_to(output).as_posix() == EN_2024 and _scoped_style_classes(output, page) is not None
     source, image, preload = _catalog_cover_tags(html)
     original = _attributes(source)
     if original.get('media') != '(max-width: 700px)' or _attributes(preload).get('media') != original['media']:
@@ -234,6 +237,12 @@ def _optimize_catalog(output, page, language, *, annual=False):
     if page.relative_to(output).as_posix() == EN_2024:
         compact = externalize_en_2024_agent(output, compact, create=True)
     validate_page_inline_scripts(output, page, compact)
+    if scoped:
+        classes = catalog_classes(output, [page], html_overrides={page: compact})
+        match, = re.finditer(r'(<style data-catalog-styles="[^"]+">)(.*?)(</style>)', compact, re.S)
+        css = prune_catalog_css(match[2], classes, prune_functional_ancestors=True)
+        compact = compact[:match.start(2)] + css + compact[match.end(2):]
+        validate_page_inline_scripts(output, page, compact)
     page.write_text(compact)
     return len(cover)
 

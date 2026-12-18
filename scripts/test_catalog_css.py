@@ -122,6 +122,17 @@ class CatalogCssTests(unittest.TestCase):
                 page.write_text('<script src="' + src + '"></script>')
                 self.assertIsNone(catalog_classes(root, [page]))
 
+    def test_html_override_uses_final_markup_and_keeps_unknown_script_fallback(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            page = root / 'index.html'
+            page.write_text('<div class="original"></div>')
+            final = '<div class="published"></div><script>el.classList.add("expanded")</script>'
+            classes = catalog_classes(root, [page], html_overrides={page: final})
+            self.assertTrue({'published', 'expanded'}.issubset(classes))
+            self.assertNotIn('original', classes)
+            self.assertIsNone(catalog_classes(root, [page], html_overrides={page: '<script src="https://example.com/x.js"></script>'}))
+
     def test_runtime_prefix_states_survive_and_unknown_expressions_keep_full_css(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

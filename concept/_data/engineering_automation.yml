@@ -17,14 +17,16 @@ uk:
       text: Керування шторами, ролетами, воротами або замками, з ручним резервним способом і перевіркою безпечних станів.
     - title: Енергія та побутові сценарії
       text: Режими «вдома» й «усе вимкнути», облік або керування навантаженнями та взаємодія з побутовим обладнанням — лише якщо це підтримують вибрані пристрої.
-  process_title: Від щоденної звички<br>до робочого сценарію
+  process_title: Як спланувати<br>розумний дім
   process:
-    - title: Вивчаємо простір і запит
-      text: Фіксуємо функції приміщень, звичні дії, вимоги до приватності, ручного керування та автономної роботи.
-    - title: Узгоджуємо систему
-      text: Перевіряємо сумісність із плануванням та інженерією, визначаємо межі автоматизації, інтерфейси й необхідні креслення або специфікації.
-    - title: Координуємо реалізацію
-      text: Інтегруємо погоджені рішення в дизайн та інженерні розділи. Формат авторського супроводу, монтажу й пусконалагодження визначаємо окремо для кожного об’єкта.
+    - title: Коли починати проєктування?
+      text: Найкраще — коли вже є план меблів, але електропроводку ще не проклали. Тоді можна передбачити живлення для штор і місця для датчиків. Якщо ремонт завершено, спершу перевіримо, що можна під’єднати до наявної системи.
+    - title: Що входить у проєкт?
+      text: Для кожної кімнати визначаємо, що вмикається автоматично, а чим ви керуєте вручну. Узгоджуємо ці сценарії з планами електрики, опалення й вентиляції та визначаємо, які креслення і специфікації потрібні.
+    - title: Від чого залежить вартість розумного дому?
+      text: На ціну впливають кількість груп світла, зон опалення й приводів штор, а також вибір обладнання. Наприклад, щоб регулювати температуру в кожній кімнаті окремо, потрібно більше датчиків, ніж для однієї спільної зони.
+    - title: Чи входить монтаж у вартість проєктування?
+      text: Монтаж, пусконалагодження й авторський супровід погоджуємо окремо для кожного об’єкта.
   proof_title: Автоматизація в реалізованому проєкті
   proof_text: У будинку в Брюховичах сторінка кейсу документує інтегровані сценарії освітлення, клімату, штор, безпеки та зовнішніх систем. Це приклад конкретного об’єкта, а не обіцянка однакового складу для кожного замовлення.
   proof_link: Переглянути кейс будинку у Брюховичах
@@ -34,7 +36,7 @@ uk:
   contact_link: Обговорити проєкт
   home: Головна
   portfolio: Портфоліо
-  service: Автоматизація
+  service: Розумний дім
   nav_label: Основна навігація
   skip: До змісту
   language: Мова
@@ -58,14 +60,16 @@ en:
       text: Control of curtains, blinds, gates or locks, with a manual fallback and checks for safe operating states.
     - title: Energy and everyday routines
       text: Home and all-off modes, load monitoring or control, and connections to household equipment where the selected devices support them.
-  process_title: From a daily habit<br>to a working scenario
+  process_title: Planning a smart<br>home system
   process:
-    - title: Understand the brief and space
-      text: We map how each room is used and discuss routines, privacy, manual control and expected operation if a system is unavailable.
-    - title: Coordinate the system
-      text: We check compatibility with the layout and building services, define the automation scope and interfaces, and identify the drawings or specifications needed.
-    - title: Guide implementation
-      text: Agreed solutions are coordinated with the interior and engineering design. The role of design supervision, installation and commissioning is agreed for each project.
+    - title: When should we start planning?
+      text: Ideally, once you know where the furniture will go and before the electrician runs the cables. That leaves time to plan power for motorised blinds and choose sensor locations. If the renovation is complete, we first check what your existing wiring and equipment can support.
+    - title: What does the design include?
+      text: We map out which functions run automatically and which you control by hand in each room. We then coordinate the controls with the electrical, heating and ventilation plans and agree on the drawings and equipment specifications you need.
+    - title: How much does home automation cost?
+      text: The main factors are the equipment you choose and the number of lighting circuits, heating zones and blind motors. Two apartments of the same size can have different budgets if one needs independent temperature control in every room.
+    - title: Does the design fee cover installation?
+      text: We agree on installation, commissioning and design supervision separately for each project.
   proof_title: Automation in a completed project
   proof_text: The Briukhovychi house case documents integrated lighting, climate, shading, security and outdoor routines. It is evidence for that specific property, not a promise that every project includes the same scope.
   proof_link: Explore the Briukhovychi house case
@@ -75,7 +79,7 @@ en:
   contact_link: Discuss your project
   home: Home
   portfolio: Portfolio
-  service: Automation
+  service: Smart home design
   nav_label: Main navigation
   skip: Skip to content
   language: Language

@@ -62,7 +62,8 @@
       "url": {{ page.url | absolute_url | jsonify }},
       "name": {{ page.title | jsonify }},
       "inLanguage": {{ page.lang | jsonify }},
-      "mainEntity": {"@type": "ItemList", "itemListElement": [
+      {% if page.catalog_topics %}"description": {{ page.description | jsonify }},
+      {% endif %}"mainEntity": {"@type": "ItemList", {% if page.catalog_topics %}"numberOfItems": {{ projects | size }}, {% endif %}"itemListElement": [
         {% include portfolio-projects.html %}
         {% if page.year %}{% assign projects = projects | where: 'project_year', page.year %}{% endif %}
         {% for project in projects %}{% unless forloop.first %},{% endunless %}

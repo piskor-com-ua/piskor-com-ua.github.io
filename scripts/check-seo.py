@@ -92,7 +92,8 @@ for path in Path('_site').rglob('*.html'):
     types = {node['@type'] for node in graphs[0]['@graph']}
     assert {'Organization', 'WebSite'} <= types, path
     assert 'VideoObject' not in types, f'Unexpected video structured data: {path}'
-    if path == Path('_site/portfolio/index.html'):
+    if path in (Path('_site/portfolio/index.html'), Path('_site/en/portfolio/index.html')):
+        prefix = '/en' if path.parent.parent.name == 'en' else ''
         collection, = (node for node in graphs[0]['@graph'] if node['@type'] == 'CollectionPage')
         description, = (a['content'] for t, a in parsed.tags if t == 'meta' and a.get('name') == 'description')
         assert collection['description'] == description, path
@@ -101,8 +102,9 @@ for path in Path('_site').rglob('*.html'):
         assert listing['numberOfItems'] == len(cards) > 0, path
         assert [item['url'] for item in listing['itemListElement']] == [
             'https://piskor.com.ua' + href for href in cards], path
-        for href in ('/private-house-architecture/#projects', '/interior-design/#lviv-projects',
-                     '/commercial-interiors/#projects', '/portfolio/2026/briukhovychi-house/#smart-home-systems'):
+        for topic in ('/private-house-architecture/#projects', '/interior-design/#lviv-projects',
+                      '/commercial-interiors/#projects', '/portfolio/2026/briukhovychi-house/#smart-home-systems'):
+            href = prefix + topic
             assert any(t == 'a' and a.get('href') == href for t, a in parsed.tags), href
             target, anchor = href.split('#')
             destination = Page((Path('_site') / target.lstrip('/') / 'index.html').read_text())

@@ -87,6 +87,27 @@ def inline_engineering_mobile_frame(output, *, route=UK_ROUTE):
     return len(image)
 
 
+def inline_guide_fonts(output):
+    """Keep the text and schematic above the fold independent of font requests."""
+    output = generated_root(output)
+    controller = (output / 'analytics-consent.js').read_text()
+    sizes = {}
+    for lang, prefix in (('uk', ''), ('en', 'en/')):
+        for slug in ('smart-home-cost', 'before-renovation'):
+            route = f'{prefix}engineering-automation/{slug}/index.html'
+            page = output / route
+            html = page.read_text()
+            chars = critical_characters(html, controller, lang, has_notice=False)
+            html, font, _, _ = inline_critical_roboto(output, html, chars)
+            if not VIEWPORT.search(html):
+                raise ValueError('Guide missing viewport: ' + route)
+            preload = ('<link rel="preload" as="font" type="font/woff2" crossorigin '
+                       f'href="{asset_data_uri("font/woff2", font)}">')
+            page.write_text(VIEWPORT.sub(lambda match: match[0] + preload, html, count=1))
+            sizes[route] = len(font)
+    return sizes
+
+
 def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
     """Keep the initial typography and icon available with the service page."""
     output = generated_root(output)

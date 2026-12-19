@@ -1,0 +1,32 @@
+<svg viewBox="0 0 500 318" fill="none" stroke="#94c6b7" stroke-width="1.5" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="mesh" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#94c6b7" stroke="none" opacity=".3"/></pattern>
+    <radialGradient id="halo"><stop stop-color="#f6dba8" stop-opacity=".48"/><stop offset="1" stop-color="#f6dba8" stop-opacity="0"/></radialGradient>
+    <g id="light"><circle r="44" fill="url(#halo)" stroke="none"/><circle r="5" fill="#ffe1ad" stroke="#fff4db"/></g>
+    <g id="bed"><rect width="120" height="137" rx="4" fill="#243b3d"/><rect x="6" y="6" width="51" height="28" rx="6"/><rect x="63" y="6" width="51" height="28" rx="6"/><path d="M0 38h120M0 46h120M0 118h120"/><rect x="-33" width="26" height="29" rx="2"/><rect x="127" width="26" height="29" rx="2"/></g>
+  </defs>
+  <rect width="500" height="318" fill="url(#mesh)" stroke="none"/>
+  {% if page.guide == 'cost' %}
+  <path d="M468 64V23H32v273h114m43 0h279V176M32 188h133m36 0h37v108M110 188v18m0 39v51M238 23v167m0 38v68" stroke-width="5" stroke="#cfdfd9"/>
+  <path d="M132 23h62m115 0h100m59 42v110" stroke-width="7" stroke="#16232a"/>
+  <path d="M132 23h62m115 0h100m59 42v110M132 27h62m115 0h100m-4 42v110"/>
+  <path d="M147 296v-42a42 42 0 0 1 42 42m-24-108v-36a36 36 0 0 1 36 36m-91 57H71a39 39 0 0 1 39-39m128-16h38a38 38 0 0 1-38 38" opacity=".65"/>
+  <use href="#bed" transform="translate(88 39) scale(.81)"/>
+  <path d="M45 191v49h51v-49M45 191l51 49m0-49-51 49M46 294v-22h45v22M245 264h213v30M401 264v30M291 264v30"/>
+  <ellipse cx="68" cy="283" rx="14" ry="7"/><rect x="323" y="270" width="35" height="18" rx="3"/>
+  <rect x="294" y="51" width="113" height="45" rx="7"/><path d="M302 51v37h97V51M335 52v35m31-35v35"/>
+  <circle cx="352" cy="128" r="20"/><ellipse cx="355" cy="208" rx="45" ry="24"/>
+  <path d="M324 189v-12h23v8m15 0v-8h23v12m-61 37v13h23v-8m15 0v8h23v-13"/>
+  <use href="#light" x="136" y="116"/><use href="#light" x="70" y="253"/><use href="#light" x="166" y="225"/>
+  <use href="#light" x="352" y="128"/><use href="#light" x="355" y="208"/><use href="#light" x="424" y="252"/>
+  {% else %}
+  <path d="M30 174V24h440v270H30v-54" stroke-width="6" stroke="#cfdfd9"/>
+  <rect x="465" y="74" width="10" height="155" fill="#16232a" stroke="none"/>
+  <path d="M470 74v155m-5 0V74m-14-9v174m-5-174v174M30 240h66a66 66 0 0 0-66-66"/>
+  <path d="M62 34h32v100H62zM62 84h32M62 34l32 50-32 50M173 275v-23h154v23zM250 275v-23"/>
+  <use href="#bed" transform="translate(165 45) scale(1.4)"/>
+  <path d="M129 66v87Q129 211 70 211H32m326-145h48q25 0 25 25v110" stroke-dasharray="5 6"/>
+  <use href="#light" x="137" y="66"/><use href="#light" x="361" y="66"/><use href="#light" x="127" y="180"/><use href="#light" x="65" y="211"/>
+  <rect x="438" y="57" width="18" height="18" fill="#94c6b7"/>
+  {% endif %}
+</svg>

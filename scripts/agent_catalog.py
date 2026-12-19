@@ -122,6 +122,18 @@ def generate_agent_catalog(output):
         lines[position:position] = ['## Services', '', *[
             f'- [{label}](https://piskor.com.ua{route})' for label, route in published
         ], '']
+    guides = [
+        (label, route) for label, route in (
+            ('Вартість розумного дому', '/engineering-automation/smart-home-cost/'),
+            ('Home automation costs', '/en/engineering-automation/smart-home-cost/'),
+            ('Розумний дім до ремонту', '/engineering-automation/before-renovation/'),
+            ('Planning before renovation', '/en/engineering-automation/before-renovation/'),
+        ) if (output / route.lstrip('/') / 'index.html').is_file()
+    ]
+    if guides:
+        lines += ['## Smart home guides', '', *[
+            f'- [{label}](https://piskor.com.ua{route})' for label, route in guides
+        ], '']
     for language, heading in [('uk', 'Проєкти українською'), ('en', 'Projects in English')]:
         lines += ['## ' + heading, '']
         lines += ['- [' + p['name'].replace('[', '').replace(']', '') + '](https://piskor.com.ua' + p['url'] + '): ' + p['label']

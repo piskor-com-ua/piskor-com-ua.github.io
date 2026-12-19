@@ -1,0 +1,74 @@
+.guide{--portfolio-columns:repeat(2,minmax(0,1fr));--portfolio-gap:clamp(24px,4vw,64px)}
+.guide .header{position:relative}
+.guide .header nav,.guide .actions{display:flex;align-items:center;gap:24px}
+.guide .header nav{font-size:14px}
+.guide .language a{display:inline-block;padding:15px 4px;font-size:13px}
+.guide .language [aria-current]{border-bottom:1px solid var(--mint)}
+.guide .trail{padding:24px var(--pad) 0;font-size:14px;color:#c6d6d2;line-height:1.9}
+.guide .trail a{padding:8px 0;margin-right:6px}
+.guide .trail a+a,.guide .trail span{margin-left:6px}
+.guide .header a:hover,.guide .trail a:hover{color:var(--mint)}
+.guide .actions{flex-wrap:wrap;margin-top:30px;gap:18px 24px}
+.guide .primary{display:inline-block;background:#abd6c7;color:var(--ink);padding:17px 23px;line-height:1.25;font-weight:400}
+.guide .primary:hover{background:#d3eee4}
+.guide .under{display:inline-block;padding:10px 0;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px;line-height:1.55}
+.guide .under:hover{color:#bce3d6}
+.guide .pair{display:grid;grid-template-columns:var(--portfolio-columns);gap:var(--portfolio-gap)}
+.guide .opening,.guide main>section{padding:clamp(52px,6vw,100px) var(--pad)}
+.guide .opening,.guide .proof{align-items:center}
+.guide .opening{padding-top:clamp(30px,4vw,80px)}
+.guide h1,.guide h2{letter-spacing:-.038em;line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
+.guide h1{font-size:clamp(40px,4.7vw,85px);margin:18px 0 26px}
+.guide h2{font-size:clamp(33px,3.45vw,62px);margin-bottom:23px}
+.guide h3,.guide legend{font-size:clamp(23px,2vw,32px);line-height:1.2;letter-spacing:-.02em}
+.guide main{font-size:clamp(16px,1.16vw,21px)}
+.guide strong{font-weight:400}
+.guide figure{margin:0;min-width:0}
+.guide figure :is(img,svg){width:100%;height:auto;display:block}
+.guide .opening svg{max-height:440px}
+.guide figcaption{margin-top:20px;color:#c8d6d5;font-size:15px;line-height:1.55}
+.guide figcaption strong{display:block;color:var(--mint);margin-bottom:4px}
+.guide .eyebrow{color:var(--mint);margin-bottom:17px}
+.guide p+p{margin-top:16px}
+.guide .paper{color:var(--ink);background:var(--paper);--line:#b7c1bb}
+.guide .paper :focus-visible{outline-color:#166653}
+.guide .paper .under:hover{color:#075b49}
+.guide .compare,.guide .rooms{margin-top:50px}
+.guide .compare article{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 2fr 2fr;gap:var(--portfolio-gap);padding:28px 0}
+.guide .compare strong{display:block;color:#185e52;margin-bottom:9px}
+.guide .note{border-top:1px solid var(--line);padding-top:25px;max-width:76ch}
+.guide fieldset{min-inline-size:0;border:0;margin:0;padding:0}
+.guide legend{border-top:1px solid var(--line);padding:22px 0 0;width:100%}
+.guide fieldset p{font-weight:400;margin:12px 0}
+.guide label{display:flex;align-items:flex-start;gap:14px;cursor:pointer;line-height:1.55;padding:10px 0}
+.guide input{flex:none;margin:2px 0;width:21px;height:21px;accent-color:#185e52;cursor:pointer}
+.guide .part,.guide details{border-top:1px solid var(--line);padding:20px 0}
+.guide .part p,.guide details p{margin:14px 0 0}
+.guide .part:first-child{padding-top:0;border-top:none}
+.guide .proof{background:var(--deep)}
+.guide summary{font-size:clamp(19px,1.6vw,26px);line-height:1.35;cursor:pointer}
+.guide summary::marker{color:#185e52}
+@media(max-width:900px){.guide .header nav{display:none}}
+@media(max-width:760px){
+.guide{--portfolio-columns:minmax(0,1fr)}
+.guide .compare article{grid-template-columns:minmax(0,1fr);gap:17px}
+.guide h1{font-size:clamp(35px,8vw,50px)}
+.guide .opening figure{margin-top:14px}
+.guide .trail{font-size:13px}
+.guide .logo{max-width:47vw}
+.guide .footer-top{flex-wrap:wrap}
+}
+@media print{
+.guide,.guide .paper,.guide .proof{background:white;color:black}
+.guide main>section,.guide .opening{padding:8pt 0}
+.guide .skip,.guide .header,.guide .footer,.guide .actions,.guide .trail,.guide .opening figure,.guide .eyebrow,.guide .proof,.guide #questions,.guide #contact{display:none}
+.guide .rooms,.guide .compare{margin-top:12pt}
+.guide fieldset,.guide .part,.guide .compare article{break-inside:avoid}
+.guide .pair:not(.proof){display:block}
+.guide main,.guide fieldset,.guide .compare strong{font-size:11pt}
+.guide h1{font-size:22pt}
+.guide h2{font-size:17pt}
+.guide h3,.guide legend{font-size:14pt}
+.guide label{padding:4pt 0}
+.guide input{appearance:auto}
+}

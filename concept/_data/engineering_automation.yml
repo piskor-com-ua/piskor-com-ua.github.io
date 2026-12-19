@@ -20,10 +20,14 @@ uk:
   process_title: Як спланувати<br>розумний дім
   process:
     - title: Коли починати проєктування?
+      guide: before-renovation/
+      link: Список рішень до ремонту
       text: Найкраще — коли вже є план меблів, але електропроводку ще не проклали. Тоді можна передбачити живлення для штор і місця для датчиків. Якщо ремонт завершено, спершу перевіримо, що можна під’єднати до наявної системи.
     - title: Що входить у проєкт?
       text: Для кожної кімнати визначаємо, що вмикається автоматично, а чим ви керуєте вручну. Узгоджуємо ці сценарії з планами електрики, опалення й вентиляції та визначаємо, які креслення і специфікації потрібні.
     - title: Від чого залежить вартість розумного дому?
+      guide: smart-home-cost/
+      link: Порівняти дві комплектації
       text: На ціну впливають кількість груп світла, зон опалення й приводів штор, а також вибір обладнання. Наприклад, щоб регулювати температуру в кожній кімнаті окремо, потрібно більше датчиків, ніж для однієї спільної зони.
     - title: Чи входить монтаж у вартість проєктування?
       text: Монтаж, пусконалагодження й авторський супровід погоджуємо окремо для кожного об’єкта.
@@ -63,10 +67,14 @@ en:
   process_title: Planning a smart<br>home system
   process:
     - title: When should we start planning?
+      guide: before-renovation/
+      link: Room-by-room renovation checklist
       text: Ideally, once you know where the furniture will go and before the electrician runs the cables. That leaves time to plan power for motorised blinds and choose sensor locations. If the renovation is complete, we first check what your existing wiring and equipment can support.
     - title: What does the design include?
       text: We map out which functions run automatically and which you control by hand in each room. We then coordinate the controls with the electrical, heating and ventilation plans and agree on the drawings and equipment specifications you need.
     - title: How much does home automation cost?
+      guide: smart-home-cost/
+      link: Compare two specifications
       text: The main factors are the equipment you choose and the number of lighting circuits, heating zones and blind motors. Two apartments of the same size can have different budgets if one needs independent temperature control in every room.
     - title: Does the design fee cover installation?
       text: We agree on installation, commissioning and design supervision separately for each project.

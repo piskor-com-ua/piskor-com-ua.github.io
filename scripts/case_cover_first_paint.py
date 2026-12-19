@@ -77,6 +77,13 @@ CASES = {
         # Keep the first frame eligible to paint while its embedded images decode.
         image_decoding='async',
     ),
+    Path('portfolio/2026/briukhovychi-house/index.html'): CaseCover(
+        '/assets/portfolio/briukhovychi-house/living-1440.webp',
+        'data-briukhovychi-uk-inline-cover',
+        quality=40,
+        max_bytes=13_000,
+        image_decoding='async',
+    ),
     Path('en/portfolio/2026/briukhovychi-house/index.html'): CaseCover(
         '/assets/portfolio/briukhovychi-house/living-1440.webp',
         'data-briukhovychi-inline-cover',

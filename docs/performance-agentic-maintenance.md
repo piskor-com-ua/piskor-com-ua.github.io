@@ -205,3 +205,8 @@
 - [WebMCP best practices](https://developer.chrome.com/docs/ai/webmcp/best-practices)
 - [llms.txt](https://llmstxt.org/)
 - [Cloudflare Cache Rules](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/)
+
+
+### Будинок у Брюховичах, 2026
+
+На обох мовних сторінках `portfolio/2026/briukhovychi-house/` перевіряти окремі профілі обкладинки в `case_cover_first_paint.py`. Для вузького екрана до 420 px і щільності до 1,75 dppx перший кадр вітальні має надходити у складі HTML як AVIF 672 × 544 до 13 000 байтів. На інших екранах зберігати вихідне адаптивне зображення, відповідне попереднє завантаження та кадрування. Після редагування текстів перевіряти покриття символів Roboto, мову згоди, видимість посилань у блоці `#smart-home-systems` і переходи до вартості та підготовки до ремонту тією самою мовою.

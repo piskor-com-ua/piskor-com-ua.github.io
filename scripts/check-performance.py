@@ -111,7 +111,10 @@ for page in output.rglob('*.html'):
         assert logo.attrs.get('type') == 'image/webp' and html.count('srcset="' + logo.attrs['href'] + '"') == 2
         assert html.index('data-engineering-logo-preload') < html.index('data:font/woff2')
     if relative_page in top10_font_preload_routes:
-        if relative_page == 'portfolio/2025/zamartynivska-apartment/index.html':
+        if relative_page in {
+            'portfolio/2025/zamartynivska-apartment/index.html',
+            'portfolio/2026/briukhovychi-house/index.html',
+        }:
             inline_fonts = re.findall(
                 r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
                 r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)

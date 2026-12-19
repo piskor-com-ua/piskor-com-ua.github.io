@@ -4,10 +4,20 @@ import unittest
 from pathlib import Path
 
 from agent_content import generate_agent_content, markdown_path, page_route, render
-from agent_catalog import Node
+from agent_catalog import Document, Node
 
 
 class AgentContentTests(unittest.TestCase):
+    def test_minified_room_checklists_keep_labels_and_legends_separate(self):
+        room = ('<fieldset><legend>Bedroom</legend><p>Which lights?</p>'
+                '<label><input type="checkbox"><span>Desk</span></label>'
+                '<label><input type="checkbox"><span>Bed</span></label></fieldset>')
+        html = room + room.replace('Bedroom', 'Kitchen')
+        content = render(Document(html).root, 'https://piskor.com.ua/')
+        self.assertIn('- Desk\n- Bed\n\n', content)
+        self.assertIn('\n\nKitchen', content)
+        self.assertEqual(content.count('- Desk'), 2)
+
     def test_empty_fragment_is_stable_without_losing_section_anchors(self):
         base = 'https://piskor.com.ua/en/'
         for href, expected in [('#', base), (base + '#', base),

@@ -8,7 +8,8 @@ from urllib.parse import urlsplit
 from agent_catalog import Document
 from case_minification import minify_fragment
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
-from first_paint import generated_root
+from first_paint import SMART_GUIDE_SCOPES, generated_root
+from landing_minification import CONSENT_LOCALE
 from interior_first_paint import embed_critical_asset
 from mobile_lcp_cover_delivery import _attributes
 
@@ -87,6 +88,26 @@ def inline_engineering_mobile_frame(output, *, route=UK_ROUTE):
     return len(image)
 
 
+def _mobile_icon(output, html):
+    html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
+    html, icons = DESKTOP_ICON.subn(r'\1 media="(min-width: 701px)"\2', html)
+    if icons != 1:
+        raise ValueError('Expected one desktop engineering favicon')
+    return html
+
+
+def _preload_header_logo(output, html):
+    """Let the scanner discover the existing WebP before the inline font."""
+    path = 'assets/responsive/piskor-logo.webp'
+    version = hashlib.sha256((output / path).read_bytes()).hexdigest()[:12]
+    url = f'/{path}?v={version}'
+    if html.count(f'srcset="{url}"') != 2 or html.count('data-engineering-logo-preload'):
+        raise ValueError('Expected two matching versioned engineering logo sources')
+    link = (f'<link rel="preload" as="image" href="{url}" type="image/webp" '
+            'fetchpriority="low" data-engineering-logo-preload>')
+    return VIEWPORT.sub(lambda m: m[0] + link, html, count=1)
+
+
 def inline_guide_fonts(output):
     """Keep the text and schematic above the fold independent of font requests."""
     output = generated_root(output)
@@ -98,12 +119,27 @@ def inline_guide_fonts(output):
             page = output / route
             html = page.read_text()
             chars = critical_characters(html, controller, lang, has_notice=False)
-            html, font, _, _ = inline_critical_roboto(output, html, chars)
+            regular = None
+            if route in SMART_GUIDE_SCOPES:
+                # Strong text, actions and room questions use weight 400.
+                # Other text retains the light master and full fallback coverage.
+                root = Document(html).root
+                titles = [consent_copy(controller, lang, has_notice=False)['title']]
+                titles.extend(n.text().upper() for n in root.find(lambda n: n.has_class('eyebrow')))
+                titles.extend(n.text() for n in root.find(lambda n: n.tag == 'strong' or n.has_class('primary')))
+                for group in root.find(lambda n: n.tag == 'fieldset'):
+                    titles.extend(n.text() for n in group.find(lambda n: n.tag == 'p'))
+                regular = set(map(ord, ' '.join(titles)))
+            html, font, _, _ = inline_critical_roboto(output, html, chars, regular_characters=regular)
             if not VIEWPORT.search(html):
                 raise ValueError('Guide missing viewport: ' + route)
             preload = ('<link rel="preload" as="font" type="font/woff2" crossorigin '
                        f'href="{asset_data_uri("font/woff2", font)}">')
-            page.write_text(VIEWPORT.sub(lambda match: match[0] + preload, html, count=1))
+            html = VIEWPORT.sub(lambda match: match[0] + preload, html, count=1)
+            if route in SMART_GUIDE_SCOPES:
+                html = _preload_header_logo(output, html)
+                html = _mobile_icon(output, html)
+            page.write_text(html)
             sizes[route] = len(font)
     return sizes
 
@@ -139,13 +175,22 @@ def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
                f'href="{asset_data_uri("font/woff2", font)}">')
     html, viewports = VIEWPORT.subn(lambda match: match[0] + preload, html)
 
-    html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
-    html, icons = DESKTOP_ICON.subn(r'\1 media="(min-width: 701px)"\2', html)
+    html = _mobile_icon(output, html)
     html, logos = LOGO.subn(r'\1 fetchpriority="low"\2', html)
-    if viewports != 1 or icons != 1 or logos != 2:
+    if viewports != 1 or logos != 2:
         raise ValueError('Expected the engineering viewport, favicon and two logos')
-    page.write_text(html)
+    page.write_text(_preload_header_logo(output, html))
     return len(font)
+
+
+def _localized_consent(source, html):
+    # The language switch navigates to a separate canonical document.
+    language, = re.findall(r'<html\b[^>]*\blang="(uk|en)"', html)
+    controller, count = CONSENT_LOCALE.subn(
+        '  const isEnglish = ' + ('true' if language == 'en' else 'false') + ';', source)
+    if count != 1:
+        raise ValueError('Unknown engineering consent language switch')
+    return controller
 
 
 def validate_engineering_consent(output, html):
@@ -157,9 +202,12 @@ def validate_engineering_consent(output, html):
         raise ValueError('Engineering consent coverage differs')
     match = matches[0]
     original = match[1] + source + match[3]
-    if match[0] not in (original, minify_fragment(original)):
+    if match[0] == original:
+        return False
+    localized = match[1] + _localized_consent(source, html) + match[3]
+    if match[0] != minify_fragment(localized):
         raise ValueError('Engineering consent differs from the exact pinned transform')
-    return match[0] == minify_fragment(original)
+    return True
 
 
 def minify_engineering_pages(output):
@@ -167,12 +215,14 @@ def minify_engineering_pages(output):
     if not (output / '.nojekyll').is_file():
         raise ValueError('Engineering compilation only accepts a generated artifact')
     plans = []
-    for route in ROUTES:
+    for route in (*ROUTES, *sorted(SMART_GUIDE_SCOPES)):
         page = output / route
         if not page.is_file():
             continue
         html = page.read_text()
-        if 'class="engineering-page"' not in html:
+        guide = route in SMART_GUIDE_SCOPES
+        expected = 'guide' if guide else 'engineering-page'
+        if f'<body class="{expected}">' not in html:
             raise ValueError('Engineering route has an unexpected body')
         compiled = validate_engineering_consent(output, html)
         main = re.search(r'<main\b[^>]*\bid="main"[^>]*>', html)
@@ -181,15 +231,13 @@ def minify_engineering_pages(output):
         consent = CONSENT.search(html)
         if compiled and consent.start() < main.start():
             continue
-        # The two service pages can paint while the longer demo markup is still
-        # arriving. Start the unchanged consent controller before main so its
-        # banner/font is ready for that first paint. It reads only body class,
-        # document language and its own script attributes, all available here.
-        # Other routes retain their existing complete-DOM bootstrap timing.
-        original = consent[1] + (output / 'analytics-consent.js').read_text() + consent[3]
+        # Keep the localized consent banner in the first layout, ahead of
+        # the demo or guide markup. No other controllers move.
+        source = (output / 'analytics-consent.js').read_text()
+        localized = consent[1] + _localized_consent(source, html) + consent[3]
         html = html[:consent.start()] + html[consent.end():]
         main = re.search(r'<main\b[^>]*\bid="main"[^>]*>', html)
-        html = html[:main.start()] + original + html[main.start():]
+        html = html[:main.start()] + localized + html[main.start():]
         compact = minify_fragment(html)
         validate_engineering_consent(output, compact)
         if compact != html:

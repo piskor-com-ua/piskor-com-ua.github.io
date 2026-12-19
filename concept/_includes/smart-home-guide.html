@@ -61,7 +61,7 @@
       <div>{% for item in page.parts %}<article class="part"><h3>{{ item[0] }}</h3><p>{{ item[1] }}</p></article>{% endfor %}</div>
     </section>
     <section class="pair proof" id="project-example" aria-labelledby="example">
-      <figure><img src="{{ page.photo }}-1440.webp" width="1440" height="960" srcset="{{ page.photo }}-640.webp 640w, {{ page.photo }}-1440.webp 1440w, {{ page.photo }}-2200.webp 2200w" sizes="(max-width: 760px) 91vw, 43vw" loading="lazy" decoding="async" alt="{{ page.alt }}"></figure>
+      <figure><img src="{{ page.photo }}-1440.webp" width="1440" height="960" srcset="{{ page.photo }}-640.webp 640w, {{ page.photo }}-1440.webp 1440w, {{ page.photo }}-2200.webp 2200w" sizes="{% if en or page.guide == 'plan' %}(max-width: 700px) calc(100vw - 48px), {% endif %}(max-width: 760px) 91vw, 43vw" loading="lazy" decoding="async" alt="{{ page.alt }}"></figure>
       <div><p class="eyebrow">{{ copy.portfolio }}</p><h2 id="example">{{ page.caseHeading }}</h2><p>{{ page.caseText }}</p><a class="under" href="{{ base }}{{ project }}">{{ page.caseLink }} ↗</a></div>
     </section>
     <section class="paper pair" id="questions" aria-labelledby="faq">

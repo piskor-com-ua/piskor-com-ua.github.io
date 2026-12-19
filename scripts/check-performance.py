@@ -9,7 +9,8 @@ import json
 import re
 from PIL import Image
 from agent_catalog import Document
-from first_paint import (HOME_INLINE_PAGES, HOME_INLINE_MARKER, PAGE_INLINE_MARKER,
+from first_paint import (ENGINEERING_INLINE_PAGES, SMART_GUIDE_SCOPES, HOME_INLINE_PAGES,
+                         HOME_INLINE_MARKER, PAGE_INLINE_MARKER,
                          page_critical_profile, validate_home_inline_scripts, validate_page_inline_scripts)
 from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
@@ -101,9 +102,14 @@ for page in output.rglob('*.html'):
     font_preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
     assert all(not n.attrs.get('media') for n in font_preloads), str(page) + ': original Roboto must remain available in both viewport modes'
     relative_page = page.relative_to(output).as_posix()
-    if relative_page in {'engineering-automation/index.html', 'en/engineering-automation/index.html'}:
+    if relative_page in ENGINEERING_INLINE_PAGES | SMART_GUIDE_SCOPES:
         from engineering_minification import validate_engineering_consent
-        validate_engineering_consent(output, html)
+        assert validate_engineering_consent(output, html), str(page) + ': uncompiled consent'
+        assert html.index('data-consent-inline') < html.index('<main'), str(page) + ': late consent'
+        logo, = root.find(lambda n: n.tag == 'link' and 'data-engineering-logo-preload' in n.attrs)
+        assert logo.attrs.get('fetchpriority') == 'low' and logo.attrs.get('as') == 'image'
+        assert logo.attrs.get('type') == 'image/webp' and html.count('srcset="' + logo.attrs['href'] + '"') == 2
+        assert html.index('data-engineering-logo-preload') < html.index('data:font/woff2')
     if relative_page in top10_font_preload_routes:
         if relative_page == 'portfolio/2025/zamartynivska-apartment/index.html':
             inline_fonts = re.findall(

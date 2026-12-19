@@ -6,7 +6,7 @@ import unittest
 from agent_catalog import Document
 from engineering_minification import (DAY_FRAME_SELECTOR, EN_ROUTE, FILM_FIGURE_STYLE, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
                                       MOBILE_FRAME, MOBILE_STORY_STYLE, ROUTES,
-                                      inline_engineering_mobile_frame,
+                                      inline_engineering_mobile_frame, SMART_GUIDE_SCOPES,
                                       minify_engineering_pages, validate_engineering_consent)
 
 
@@ -48,6 +48,31 @@ class EngineeringMinificationTest(unittest.TestCase):
             self.assertEqual(en.read_text(), html)
             self.assertEqual(inline_engineering_mobile_frame(root, route=EN_ROUTE), len(candidate.read_bytes()))
             self.assertEqual(en.read_text(), uk.read_text())
+
+    def test_guide_consent_language_and_scope(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / '.nojekyll').touch()
+            source = Path('concept/analytics-consent.js').read_text()
+            (root / 'analytics-consent.js').write_text(source)
+            excluded = 'engineering-automation/smart-home-cost/index.html'
+            for route in (*SMART_GUIDE_SCOPES, excluded):
+                language = 'en' if route.startswith('en/') else 'uk'
+                html = (f'<html lang="{language}"><head>'
+                        '</head><body class="guide"><main id="main">Guide</main>'
+                        '<script data-consent-inline>' + source + '</script></body></html>')
+                page = root / route
+                page.parent.mkdir(parents=True)
+                page.write_text(html)
+            self.assertEqual(minify_engineering_pages(root), 3)
+            self.assertEqual((root / excluded).read_text(), html)
+            for route in SMART_GUIDE_SCOPES:
+                compact = (root / route).read_text()
+                self.assertTrue(validate_engineering_consent(root, compact))
+                self.assertLess(compact.index('data-consent-inline'), compact.index('<main'))
+                self.assertEqual('Allow analytics' in compact, route.startswith('en/'))
+                self.assertEqual('Дозволити аналітику' in compact, not route.startswith('en/'))
+            self.assertEqual(minify_engineering_pages(root), 0)
 
     def test_exact_consent_transform_scoped_pages_and_atomic_failure(self):
         with tempfile.TemporaryDirectory() as folder:

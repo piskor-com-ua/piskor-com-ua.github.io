@@ -50,6 +50,12 @@ def render(node, base):
         return '\n\n' + inline(alt) + '\n\n' if alt else ''
     if re.fullmatch(r'h[1-6]', tag):
         return '\n\n' + '#' * int(tag[1]) + ' ' + ' '.join(body.split()) + '\n\n'
+    # The minifier may remove all whitespace between room checklists.
+    if tag in {'label', 'fieldset'} and node.find(
+            lambda n: n.tag == 'input' and n.attrs.get('type') == 'checkbox'):
+        if tag == 'fieldset':
+            return '\n\n' + body.strip() + '\n\n'
+        return '\n- ' + ' '.join(body.split())
     if tag == 'li':
         return '\n- ' + ' '.join(body.split())
     if tag == 'dt':

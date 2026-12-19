@@ -252,6 +252,35 @@ class FirstPaintTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported deferred engineering'):
             inline_page_styles(self.root)
 
+    def test_only_measured_guides_inline_tools_and_prune_css(self):
+        controller = Path('concept/agent-tools.js').read_bytes()
+        (self.root / 'agent-tools.js').write_bytes(controller)
+        version = hashlib.sha256(controller).hexdigest()[:12]
+        (self.root / 'style.css').write_text('.guide{color:green}.other{color:red}')
+        markup = ('<html><head><link rel="stylesheet" href="/style.css">'
+                  f'<script src="/agent-tools.js?v={version}" defer></script></head>'
+                  '<body class="guide"><main>Guide</main></body></html>')
+        routes = ['engineering-automation/before-renovation/index.html',
+                  'en/engineering-automation/before-renovation/index.html',
+                  'en/engineering-automation/smart-home-cost/index.html',
+                  'engineering-automation/smart-home-cost/index.html']
+        for route in routes:
+            page = self.root / route
+            page.parent.mkdir(parents=True)
+            page.write_text(markup)
+        (self.root / 'index.html').write_text('<body class="other"></body>')
+        self.assertEqual(inline_page_critical_scripts(self.root), 3)
+        inline_page_styles(self.root)
+        for route in routes[:-1]:
+            text = (self.root / route).read_text()
+            self.assertIn('.guide{color:green}', text)
+            self.assertNotIn('.other{', text)
+            self.assertIn('DOMContentLoaded', text)
+            self.assertEqual(text.count('data-inline-page-critical="agent-tools.js"'), 1)
+        excluded = (self.root / routes[-1]).read_text()
+        self.assertIn('src="/agent-tools.js?', excluded)
+        self.assertIn('.other{color:red}', excluded)
+
     def test_engineering_controller_preserves_all_photo_states_only_on_reviewed_routes(self):
         controller = Path('concept/engineering-automation.js').read_bytes()
         (self.root / 'engineering-automation.js').write_bytes(controller)

@@ -18,6 +18,11 @@ FONT_NAMES = ('roboto-light', 'roboto-regular')
 ENGINEERING_INLINE_PAGES = frozenset({
     'engineering-automation/index.html', 'en/engineering-automation/index.html',
 })
+SMART_GUIDE_SCOPES = frozenset({
+    'engineering-automation/before-renovation/index.html',
+    'en/engineering-automation/before-renovation/index.html',
+    'en/engineering-automation/smart-home-cost/index.html',
+})
 CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js["\'])[^>]*>\s*</script>', re.I)
 CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^"\']*)?["\'][^>]*>', re.I)
 BODY = re.compile(r'<body\b[^>]*>', re.I)
@@ -281,6 +286,8 @@ def _page_style_family(output, page, html):
     body = BODY.search(html)
     classes = re.search(r'(?<![\w-])class\s*=\s*["\']([^"\']*)["\']', body[0], re.I) if body else None
     names = set(unescape(classes[1]).split()) if classes else set()
+    if relative in SMART_GUIDE_SCOPES and names == {'guide'}:
+        return 'smart-guide'
     if relative in INTERIOR_LANDING_PAGES and names == {'project-page', 'interior-page'}:
         return 'interior'
     if ('project-page' in names and 'catalog-page' not in names
@@ -311,8 +318,8 @@ def inline_page_styles(output):
     family_classes = {family: catalog_classes(output, pages if family == 'all' else members)
                       for family, members in family_pages.items()}
     scoped_classes = {page: _scoped_style_classes(output, page) for page in pages
-                      if families[page] in {'case', 'engineering', 'interior'}
-                      and page.relative_to(output).as_posix() in PAGE_STYLE_SCOPES | INTERIOR_LANDING_PAGES}
+                      if families[page] in {'case', 'engineering', 'interior', 'smart-guide'}
+                      and page.relative_to(output).as_posix() in PAGE_STYLE_SCOPES | INTERIOR_LANDING_PAGES | SMART_GUIDE_SCOPES}
     pattern = re.compile(r'<link\b(?=[^>]*\brel=["\']stylesheet["\'])[^>]*>', re.I)
     count = 0
     cache = {}
@@ -485,6 +492,7 @@ PAGE_CRITICAL_PROFILES = {
     'catalog': ('agent-tools.js',),
     'not-found': ('agent-tools.js',),
     'engineering': ('engineering-automation.js', 'agent-tools.js'),
+    'smart-guide': ('agent-tools.js',),
     'private-house': ('agent-tools.js',),
     'interior': ('agent-tools.js',),
     'commercial-interiors': ('agent-tools.js',),
@@ -610,6 +618,8 @@ def page_critical_profile(output, page, html):
     relative = Path(page).relative_to(output).as_posix()
     if relative in HOUSE_LANDING_PAGES and parser.classes == {'house-page'}:
         return 'private-house'
+    if relative in SMART_GUIDE_SCOPES and parser.classes == {'guide'}:
+        return 'smart-guide'
     if relative in ENGINEERING_INLINE_PAGES and parser.classes == {'engineering-page'}:
         return 'engineering'
     if relative in COMMERCIAL_INTERIOR_PAGES and parser.classes == {'house-page', 'commercial-page'}:
@@ -681,7 +691,8 @@ def validate_page_inline_scripts(output, page, html):
     expected = payload
     if not before_end.endswith(expected):
         from case_minification import MINIFIED_CASES, minify_fragment
-        if relative_path.as_posix() in MINIFIED_CASES | ENGINEERING_INLINE_PAGES | LANDING_PAGES | CATALOG_FIRST_PAINT_PROFILES.keys():
+        if relative_path.as_posix() in (MINIFIED_CASES | ENGINEERING_INLINE_PAGES | SMART_GUIDE_SCOPES
+                                        | LANDING_PAGES | CATALOG_FIRST_PAINT_PROFILES.keys()):
             # The source hashes and once/DOM-ready wrapper remain part of the
             # exact canonical transform; never accept a caller-supplied digest.
             expected = minify_fragment(payload)

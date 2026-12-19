@@ -86,6 +86,12 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
             originalMedia: original.media };
         });
         assert.equal(delivery.inline, true);
+        if (route === '/en/portfolio/') {
+          const logo = probe.locator('.header .logo img');
+          await logo.evaluate(image => image.decode());
+          assert.match(await logo.evaluate(image => image.currentSrc), /^data:image\/webp;base64,/);
+          assert.ok(!requests.some(url => /\/(piskor-logo\.(webp|png)|favicon-32\.png)/.test(url)));
+        }
         assert.ok(!requests.some(url => url.includes('/case-cover/catalog/compact/')));
         assert.ok(Math.abs(delivery.width / delivery.height - 1.42) < 0.01);
         assert.equal(delivery.naturalWidth, 364);

@@ -33,6 +33,7 @@ MAX_COVER_BYTES = 12_000
 ANNUAL_MAX_COVER_BYTES = 16_384
 LOGO = 'assets/responsive/piskor-logo.webp'
 LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
+EN_CATALOG = 'en/portfolio/index.html'
 EN_2024 = 'en/portfolio/2024/index.html'
 RETAINED_FONTS = Path(__file__).with_name('retained-fonts')
 RETAINED_AGENT_SCRIPTS = Path(__file__).with_name('retained-agent-scripts')
@@ -141,7 +142,8 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html = page.read_text()
     validate_page_inline_scripts(output, page, html)
     # A known controller inventory is a prerequisite for route-scoped CSS.
-    scoped = page.relative_to(output).as_posix() == EN_2024 and _scoped_style_classes(output, page) is not None
+    relative = page.relative_to(output).as_posix()
+    scoped = relative == EN_2024 and _scoped_style_classes(output, page) is not None
     source, image, preload = _catalog_cover_tags(html)
     original = _attributes(source)
     if original.get('media') != '(max-width: 700px)' or _attributes(preload).get('media') != original['media']:
@@ -152,8 +154,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
     # Keep the published file for cached HTML. The same bytes are inline for
     # the small mobile viewport so the largest image can paint with the HTML.
     digest = sha256(cover).hexdigest()[:12]
-    relative = f'{COVER_DIRECTORY}/{digest}.avif'
-    target = output / relative
+    target = output / COVER_DIRECTORY / f'{digest}.avif'
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists() and target.read_bytes() != cover:
         raise ValueError('Portfolio compact cover hash collision')
@@ -187,10 +188,10 @@ def _optimize_catalog(output, page, language, *, annual=False):
     regular = set(map(ord, unescape(' '.join(eyebrows).upper()) + ' ' + title))
     text = critical_characters(font_scope, controller, language, has_notice=False)
     html, font, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
-    if page.relative_to(output).as_posix() == EN_2024:
+    if relative == EN_2024:
         html = _external_en_2024_font(output, html, font)
-    # Use the same logo in the header and footer. Start the one shared image
-    # request early instead of transferring its encoded bytes in the HTML.
+    # Both logo sources use the same WebP. Only the English catalog has a
+    # precompressed response that can share the bytes across the whole page.
     logo = f'/{LOGO}?v={sha256((output / LOGO).read_bytes()).hexdigest()[:12]}'
     if html.count(f'srcset="{logo}"') != 2:
         raise ValueError('Portfolio logo sources do not match the versioned asset')
@@ -199,14 +200,18 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html, logos = re.subn(logo_image, r'\1 fetchpriority="low"\2', html)
     if logos != 2:
         raise ValueError('Unexpected number of portfolio logo images')
-    logo_preload = (f'<link rel="preload" as="image" href="{logo}" type="image/webp" fetchpriority="low" '
-                    f'{LOGO_PRELOAD_MARKER}>')
-    html = html.replace('<style data-catalog-styles', logo_preload + '<style data-catalog-styles', 1)
+    if relative == EN_CATALOG:
+        inline_logo = asset_data_uri('image/webp', (output / LOGO).read_bytes())
+        html = html.replace(f'srcset="{logo}"', f'srcset="{inline_logo}"')
+    else:
+        logo_preload = (f'<link rel="preload" as="image" href="{logo}" type="image/webp" fetchpriority="low" '
+                        f'{LOGO_PRELOAD_MARKER}>')
+        html = html.replace('<style data-catalog-styles', logo_preload + '<style data-catalog-styles', 1)
     icon = r'<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0-9]+" sizes="any">'
     html, count = re.subn(icon, '', html)
     if count != 1:
         raise ValueError('Unexpected portfolio favicon markup')
-    if annual and page.relative_to(output).as_posix() != EN_2024:
+    if relative == EN_CATALOG or (annual and relative != EN_2024):
         # Preserve the icon without a separate request during the first paint.
         html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
     if not annual or SCRIPT_MARKER in html:
@@ -234,7 +239,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html = html[:controller_start] + structured + html[controller_start:]
     html = html.replace(structured, '', 1)
     compact = minify_fragment(html)
-    if page.relative_to(output).as_posix() == EN_2024:
+    if relative == EN_2024:
         compact = externalize_en_2024_agent(output, compact, create=True)
     validate_page_inline_scripts(output, page, compact)
     if scoped:

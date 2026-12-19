@@ -1,4 +1,4 @@
-"""Read the shared case HTML delivery profiles and verify the paired edge rule."""
+"""Read the shared portfolio HTML delivery profiles and verify the paired edge rule."""
 
 import json
 from pathlib import Path
@@ -18,11 +18,11 @@ def load_profiles(config=CONFIG):
     profiles = delivery['profiles']
     cache_paths, switches = set(), set()
     for route, item in profiles.items():
-        if not re.fullmatch(r'/(?:en/)?portfolio/20\d{2}/[a-z0-9-]+/', route):
-            raise ValueError(f'Scoped HTML delivery requires an exact case path: {route}')
+        if route != '/en/portfolio/' and not re.fullmatch(r'/(?:en/)?portfolio/20\d{2}/[a-z0-9-]+/', route):
+            raise ValueError(f'Scoped HTML delivery requires an exact portfolio path: {route}')
         language = 'en' if route.startswith('/en/') else 'uk'
         if item['language'] != language:
-            raise ValueError(f'Scoped HTML delivery language does not match the case path: {route}')
+            raise ValueError(f'Scoped HTML delivery language does not match the portfolio path: {route}')
         cache_path, flag, budget = item['cachePath'], item['enableVar'], item['maxBytes']
         if (not re.fullmatch(rf'/\.well-known/piskor-cache/[a-z0-9-]+-{language}\.br', cache_path)
                 or not re.fullmatch(r'[A-Z][A-Z0-9_]*_HTML_PRECOMPRESSED_ENABLED', flag)

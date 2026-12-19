@@ -20,7 +20,7 @@ from portfolio_picture_delivery import (ANNUAL_CATALOG_PROFILES, CATALOG_FIRST_P
                                         expand_portfolio_pictures)
 from portfolio_first_paint import (ANNUAL_MAX_COVER_BYTES, ASPECT, COMPACT_MEDIA, COVER_DIRECTORY,
                                    COVER_MARKER, EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
-                                   MAX_COVER_BYTES, WIDTH, EN_2024, EN_2024_FONT_PREFIX)
+                                   MAX_COVER_BYTES, WIDTH, EN_CATALOG, EN_2024, EN_2024_FONT_PREFIX)
 
 
 def card_label_text(node):
@@ -208,7 +208,7 @@ for page in output.rglob('*.html'):
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
         assert len(root.find(lambda n: n.tag == 'source' and COVER_MARKER in n.attrs)) == int(compact), (
             str(page) + ': compact cover source must stay route-scoped')
-        assert len(preloads) == (2 if compact else 1), str(page) + ': unexpected catalog image preloads'
+        assert len(preloads) == (2 if compact and relative != EN_CATALOG else 1), str(page) + ': unexpected catalog image preloads'
         preload, = (node.attrs for node in preloads if 'data-catalog-cover-preload' in node.attrs)
         first_sources = pictures[0].find(lambda n: n.tag == 'source')
         assert len(first_sources) == (2 if compact else 1), str(page) + ': first-card source count'
@@ -227,7 +227,7 @@ for page in output.rglob('*.html'):
                 assert opened.format == 'AVIF' and opened.size == (WIDTH, round(WIDTH / ASPECT))
                 opened.verify()
             icon, = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'icon')
-            if relative in ANNUAL_CATALOG_PROFILES and relative != EN_2024:
+            if relative == EN_CATALOG or (relative in ANNUAL_CATALOG_PROFILES and relative != EN_2024):
                 kind, encoded = icon.attrs['href'].split(',', 1)
                 assert kind == 'data:image/png;base64'
                 assert b64decode(encoded, validate=True) == (output / 'assets/favicon-32.png').read_bytes()
@@ -236,10 +236,18 @@ for page in output.rglob('*.html'):
                 if relative == EN_2024:
                     digest = hashlib.sha256((output / 'assets/favicon-32.png').read_bytes()).hexdigest()[:12]
                     assert parse_qs(urlsplit(icon.attrs['href']).query) == {'v': [digest]}
-            logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
-            assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
-            assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo
-            assert logo.get('fetchpriority') == 'low'
+            if relative == EN_CATALOG:
+                logos = root.find(lambda n: n.tag == 'source' and n.attrs.get('type') == 'image/webp')
+                assert len(logos) == 2 and LOGO_PRELOAD_MARKER not in html
+                for source in logos:
+                    kind, encoded = source.attrs['srcset'].split(',', 1)
+                    assert kind == 'data:image/webp;base64'
+                    assert b64decode(encoded, validate=True) == (output / LOGO).read_bytes()
+            else:
+                logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
+                assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
+                assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo
+                assert logo.get('fetchpriority') == 'low'
             logo_images = root.find(lambda n: n.tag == 'img' and urlsplit(n.attrs.get('src', '')).path
                                     == '/assets/piskor-logo.png')
             assert len(logo_images) == 2 and all(n.attrs.get('fetchpriority') == 'low' for n in logo_images)

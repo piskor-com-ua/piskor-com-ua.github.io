@@ -82,6 +82,18 @@ async function probe(item, attempt) {
       assert.equal(response.headers.get(item.publication ? 'X-Piskor-MCP-Version' : 'X-Piskor-Markdown-Version'), revision);
       assert.equal(response.headers.get('Cache-Control'), 'no-store', 'Browser must not retain an obsolete protocol revision');
       if (attempt === 2) assert.equal(response.headers.get('X-Piskor-Edge-Cache'), 'HIT');
+    } else if (item.kind === 'html' && response.headers.has('X-Piskor-HTML-Brotli-Quality')) {
+      // These exact routes use the Worker's Cache API instead of the zone cache.
+      assert.ok(item.path === '/engineering-automation/' || Object.hasOwn(inventory.scoped_html_delivery, item.path));
+      assert.equal(response.headers.get('Content-Encoding'), 'br');
+      assert.equal(response.headers.get('X-Piskor-HTML-Brotli-Quality'), '11');
+      assert.equal(response.headers.get('X-Piskor-HTML-Version'), revision);
+      assert.equal(response.headers.get('X-Piskor-HTML-SHA256'), row.expectedSha256);
+      assert.equal(sha(body), row.expectedSha256);
+      assert.equal(response.headers.get('X-Piskor-Edge-TTL'), String(policy.edge_min_ttl));
+      assert.match(response.headers.get('Cache-Control') || '', /\bmax-age=0, must-revalidate\b/);
+      const state = response.headers.get('X-Piskor-Edge-Cache');
+      assert.ok(state === 'HIT' || (attempt === 1 && state === 'MISS'), 'Expected a healthy Worker HTML cache');
     } else {
       if (attempt === 2) assert.equal(response.headers.get('CF-Cache-Status'), 'HIT');
       if (item.kind === 'versioned-asset') {

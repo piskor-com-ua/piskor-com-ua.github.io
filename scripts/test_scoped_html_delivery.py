@@ -20,13 +20,22 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
 
     def test_production_profiles_are_distinct_and_valid(self):
         profiles = self.load(self.config)
-        self.assertEqual(len(profiles), 9)
-        self.assertEqual(len({profile['cachePath'] for profile in profiles.values()}), 9)
-        self.assertEqual(len({profile['enableVar'] for profile in profiles.values()}), 9)
+        self.assertEqual(len(profiles), 10)
+        self.assertEqual(profiles['/en/portfolio/']['language'], 'en')
+        self.assertNotIn('/portfolio/', profiles)
+        self.assertEqual(len({profile['cachePath'] for profile in profiles.values()}), len(profiles))
+        self.assertEqual(len({profile['enableVar'] for profile in profiles.values()}), len(profiles))
 
     def test_invalid_profiles_and_rule_drift_are_rejected(self):
         routes = list(self.config['profiles'])
         variants = []
+        for path in ('/portfolio/', '/en/portfolio/2026/', '/en/portfolio/index.html'):
+            other = copy.deepcopy(self.config)
+            other['profiles'][path] = other['profiles'].pop('/en/portfolio/')
+            other['profiles'][path]['language'] = 'en' if path.startswith('/en/') else 'uk'
+            rule = other['rules'][0]
+            rule['expression'] = rule['expression'].replace('"/en/portfolio/"', f'"{path}"')
+            variants.append(other)
         wrong_language = copy.deepcopy(self.config)
         wrong_language['profiles'][routes[1]]['language'] = 'uk'
         variants.append(wrong_language)

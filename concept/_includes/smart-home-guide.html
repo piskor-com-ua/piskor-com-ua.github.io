@@ -1,0 +1,77 @@
+{% assign copy = site.data.engineering_automation[page.lang] %}
+{% assign base = '' %}{% assign en = false %}{% if page.lang == 'en' %}{% assign en = true %}{% assign base = '/en' %}{% endif %}
+{% assign service = base | append: '/engineering-automation/' %}
+{% if page.guide == 'cost' %}
+  {% assign anchor = 'compare-options' %}{% assign next = 'before-renovation/' %}
+  {% assign project = '/portfolio/2026/briukhovychi-house/' %}
+{% else %}
+  {% assign anchor = 'room-checklist' %}{% assign next = 'smart-home-cost/' %}
+  {% assign project = '/portfolio/2021/two-level-loft-lviv/#accent-lighting-sequence' %}
+{% endif %}
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16232a">
+  <link rel="stylesheet" href="/style.css">
+  <style>{% include smart-home-guide.css %}</style>
+  {% include seo.html %}
+  <link rel="icon" href="/assets/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+</head>
+<body class="guide">
+  <a class="skip" href="#main">{{ copy.skip }}</a>
+  <header class="header">
+    <a class="logo" href="{{ base }}/"><img src="/assets/piskor-logo.png" width="420" height="80" alt="PISKOR Architect"></a>
+    <nav aria-label="{{ copy.nav_label }}"><a href="{{ service }}">{{ copy.service }}</a><a href="{{ base }}/portfolio/">{{ copy.portfolio }}</a><a href="#contact">{% if en %}Contact{% else %}Контакти{% endif %}</a></nav>
+    <div class="header-right"><div class="language"><a href="{{ page.uk_url }}" lang="uk" {% unless en %}aria-current="page"{% endunless %}>UA</a><span>/</span><a href="{{ page.en_url }}" lang="en" {% if en %}aria-current="page"{% endif %}>EN</a></div><a class="header-call" href="tel:+380974781005">+380 97 478 10 05 ↗</a></div>
+  </header>
+  <main id="main">
+    <nav class="trail" aria-label="{% if en %}Breadcrumb{% else %}Навігаційний шлях{% endif %}">
+      <a href="{{ base }}/">{{ copy.home }}</a> / <a href="{{ service }}">{{ copy.service }}</a> / <span aria-current="page">{{ page.crumb }}</span>
+    </nav>
+    <div class="opening pair">
+      <div>
+        <p class="eyebrow">PISKOR Architect</p>
+        <h1>{{ page.heading }}</h1>
+        <p>{{ page.lead }}</p>
+        <div class="actions"><a class="primary" href="#{{ anchor }}">{{ page.action }} ↓</a><a class="under" href="#contact">{{ page.request }}</a></div>
+      </div>
+      <figure>{% include smart-home-plan.html %}<figcaption><strong>{{ page.heroLabel }}</strong> {{ page.heroText }}</figcaption></figure>
+    </div>
+    <section class="paper" id="{{ anchor }}" aria-labelledby="choices">
+      <div class="pair"><h2 id="choices">{{ page.section }}</h2><div><p>{{ page.intro }}</p><p>{{ page.description2 }}</p></div></div>
+      {% if page.guide == 'cost' %}
+      <div class="compare">
+        {% for row in page.rows %}
+        <article><h3>{{ row[0] }}</h3>
+          {% for column in page.columns %}<div><strong>{{ column }}</strong><p>{{ row[forloop.index] }}</p></div>{% endfor %}
+        </article>
+        {% endfor %}
+      </div>
+      <p class="note">{{ page.note }}</p>
+      {% else %}
+      <div class="rooms pair">
+        {% for room in page.rooms %}
+        <fieldset><legend>{{ room[0] }}</legend><p>{{ room[1] }}</p>
+          {% for item in room[2] %}<label><input type="checkbox" autocomplete="off"><span>{{ item }}</span></label>{% endfor %}
+        </fieldset>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    <section id="{% if page.guide == 'cost' %}estimate-breakdown{% else %}design-brief{% endif %}" class="pair" aria-labelledby="scope">
+      <div><h2 id="scope">{{ page.breakdown }}</h2><p>{{ page.explain }}</p></div>
+      <div>{% for item in page.parts %}<article class="part"><h3>{{ item[0] }}</h3><p>{{ item[1] }}</p></article>{% endfor %}</div>
+    </section>
+    <section class="pair proof" id="project-example" aria-labelledby="example">
+      <figure><img src="{{ page.photo }}-1440.webp" width="1440" height="960" srcset="{{ page.photo }}-640.webp 640w, {{ page.photo }}-1440.webp 1440w, {{ page.photo }}-2200.webp 2200w" sizes="(max-width: 760px) 91vw, 43vw" loading="lazy" decoding="async" alt="{{ page.alt }}"></figure>
+      <div><p class="eyebrow">{{ copy.portfolio }}</p><h2 id="example">{{ page.caseHeading }}</h2><p>{{ page.caseText }}</p><a class="under" href="{{ base }}{{ project }}">{{ page.caseLink }} ↗</a></div>
+    </section>
+    <section class="paper pair" id="questions" aria-labelledby="faq">
+      <div><h2 id="faq">{% if en %}Common questions{% else %}Часті запитання{% endif %}</h2><a class="under" href="{{ service }}{{ next }}">{{ page.other }} ↗</a></div>
+      <div>{% for question in page.questions %}<details><summary>{{ question[0] }}</summary><p>{{ question[1] }}</p></details>{% endfor %}</div>
+    </section>
+    <section class="pair" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">{{ page.contact }}</h2>
+      <div><p>{{ page.contactText }}</p><div class="actions"><a class="primary" href="https://wa.me/380974781005" target="_blank" rel="noopener">{{ page.request }} ↗</a><a href="tel:+380974781005">+380 97 478 10 05</a></div></div>
+    </section>
+  </main>
+  <footer class="footer"><div class="footer-top"><a class="logo" href="{{ base }}/"><img src="/assets/piskor-logo.png" width="420" height="80" alt="PISKOR Architect" loading="lazy"></a><a class="under" href="{{ service }}">{{ copy.service }} ↗</a></div><div class="footer-bottom"><span>© 2026 PISKOR Architect</span><span>{{ page.crumb }}</span></div></footer>
+</body>

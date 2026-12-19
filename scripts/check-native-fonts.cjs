@@ -21,6 +21,10 @@ module.exports = async function checkNativeFonts(browser, origin) {
   const sharedInlinePreloadRoutes = new Set([
     '/engineering-automation/',
     '/en/engineering-automation/',
+    '/engineering-automation/smart-home-cost/',
+    '/en/engineering-automation/smart-home-cost/',
+    '/engineering-automation/before-renovation/',
+    '/en/engineering-automation/before-renovation/',
     '/en/portfolio/2021/berloha-lounge-bar-lviv/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/en/portfolio/2022/shingle-house-pidriasne/',

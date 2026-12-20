@@ -11,6 +11,7 @@ from agent_catalog import generate_agent_catalog
 from agent_discovery import generate_agent_discovery, SKILL_PATH, MANIFEST_PATHS
 from optimize_assets import optimize_assets
 from first_paint import inline_consent, subset_fonts, inline_catalog_styles, inline_page_styles, inline_critical_scripts
+from home_first_paint import optimize_home_first_paint
 from agent_content import generate_agent_content, MARKDOWN_ROOT, POPPY_PATH
 from agent_api import generate_agent_api, API_PATHS, API_CATALOG_PATH, API_DOC_PATH
 from compatibility_pages import prepare_compatibility_pages
@@ -94,6 +95,7 @@ print(f'Avalon EN first-screen delivery: {optimize_avalon_first_paint(out)}')
 print(f'Sholts EN first-screen delivery: {optimize_sholts_first_paint(out)}')
 print(f'Dolce Flower EN first-screen delivery: {optimize_dolce_first_paint(out)}')
 print(f'Shenc Park UA first-screen delivery: {optimize_shenc_first_paint(out)}')
+print(f"Localized home Roboto (bytes): {optimize_home_first_paint(out)}")
 agent_pages = generate_agent_content(out)
 print(f'Compiled service landing pages: {minify_landing_pages(out)}')
 print(f'Agent content: {len(agent_pages)} HTML-derived Markdown pages and website-only Poppy discovery')

@@ -110,7 +110,18 @@ for page in output.rglob('*.html'):
         assert logo.attrs.get('fetchpriority') == 'low' and logo.attrs.get('as') == 'image'
         assert logo.attrs.get('type') == 'image/webp' and html.count('srcset="' + logo.attrs['href'] + '"') == 2
         assert html.index('data-engineering-logo-preload') < html.index('data:font/woff2')
-    if relative_page in top10_font_preload_routes:
+    if relative_page in HOME_INLINE_PAGES:
+        # The first paint no longer depends on a cross-request font preload.
+        # Both declarations must embed the same WOFF2 and preserve fallback.
+        faces = re.findall(
+            r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
+            r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
+        assert not font_preloads and len(faces) == 2 and {w for _, w in faces} == {'300', '400'}
+        assert faces[0][0] == faces[1][0] and html.index(faces[0][0]) < html.index('</head>')
+        assert b64decode(faces[0][0].split(',', 1)[1], validate=True).startswith(b'wOF2')
+        for weight in ('light', 'regular'):
+            assert f'/assets/fonts/roboto-{weight}-subset.woff2?v=' in html
+    elif relative_page in top10_font_preload_routes:
         if relative_page in {
             'portfolio/2025/zamartynivska-apartment/index.html',
             'portfolio/2026/briukhovychi-house/index.html',
@@ -194,6 +205,7 @@ for page in output.rglob('*.html'):
         compact = relative in CATALOG_FIRST_PAINT_PROFILES
         if relative == EN_2024:
             assert len(fonts) == 1 and 'crossorigin' in fonts[0].attrs
+            assert fonts[0].attrs.get('fetchpriority') == 'high'
             url = fonts[0].attrs['href']
             path = urlsplit(url).path
             assert re.fullmatch('/assets/fonts/' + EN_2024_FONT_PREFIX + r'[a-f0-9]{12}\.woff2', path)
@@ -208,7 +220,7 @@ for page in output.rglob('*.html'):
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
         assert len(root.find(lambda n: n.tag == 'source' and COVER_MARKER in n.attrs)) == int(compact), (
             str(page) + ': compact cover source must stay route-scoped')
-        assert len(preloads) == (2 if compact and relative != EN_CATALOG else 1), str(page) + ': unexpected catalog image preloads'
+        assert len(preloads) == (2 if compact else 1), str(page) + ': unexpected catalog image preloads'
         preload, = (node.attrs for node in preloads if 'data-catalog-cover-preload' in node.attrs)
         first_sources = pictures[0].find(lambda n: n.tag == 'source')
         assert len(first_sources) == (2 if compact else 1), str(page) + ': first-card source count'
@@ -236,18 +248,10 @@ for page in output.rglob('*.html'):
                 if relative == EN_2024:
                     digest = hashlib.sha256((output / 'assets/favicon-32.png').read_bytes()).hexdigest()[:12]
                     assert parse_qs(urlsplit(icon.attrs['href']).query) == {'v': [digest]}
-            if relative == EN_CATALOG:
-                logos = root.find(lambda n: n.tag == 'source' and n.attrs.get('type') == 'image/webp')
-                assert len(logos) == 2 and LOGO_PRELOAD_MARKER not in html
-                for source in logos:
-                    kind, encoded = source.attrs['srcset'].split(',', 1)
-                    assert kind == 'data:image/webp;base64'
-                    assert b64decode(encoded, validate=True) == (output / LOGO).read_bytes()
-            else:
-                logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
-                assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
-                assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo
-                assert logo.get('fetchpriority') == 'low'
+            logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
+            assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
+            assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo
+            assert logo.get('fetchpriority') == 'low'
             logo_images = root.find(lambda n: n.tag == 'img' and urlsplit(n.attrs.get('src', '')).path
                                     == '/assets/piskor-logo.png')
             assert len(logo_images) == 2 and all(n.attrs.get('fetchpriority') == 'low' for n in logo_images)

@@ -84,7 +84,7 @@ def optimize_shenc_first_paint(output):
         image.save(buffer, 'AVIF', quality=42, speed=0, max_threads=2)
     data = buffer.getvalue()
     compact = BytesIO()
-    image.save(compact, 'AVIF', quality=32, speed=0, max_threads=2)
+    image.save(compact, 'AVIF', quality=25, speed=0, max_threads=2)
     compact_data = compact.getvalue()
     digest = hashlib.sha256(data).hexdigest()[:12]
     asset = output / 'assets/responsive/case-cover/portfolio/shenc-park-yavoriv' / f'restaurant-02-640-{digest}.avif'

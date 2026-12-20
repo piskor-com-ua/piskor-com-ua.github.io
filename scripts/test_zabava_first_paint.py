@@ -121,7 +121,7 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         self.assertEqual(len(candidates), 2)
         self.assertEqual(candidates[0], candidates[1])
         self.assertEqual(Image.open(BytesIO(base64.b64decode(candidates[0]))).size, (704, 528))
-        self.assertEqual(report['cover_recipe'], '704x528:AVIF:q28:speed0:threads1:LANCZOS')
+        self.assertEqual(report['cover_recipe'], '704x528:AVIF:q23:speed0:threads1:LANCZOS')
         for width in (640, 768, 960, 1440, 2200):
             self.assertEqual(result.count(f'/cover-{width}.avif {width}w'), 2)
         self.assertEqual(result.count('media="(max-width: 700px)"'), 2)

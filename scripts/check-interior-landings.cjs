@@ -9,6 +9,18 @@ module.exports = async function checkInteriorLandings(browser, origin) {
         const page = await context.newPage();
         const label = `${route} ${width}×${height}`;
         assert.equal((await page.goto(origin + route)).status(), 200, label);
+        if (route === '/en/interior-design/') {
+          const logo = await page.evaluate(() => {
+            const preload = document.querySelector('link[data-interior-logo-preload]');
+            const images = [...document.querySelectorAll('img[alt="PISKOR Architect"]')];
+            return preload?.rel === 'preload' && preload.as === 'image' && preload.type === 'image/webp' &&
+              preload.fetchPriority === 'low' && images.length === 2 &&
+              images[0].currentSrc === preload.href && images.every(image =>
+                image.closest('picture').querySelector('source[type="image/webp"]').srcset === preload.getAttribute('href')) &&
+              performance.getEntriesByName(preload.href).length === 1;
+          });
+          assert.ok(logo, label + ': both logos must reuse one low-priority WebP preload');
+        }
         const banner = page.locator('.analytics-consent');
         await banner.waitFor({ state: 'visible' });
         const earlyBanner = await banner.evaluate(section => {

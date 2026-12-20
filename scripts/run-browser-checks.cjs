@@ -86,12 +86,15 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
             originalMedia: original.media };
         });
         assert.equal(delivery.inline, true);
-        if (route === '/en/portfolio/') {
-          const logo = probe.locator('.header .logo img');
-          await logo.evaluate(image => image.decode());
-          assert.match(await logo.evaluate(image => image.currentSrc), /^data:image\/webp;base64,/);
-          assert.ok(!requests.some(url => /\/(piskor-logo\.(webp|png)|favicon-32\.png)/.test(url)));
-        }
+        const logo = probe.locator('.header .logo img');
+        await logo.evaluate(image => image.decode());
+        const src = await logo.evaluate(image => image.currentSrc);
+        assert.match(src, /\/assets\/responsive\/piskor-logo\.webp\?v=[a-f0-9]{12}$/);
+        const preload = probe.locator('link[rel="preload"][data-portfolio-logo-preload]');
+        assert.equal(await preload.evaluate(link => link.href), src);
+        assert.equal(await preload.getAttribute('fetchpriority'), 'low');
+        assert.deepEqual(requests.filter(url => /\/piskor-logo\.(webp|png)/.test(url)), [src]);
+        if (route === '/en/portfolio/') assert.ok(!requests.some(url => url.includes('/favicon-32.png')));
         assert.ok(!requests.some(url => url.includes('/case-cover/catalog/compact/')));
         assert.ok(Math.abs(delivery.width / delivery.height - 1.42) < 0.01);
         assert.equal(delivery.naturalWidth, 364);

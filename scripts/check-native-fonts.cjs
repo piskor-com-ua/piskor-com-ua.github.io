@@ -55,6 +55,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/portfolio/2026/gloss-nail-bar-lviv/',
   ]);
   const inlineRoutes = new Set([
+    '/', '/en/',
     '/portfolio/2020/shenc-park-yavoriv/',
     '/portfolio/',
     '/en/portfolio/',

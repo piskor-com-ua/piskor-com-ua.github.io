@@ -2,9 +2,8 @@
 
 This route keeps its original logos external at low fetch priority and embeds
 an endpoint-exact Roboto variable subset and a real 704px AVIF candidate.
-q28 is an approved mobile image-compression
-tradeoff that reduces fine texture; it is not lossless or unchanged image quality. All existing
-font/image resources and all other pages remain untouched.
+The 704w encode prioritizes mobile delivery. Fine textures may be softer;
+the larger candidates and full gallery retain their original bytes.
 """
 import ast
 import base64
@@ -30,7 +29,7 @@ from mobile_lcp_cover_delivery import _attributes
 
 ROUTE = 'en/portfolio/2022/zabava-restaurant-sambir/index.html'
 COVER = 'assets/portfolio/zabava-restaurant-sambir/zabava-restaurant-sambir-01-2200.webp'
-COVER_QUALITY = 28
+COVER_QUALITY = 23
 FONT_PATHS = {300: 'assets/fonts/roboto-light-subset.woff2',
               400: 'assets/fonts/roboto-regular-subset.woff2'}
 

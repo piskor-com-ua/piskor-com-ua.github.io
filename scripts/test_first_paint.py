@@ -263,13 +263,14 @@ class FirstPaintTests(unittest.TestCase):
         routes = ['engineering-automation/before-renovation/index.html',
                   'en/engineering-automation/before-renovation/index.html',
                   'en/engineering-automation/smart-home-cost/index.html',
-                  'engineering-automation/smart-home-cost/index.html']
+                  'engineering-automation/smart-home-cost/index.html',
+                  'engineering-automation/other-guide/index.html']
         for route in routes:
             page = self.root / route
             page.parent.mkdir(parents=True)
             page.write_text(markup)
         (self.root / 'index.html').write_text('<body class="other"></body>')
-        self.assertEqual(inline_page_critical_scripts(self.root), 3)
+        self.assertEqual(inline_page_critical_scripts(self.root), 4)
         inline_page_styles(self.root)
         for route in routes[:-1]:
             text = (self.root / route).read_text()

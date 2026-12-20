@@ -14,11 +14,13 @@
         "Вітальня й їдальня з каміном у віденській квартирі",
         "Кухня з кам’яним островом і високими шафами",
         "Спальня з приліжковими світильниками й центральною люстрою"
-      ]
+      ],
+      "projects": "Квартири у Львові",
+      "questions": "Вартість і строки"
     },
     "hero": {
-      "title": "Дизайн житлових інтер’єрів у Львові",
-      "intro": "Проєктуємо інтер’єри квартир і будинків в Україні та інших країнах Європи. Узгоджуємо планування, меблі й освітлення, щоб ви могли прийняти ці рішення ще до ремонту.",
+      "title": "Дизайн квартир у Львові",
+      "intro": "Проєктуємо інтер’єри квартир і будинків у Львові й дистанційно в Європі. До ремонту узгоджуємо планування, меблі та світло.",
       "action": "Обговорити проєкт",
       "caption": "Візуалізація дизайн-проєкту квартири у Відні"
     },
@@ -39,14 +41,14 @@
       ]
     },
     "scope": {
-      "title": "Що входить у дизайн-проєкт",
+      "title": "Що входить у дизайн-проєкт квартири",
       "items": [
         {
-          "title": "Планування",
-          "text": "Узгоджуємо призначення кімнат, розстановку меблів і місця для зберігання."
+          "title": "Планування квартири",
+          "text": "Розміщуємо меблі на плані й перевіряємо, чи зручно пройти повз обідній стіл, відчинити шафу або підійти до ліжка з обох боків."
         },
         {
-          "title": "Матеріали та візуалізації",
+          "title": "Матеріали та 3D-візуалізації",
           "text": "Добираємо оздоблення й показуємо, як воно поєднується з меблями та світлом."
         },
         {
@@ -84,42 +86,42 @@
       ]
     },
     "projects": {
-      "title": "Житлові проєкти у Львові",
+      "title": "Приклади дизайну квартир у Львові",
       "items": [
         {
-          "title": "Квартира, 98 м²",
-          "text": "Перепланування відокремлює кабінет і спальню від спільної зони. Індивідуальні меблі дають місце для зберігання від передпокою до кабінету.",
-          "label": "Квартира у Львові",
+          "title": "Квартира з кабінетом, 98 м²",
+          "text": "Щоб удома було тихе місце для роботи, ми відокремили кабінет і спальню від кухні-їдальні та вітальні. Для речей спроєктували гардероб і вбудовані шафи.",
+          "label": "Переглянути проєкт квартири",
           "url": "/portfolio/2025/lviv-apartment/"
         },
         {
-          "title": "Дворівневий лофт",
-          "text": "Відкриті сходи є частиною їдальні. Для однієї зі спалень розробили сценарій акцентного світла з підсвічуванням ніші й полиць.",
-          "label": "Дворівневий лофт у Львові",
+          "title": "Дворівневий лофт із відкритими сходами",
+          "text": "Відкриті сходи об’єднують два поверхи й обрамляють обідню зону. В одній зі спалень для вечірнього освітлення ми передбачили підсвічування ніші та полиць.",
+          "label": "Переглянути інтер’єр лофту",
           "url": "/portfolio/2021/two-level-loft-lviv/"
         }
       ]
     },
     "faq": {
-      "title": "Запитання перед початком",
+      "title": "Вартість і строки проєктування",
       "items": [
         {
-          "title": "Коли краще звернутися до студії?",
+          "title": "Скільки коштує дизайн інтер’єру квартири?",
+          "text": "Вартість залежить від площі, переліку креслень і того, чи потрібен авторський супровід під час ремонту. Для розрахунку надішліть площу квартири, наявний план і бажану дату початку робіт. Після обговорення підготуємо пропозицію зі складом робіт і строками."
+        },
+        {
+          "title": "Коли замовляти дизайн-проєкт квартири?",
           "text": "До початку ремонту, поки можна узгодити планування, електрику й розміри меблів. Якщо роботи вже тривають, розкажіть, які рішення прийняті та що ще можна змінити."
         },
         {
           "title": "Чи можна почати з плану, який у мене вже є?",
           "text": "Так. Надішліть план квартири чи будинку, якщо він у вас є. Ми переглянемо його та обговоримо, де потрібні додаткові обміри."
-        },
-        {
-          "title": "Як визначаються вартість і строки?",
-          "text": "Вони залежать від площі, обсягу креслень і формату супроводу. Після першої розмови зможемо визначити склад робіт і підготувати пропозицію для вашого об’єкта."
         }
       ]
     },
     "contact": {
-      "title": "Обговорімо ваш проєкт",
-      "intro": "Розкажіть, де розташоване житло, яка його площа і коли плануєте ремонт. План можна додати до повідомлення. Після першої розмови визначимо склад робіт і підготуємо пропозицію.",
+      "title": "Отримайте розрахунок для своєї квартири",
+      "intro": "Напишіть, у якому місті розташована квартира чи будинок, вкажіть площу й розкажіть, що хочете змінити. Якщо маєте план, додайте його до повідомлення.",
       "phone": "Зателефонувати",
       "whatsapp": "Написати у WhatsApp",
       "email": "Написати на email"
@@ -209,11 +211,13 @@
         "Living and dining area with a fireplace in the Vienna apartment",
         "Kitchen with a stone-finished island and tall cabinets",
         "Bedroom with bedside lights and a central chandelier"
-      ]
+      ],
+      "projects": "Lviv apartments",
+      "questions": "Fees and timing"
     },
     "hero": {
-      "title": "Interior Design in Europe",
-      "intro": "From Lviv, we design interiors for apartments and homes across Europe. We plan the layout, furniture and lighting before renovation begins.",
+      "title": "Apartment interior design in Lviv",
+      "intro": "We plan layouts, lighting and storage for apartments and houses in Lviv and remotely across Europe.",
       "action": "Discuss your project",
       "caption": "Design visualisation of an apartment in Vienna"
     },
@@ -234,14 +238,14 @@
       ]
     },
     "scope": {
-      "title": "What your interior design project includes",
+      "title": "What your apartment design includes",
       "items": [
         {
-          "title": "Layout",
-          "text": "We agree how each room will be used, where the furniture goes and how much storage you need."
+          "title": "Floor plan and furniture layout",
+          "text": "We place furniture on the floor plan and check whether you have room to walk past the dining table, open wardrobe doors and reach both sides of the bed."
         },
         {
-          "title": "Finishes and visualisations",
+          "title": "Finishes and 3D visualisations",
           "text": "We select materials and show how they work with the furniture and lighting."
         },
         {
@@ -274,47 +278,47 @@
     "geography": {
       "title": "Working with us in Lviv and across Europe",
       "paragraphs": [
-        "For homes across Europe, we develop layouts, visualisations and working drawings. At the outset, we agree who takes measurements and coordinates work on site. Visits and involvement with local professionals depend on the project.",
-        "We can provide in-person support in Lviv. Depending on the project, we can discuss design supervision, sourcing materials or working with trades through completion."
+        "We can provide in-person support in Lviv. Depending on the project, we can discuss design supervision, sourcing materials or working with trades through completion.",
+        "For homes across Europe, we develop layouts, visualisations and working drawings. At the outset, we agree who takes measurements and coordinates work on site. Visits and involvement with local professionals depend on the project."
       ]
     },
     "projects": {
-      "title": "Residential projects in Lviv",
+      "title": "Two apartment projects in Lviv",
       "items": [
         {
-          "title": "98 m² apartment",
-          "text": "The revised layout gives the study and bedroom their own spaces away from the shared rooms. Bespoke furniture provides storage from the entrance to the study.",
-          "label": "Lviv apartment interior",
+          "title": "A 98 m² apartment with a home office",
+          "text": "We placed the study and bedroom away from the kitchen, dining and living areas to give the owners a quiet place to work. A dressing room and fitted cabinets provide storage.",
+          "label": "Explore the apartment design",
           "url": "/en/portfolio/2025/lviv-apartment/"
         },
         {
-          "title": "Two-level loft",
-          "text": "An open staircase forms part of the dining area. For one bedroom, we designed a lighting scene around the alcove and shelving.",
-          "label": "Two-level loft in Lviv",
+          "title": "A two-level loft with an open staircase",
+          "text": "The open staircase frames the dining area and connects the two floors. In one of the bedrooms, lighting in the alcove and along the shelves gives the room a softer evening glow.",
+          "label": "Explore the loft interior",
           "url": "/en/portfolio/2021/two-level-loft-lviv/"
         }
       ]
     },
     "faq": {
-      "title": "Before you get started",
+      "title": "Design fees and timing",
       "items": [
         {
-          "title": "When should I get in touch?",
+          "title": "How much does apartment interior design cost?",
+          "text": "Our fee depends on the floor area, the drawings you need and whether you want us to oversee the design on site. Share the size of your apartment, a floor plan if available and your target renovation date. We’ll agree the scope with you and prepare a quote and timeline."
+        },
+        {
+          "title": "When should I involve an interior designer?",
           "text": "Ideally before renovation, while there’s time to coordinate the layout, electrical points and furniture dimensions. If work has already started, tell us what’s been agreed and what you can still change."
         },
         {
           "title": "Can we start with plans I already have?",
           "text": "Yes. Send over the floor plan if you have one. We’ll review it with you and discuss any further measurements we need."
-        },
-        {
-          "title": "How do you work out the fee and timeline?",
-          "text": "They depend on the size of your home, the drawings you need and the support you’d like during renovation. After our first conversation, we can define the scope and prepare a proposal for your project."
         }
       ]
     },
     "contact": {
-      "title": "Let’s discuss your project",
-      "intro": "Tell us where your home is, its approximate size and when you plan to renovate. You can attach a floor plan. After our first conversation, we’ll define the scope and prepare a proposal.",
+      "title": "Request a design quote",
+      "intro": "Tell us where your home is, its floor area and what you’d like to change. Attach a floor plan if you have one.",
       "phone": "Call the studio",
       "whatsapp": "Message us on WhatsApp",
       "email": "Email the studio"

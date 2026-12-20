@@ -57,9 +57,24 @@
         </figure>
       </div>
       <nav class="interior-section-links" aria-label="{{ copy.navigation.page_sections | escape }}">
-        <a href="#lviv-and-europe" class="text-link">{{ copy.navigation.europe | escape }}</a>
+        <a href="#lviv-projects" class="text-link">{{ copy.navigation.projects | escape }}</a>
         <a href="#design-scope" class="text-link">{{ copy.navigation.scope | escape }}</a>
+        <a href="#questions" class="text-link">{{ copy.navigation.questions | escape }}</a>
+        <a href="#lviv-and-europe" class="text-link">{{ copy.navigation.europe | escape }}</a>
       </nav>
+    </section>
+
+    <section class="interior-section" id="lviv-projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">{{ copy.projects.title | escape }}</h2>
+      <div class="interior-grid interior-projects">
+        {% for project in copy.projects.items %}
+        <article>
+          <h3>{{ project.title | escape }}</h3>
+          <p>{{ project.text | escape }}</p>
+          <a href="{{ project.url }}" class="text-link">{{ project.label | escape }}<span aria-hidden="true">↗</span></a>
+        </article>
+        {% endfor %}
+      </div>
     </section>
 
     <section class="interior-section interior-paper interior-vienna" id="vienna-apartment" aria-labelledby="vienna-title">
@@ -123,19 +138,6 @@
           <h3>{{ step.title | escape }}</h3>
           <p>{{ step.text | escape }}</p>
         </div>
-        {% endfor %}
-      </div>
-    </section>
-
-    <section class="interior-section" id="lviv-projects" aria-labelledby="projects-title">
-      <h2 id="projects-title">{{ copy.projects.title | escape }}</h2>
-      <div class="interior-grid interior-projects">
-        {% for project in copy.projects.items %}
-        <article>
-          <h3>{{ project.title | escape }}</h3>
-          <p>{{ project.text | escape }}</p>
-          <a href="{{ project.url }}" class="text-link">{{ project.label | escape }}<span aria-hidden="true">↗</span></a>
-        </article>
         {% endfor %}
       </div>
     </section>

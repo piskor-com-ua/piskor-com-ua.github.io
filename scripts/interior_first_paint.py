@@ -1,4 +1,5 @@
 """Embed existing critical media on the two residential landing pages."""
+import hashlib
 import re
 from urllib.parse import urlsplit
 
@@ -16,6 +17,21 @@ def embed_critical_asset(html, tag, attribute, path, mime, output, expected_coun
     if count != expected_count:
         raise ValueError('Unexpected interior critical resource count: ' + path)
     return amended
+
+
+def preload_header_logo(output, html, marker):
+    """Let the scanner discover the existing WebP before the inline font."""
+    path = 'assets/responsive/piskor-logo.webp'
+    version = hashlib.sha256((output / path).read_bytes()).hexdigest()[:12]
+    url = f'/{path}?v={version}'
+    if html.count(f'srcset="{url}"') != 2 or marker in html:
+        raise ValueError('Expected two matching versioned logo sources')
+    link = (f'<link rel="preload" as="image" href="{url}" type="image/webp" '
+            f'fetchpriority="low" {marker}>')
+    html, count = re.subn(r'<meta name="viewport"[^>]*>', lambda m: m[0] + link, html)
+    if count != 1:
+        raise ValueError('Expected a single viewport before the logo preload')
+    return html
 
 
 def _embed_mobile_hero(output, html, *, inline_quality):
@@ -60,8 +76,13 @@ def optimize_interior_landings(output):
         html = page.read_text()
         lang = 'en' if relative.startswith('en/') else 'uk'
         html, _, _, _ = inline_critical_roboto(output, html, critical_characters(html, controller, lang))
-        html = embed_critical_asset(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
-                          'image/webp', output, 2)
+        if lang == 'en':
+            # Share one cacheable WebP between header and footer. Keep the
+            # mobile cover inline and at high priority.
+            html = preload_header_logo(output, html, 'data-interior-logo-preload')
+        else:
+            html = embed_critical_asset(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
+                                        'image/webp', output, 2)
         html = embed_critical_asset(html, 'link', 'href', 'assets/favicon.ico',
                           'image/x-icon', output, 1)
         # Keep the reviewed crop and large candidates. Only EN sends a smaller

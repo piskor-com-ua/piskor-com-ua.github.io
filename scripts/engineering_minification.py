@@ -10,7 +10,7 @@ from case_minification import minify_fragment
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from first_paint import SMART_GUIDE_SCOPES, generated_root
 from landing_minification import CONSENT_LOCALE
-from interior_first_paint import embed_critical_asset
+from interior_first_paint import embed_critical_asset, preload_header_logo
 from mobile_lcp_cover_delivery import _attributes
 
 UK_ROUTE = 'engineering-automation/index.html'
@@ -96,18 +96,6 @@ def _mobile_icon(output, html):
     return html
 
 
-def _preload_header_logo(output, html):
-    """Let the scanner discover the existing WebP before the inline font."""
-    path = 'assets/responsive/piskor-logo.webp'
-    version = hashlib.sha256((output / path).read_bytes()).hexdigest()[:12]
-    url = f'/{path}?v={version}'
-    if html.count(f'srcset="{url}"') != 2 or html.count('data-engineering-logo-preload'):
-        raise ValueError('Expected two matching versioned engineering logo sources')
-    link = (f'<link rel="preload" as="image" href="{url}" type="image/webp" '
-            'fetchpriority="low" data-engineering-logo-preload>')
-    return VIEWPORT.sub(lambda m: m[0] + link, html, count=1)
-
-
 def inline_guide_fonts(output):
     """Keep the text and schematic above the fold independent of font requests."""
     output = generated_root(output)
@@ -137,7 +125,7 @@ def inline_guide_fonts(output):
                        f'href="{asset_data_uri("font/woff2", font)}">')
             html = VIEWPORT.sub(lambda match: match[0] + preload, html, count=1)
             if route in SMART_GUIDE_SCOPES:
-                html = _preload_header_logo(output, html)
+                html = preload_header_logo(output, html, 'data-engineering-logo-preload')
                 html = _mobile_icon(output, html)
             page.write_text(html)
             sizes[route] = len(font)
@@ -179,7 +167,7 @@ def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
     html, logos = LOGO.subn(r'\1 fetchpriority="low"\2', html)
     if viewports != 1 or logos != 2:
         raise ValueError('Expected the engineering viewport, favicon and two logos')
-    page.write_text(_preload_header_logo(output, html))
+    page.write_text(preload_header_logo(output, html, 'data-engineering-logo-preload'))
     return len(font)
 
 

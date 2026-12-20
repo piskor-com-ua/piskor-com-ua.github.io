@@ -21,6 +21,11 @@
       <div class="engineering-hero-layout">
         <div class="engineering-hero-copy"><div><p class="eyebrow">{{ copy.eyebrow }}</p><h1>{{ visual.title }}</h1></div><div><p class="engineering-lead">{{ visual.intro }}</p><div class="engineering-actions"><a class="engineering-button" href="#space-playground">{{ visual.explore }}<span aria-hidden="true">↗</span></a><a class="text-link" href="#lighting-in-motion">{{ visual.watch }}<span aria-hidden="true">↓</span></a></div></div></div>
         {% include engineering-playground.html %}
+        <nav class="engineering-actions" aria-label="{{ visual.planning_label }}">
+          <a class="text-link" href="{{ home_url }}engineering-automation/smart-home-cost/">{{ visual.cost_link }} <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="{{ home_url }}engineering-automation/before-renovation/">{{ visual.preparation_link }} <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="{{ home_url }}portfolio/2026/briukhovychi-house/#smart-home-systems">{{ visual.example_link }} <span aria-hidden="true">↗</span></a>
+        </nav>
       </div>
     </section>
     <section class="engineering-routines" id="daily-scenarios" aria-labelledby="routines-title">

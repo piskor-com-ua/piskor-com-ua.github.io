@@ -1,8 +1,12 @@
 uk:
   title: Розумний дім<br><span>у Львові</span>
-  intro: Проєктуємо автоматизацію квартир і приватних будинків. На прикладі вітальні спробуйте змінити освітлення, закрити штори й налаштувати опалення.
+  intro: Проєктуємо системи розумного дому для квартир і приватних будинків. Спробуйте у вітальні змінити освітлення, закрити штори й налаштувати опалення.
   explore: Спробувати керування
   watch: Побачити світло в дії
+  planning_label: Планування розумного дому
+  cost_link: Вартість розумного дому
+  preparation_link: Що передбачити до ремонту
+  example_link: Автоматизація будинку в Брюховичах
   area_photo_note: Простір для цього рішення
   scenes_label: Сценарії щоденного життя
   scenes_title: Як працює<br>розумний дім?
@@ -36,8 +40,8 @@ uk:
       systems: [{label: Освітлення, value: Вимкнути погоджені групи}, {label: Опалення, value: Режим відсутності}, {label: Захист, value: Перевірка станів перед виходом}]
   approach_title: Де розмістити вимикач<br>і що він має вмикати?
   approach: У спальні зручно одним натисканням біля ліжка вимкнути світло в усій квартирі, а вночі підсвітити лише шлях до ванної. Ще до прокладання кабелів звіряємо план меблів із розташуванням вимикачів і світильників. Кожну групу світла можна залишити на окремій клавіші.
-  areas_title: Автоматизація будівель<br>від світла до клімату
-  areas_intro: У квартирі зручно керувати світлом і температурою окремо в кожній кімнаті. У приватному будинку до системи можна під’єднати ворота й освітлення подвір’я. Для офісу передбачаємо окремі режими для робочих місць і переговорної.
+  areas_title: Розумний дім у квартирі<br>та приватному будинку
+  areas_intro: У квартирі починаємо з плану меблів. Де зручно вимкнути світло в коридорі? Чи потрібна окрема температура в спальні? У приватному будинку враховуємо й шлях від воріт до дверей. Наприклад, коли ввечері відчиняються ворота, можна автоматично підсвітити під’їзд і ґанок.
   areas:
     - {tag: Освітлення, title: Керування освітленням, text: 'Окремі групи, димування та сцени для роботи, вечері чи відпочинку. Датчики присутності й денного світла додаємо там, де вони справді корисні.', image: /assets/portfolio/briukhovychi-house/living-detail, alt: Локальне й контурне освітлення у вітальні}
     - {tag: Клімат, title: Опалення й вентиляція за зонами, text: 'Узгоджуємо опалення, теплу підлогу, кондиціонування та вентиляцію. Кімнати можуть мати різні режими відповідно до користування.', image: /assets/portfolio/briukhovychi-house/bedroom, alt: Приватна спальня як окрема зона комфорту}
@@ -59,13 +63,17 @@ uk:
     - {path: /portfolio/2026/briukhovychi-house/, image: /assets/portfolio/briukhovychi-house/living, alt: Світла вітальня будинку з wellness-зоною у Брюховичах, label: Реалізований інтер’єр та автоматизація, title: Будинок у Брюховичах · 398 м², text: 'Мешканці обирають світло для вечері однією клавішею. Опалення працює за розкладом у кожній зоні, а в разі протікання система перекриває воду й сповіщає власників.'}
     - {path: /portfolio/2021/two-level-loft-lviv/, image: /assets/portfolio/bedroom-lighting-automation/violet-bedroom, alt: Фіолетова спальня з написом і підвісним кріслом, label: Дизайн та світлова відеовізуалізація, title: Дворівневий лофт у Львові, text: Порівняйте спальню при загальному світлі й з локальним підсвічуванням полиць та узголів’я.}
   contact_title: Що ви хочете<br>автоматизувати?
-  contact_text: Надішліть план приміщення або вкажіть площу й етап ремонту. Розкажіть, чим хочете керувати та яке обладнання вже маєте. Це допоможе визначити обсяг проєкту.
+  contact_text: Надішліть план квартири чи будинку або вкажіть площу й етап ремонту. Додайте перелік кімнат і розкажіть, чим хочете керувати. Якщо обладнання вже встановлено, вкажіть його моделі. Ці дані допоможуть оцінити обсяг робіт.
   contact_link: Обговорити проєкт
 en:
   title: Smart home<br><span>design in Lviv</span>
-  intro: We design automation systems for houses and apartments. Try dimming the lights, closing the curtains and adjusting the heat in this living room.
+  intro: We design home automation for apartments and houses in Lviv. See how you could control the lights, curtains and heating in this living room.
   explore: Try the controls
   watch: See light in action
+  planning_label: Plan your smart home
+  cost_link: Home automation costs
+  preparation_link: Before you start wiring
+  example_link: Inside a 398 m² smart home near Lviv
   area_photo_note: The space behind the solution
   scenes_label: Everyday routines
   scenes_title: How does a smart<br>home work?
@@ -99,8 +107,8 @@ en:
       systems: [{label: Lighting, value: Switch off agreed groups}, {label: Heating, value: Away setting}, {label: Protection, value: Check states before leaving}]
   approach_title: What should the switch<br>beside your bed do?
   approach: One press can turn off the lights throughout the apartment. A second button can light just the path to the bathroom at night. Before wiring begins, we check the furniture plan so you can reach the controls from bed and still use each light independently.
-  areas_title: Building automation<br>for homes and offices
-  areas_intro: In an apartment, you might want separate heating schedules for the bedroom and living room. In a house, you can also link the gate to driveway lighting. An office may need different lighting controls for desks and meeting rooms.
+  areas_title: Home automation for<br>apartments and houses
+  areas_intro: In an apartment, the furniture layout helps us place switches within reach and plan separate heating schedules for bedrooms and living areas. In a house, we also consider the route from the gate to the front door. Opening the gate after dark could turn on the driveway and porch lights.
   areas:
     - {tag: Lighting, title: Lighting controls and dimming, text: 'Separate groups, dimming and scenes for work, dinner or rest. Presence and daylight sensors belong where they add real value.', image: /assets/portfolio/briukhovychi-house/living-detail, alt: Local and perimeter lighting in the living room}
     - {tag: Climate, title: Heating and ventilation by room, text: 'We coordinate heating, underfloor heating, cooling and ventilation. Rooms can follow different settings according to how you use them.', image: /assets/portfolio/briukhovychi-house/bedroom, alt: Private bedroom as a separate comfort zone}
@@ -122,5 +130,5 @@ en:
     - {path: /en/portfolio/2026/briukhovychi-house/, image: /assets/portfolio/briukhovychi-house/living, alt: Bright living room in the Briukhovychi house with a wellness area, label: Completed interior and automation, title: House in Briukhovychi · 398 m², text: 'The owners can set the lights for dinner with one button. Each heating zone follows its own schedule. If a sensor detects a leak, the system shuts off the water supply to the affected area and alerts the owners.'}
     - {path: /en/portfolio/2021/two-level-loft-lviv/, image: /assets/portfolio/bedroom-lighting-automation/violet-bedroom, alt: Violet bedroom with a statement and hanging chair, label: Interior design and lighting visualisation, title: A two-level loft in Lviv, text: See how separate controls for the recessed lighting and open shelves change the focus of the bedroom.}
   contact_title: What would you<br>like to automate?
-  contact_text: Send a floor plan or tell us the floor area and how far along you are with the build or renovation. Let us know what you want to control and which systems are already in place.
+  contact_text: Send a floor plan or tell us the floor area and how far along you are with the build or renovation. List the rooms and what you want to control. If you already have equipment, include the model numbers so we can check compatibility.
   contact_link: Discuss your project

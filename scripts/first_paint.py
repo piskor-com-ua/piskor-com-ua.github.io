@@ -21,6 +21,7 @@ ENGINEERING_INLINE_PAGES = frozenset({
 SMART_GUIDE_SCOPES = frozenset({
     'engineering-automation/before-renovation/index.html',
     'en/engineering-automation/before-renovation/index.html',
+    'engineering-automation/smart-home-cost/index.html',
     'en/engineering-automation/smart-home-cost/index.html',
 })
 CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js["\'])[^>]*>\s*</script>', re.I)

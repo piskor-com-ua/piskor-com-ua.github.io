@@ -55,7 +55,7 @@ class EngineeringMinificationTest(unittest.TestCase):
             (root / '.nojekyll').touch()
             source = Path('concept/analytics-consent.js').read_text()
             (root / 'analytics-consent.js').write_text(source)
-            excluded = 'engineering-automation/smart-home-cost/index.html'
+            excluded = 'engineering-automation/other-guide/index.html'
             for route in (*SMART_GUIDE_SCOPES, excluded):
                 language = 'en' if route.startswith('en/') else 'uk'
                 html = (f'<html lang="{language}"><head>'
@@ -64,7 +64,7 @@ class EngineeringMinificationTest(unittest.TestCase):
                 page = root / route
                 page.parent.mkdir(parents=True)
                 page.write_text(html)
-            self.assertEqual(minify_engineering_pages(root), 3)
+            self.assertEqual(minify_engineering_pages(root), 4)
             self.assertEqual((root / excluded).read_text(), html)
             for route in SMART_GUIDE_SCOPES:
                 compact = (root / route).read_text()

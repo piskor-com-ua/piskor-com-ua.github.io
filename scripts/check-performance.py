@@ -116,7 +116,13 @@ for page in output.rglob('*.html'):
         faces = re.findall(
             r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
             r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
-        assert not font_preloads and len(faces) == 2 and {w for _, w in faces} == {'300', '400'}
+        assert len(faces) == 2 and {w for _, w in faces} == {'300', '400'}
+        if relative_page == 'index.html':
+            preload, = font_preloads
+            assert preload.attrs['href'] == faces[0][0] and 'crossorigin' in preload.attrs
+            assert html.rindex('data-home-hero-preload') < html.index('as="font"') < html.index('@font-face')
+        else:
+            assert not font_preloads
         assert faces[0][0] == faces[1][0] and html.index(faces[0][0]) < html.index('</head>')
         assert b64decode(faces[0][0].split(',', 1)[1], validate=True).startswith(b'wOF2')
         for weight in ('light', 'regular'):

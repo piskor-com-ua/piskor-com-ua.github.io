@@ -29,12 +29,15 @@ test('shared template renders useful, localized HTML without a browser', () => {
     assert.match(html, /data-lang="uk" href="\/" lang="uk" hreflang="uk"/);
     assert.match(html, /data-lang="en" href="\/en\/" lang="en" hreflang="en"/);
     assert.match(html, new RegExp('data-lang="' + locale + '"[^>]+aria-current="page"'));
-    assert.match(html, /class="menu-button" href="#mobile-menu"/);
+    const nav = html.match(/<nav class="nav".*?<\/nav>/)[0];
+    assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]),
+      ['#our-approach', '#design-process', portfolio, '#contact']);
     assert.match(html, /aria-label="UA — Українська">UA<\/a>/);
     assert.match(html, /aria-label="EN — English">EN<\/a>/);
     assert.doesNotMatch(html, /<button data-service="[^"]*"[^>]*aria-label=/);
     assert.equal((html.match(/<button data-service="[^"]*" aria-haspopup="dialog">/g) || []).length, 4);
-    assert.doesNotMatch(html, /class="menu-button"[^>]+aria-expanded=/);
+    assert.doesNotMatch(html, /menu-button|mobile-menu/);
+    assert.deepEqual([...html.matchAll(/data-chapter="(\d+)" aria-pressed="true"/g)].map(m => m[1]), ['0']);
     assert.match(html, /<main id="main">/);
     assert.match(html, /id="our-approach"/);
     assert.match(html, /id="architecture-services"/);
@@ -176,7 +179,7 @@ test('homepage declares ordered inert controllers and a separate early compatibi
   assert.ok(html.includes('<noscript>' + stylesheet + '</noscript>'));
   assert.match(html, /<script src="\/home-bootstrap\.js" defer><\/script>/);
   assert.match(html, /<script src="\/url-compat\.js" defer><\/script>/);
-  assert.match(html, /body:not\(\[data-home-enhanced\]\) \.mobile-menu:target/);
+  assert.doesNotMatch(html, /mobile-menu|menu-button/);
 });
 
 test('English homepage delays interactive story code without delaying the Ukrainian page', () => {
@@ -205,6 +208,52 @@ test('English homepage delays interactive story code without delaying the Ukrain
   }
   assert.equal(rootMarginFor('en'), '520px 0px');
   assert.equal(rootMarginFor('uk'), '600px 0px');
+});
+
+test('an initial intersection below the fold waits for scroll and ignores a jump past the story', () => {
+  let observer, firstScroll;
+  const box = { top: 1280, bottom: 12000 };
+  const context = vm.createContext({
+    document: {
+      documentElement: { lang: 'uk' }, body: { dataset: {} },
+      getElementById: id => id === 'home-controllers' ? { content: { querySelectorAll: () => [] } } : null,
+      querySelector: selector => selector === '.story'
+        ? { getBoundingClientRect: () => box } : { hasAttribute: () => true },
+      addEventListener() {}, removeEventListener() {},
+    },
+    scrollY: 0, innerHeight: 900, location: { hash: '' },
+    addEventListener(name, listener, options) {
+      if (name !== 'scroll') return;
+      assert.equal(options.once, true);
+      assert.equal(options.passive, true);
+      firstScroll = listener;
+    },
+    removeEventListener(name) { if (name === 'scroll') firstScroll = null; },
+    IntersectionObserver: class {
+      constructor(callback) { observer = callback; }
+      observe() {}
+      disconnect() {}
+    },
+  });
+  vm.runInContext(fs.readFileSync(path.join(source, 'home-bootstrap.js'), 'utf8'), context);
+  const enter = () => observer([{ isIntersecting: true, boundingClientRect: box }]);
+  enter();
+  assert.equal(context.document.body.dataset.homeEnhanced, undefined);
+  assert.equal(typeof firstScroll, 'function');
+  box.top = -11720;
+  box.bottom = -1000;
+  firstScroll();
+  assert.equal(context.document.body.dataset.homeEnhanced, undefined);
+  observer([{ isIntersecting: false }]);
+  assert.equal(firstScroll, null);
+  box.top = 1280;
+  box.bottom = 12000;
+  enter();
+  context.scrollY = 120;
+  box.top -= context.scrollY;
+  firstScroll();
+  assert.equal(context.document.body.dataset.homeEnhanced, 'true');
+  assert.equal(firstScroll, null);
 });
 
 test('deferred stylesheet failure keeps native navigation and retry loads CSS before controllers once', async () => {

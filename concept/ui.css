@@ -1,0 +1,149 @@
+/* Shared matte controls, including templates with independent palettes. */
+:root{
+  --white:#f5f4ef;
+  --deep:#101c21;
+  --mint:#94c6b7;
+  --active-fill:linear-gradient(135deg,#c7e6d9,var(--mint));
+  --active-shadow:inset 0 1px 1px #fff9,0 3px 7px #08191d3d;
+  --panel:#18292f;
+  --raised:#283b40;
+  --rim:rgb(227 244 237/.19);
+  --recess:inset 2px 2px 6px #04101a55, 0 1px 1px #e5fff121;
+  --lift:inset 0 1px 0 #ffffff15,0 3px 8px #08191f30;
+  --press:cubic-bezier(.2,1.35,.34,1);
+}
+header.header{justify-content:space-between;line-height:normal}
+header.header a{text-decoration:none}
+header.header .header-right{display:flex;gap:18px;align-items:center;margin-left:0}
+header.header .header-call{color:var(--white);font-size:13px;white-space:nowrap}
+header.header .header-call span{margin-left:14px;color:var(--mint)}
+header.header .language{
+  display:flex;align-items:center;gap:0;background:#112328ed;
+  padding:3px;box-shadow:var(--recess);border-radius:30px
+}
+header.header .language span{display:none}
+header.header .language a{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;padding:0;border-radius:30px;
+  font-size:11px;color:var(--white);border:0
+}
+header.header .language a[aria-current]{
+  color:var(--deep);background:var(--active-fill);box-shadow:var(--active-shadow);
+  font-weight:400;border:0
+}
+header.header .language a:not([aria-current]):hover{background:#36524f;color:white}
+header.header .language a:active{scale:.96}
+header.header .nav a{font-size:13px}
+@media(max-width:1060px){header.header .nav a{font-size:12px}}
+@media(max-width:700px){header.header .logo{width:155px}}
+@media(max-width:375px){header.header .logo{width:min(43vw,142px)}}
+/* One set of native links for the whole width range. */
+header.header .header-call svg{display:none}
+header.header .nav{
+  position:relative;display:grid;grid-template-columns:repeat(4,1fr);
+  width:clamp(324px,35vw,504px);gap:0;padding:3px;flex-shrink:0;
+  background:#112328ed;box-shadow:var(--recess);border-radius:50px;
+  --selected:0;--index:var(--selected);
+}
+header.header .nav a {
+  display:grid;place-items:center;position:relative;min-width:0;min-height:44px;
+  padding:0;white-space:nowrap;border-radius:30px;
+  color:var(--white);transition:color .16s;
+}
+@supports selector(:has(a)){
+header.header .nav::before{
+  content:"";position:absolute;inset:3px auto 3px 3px;
+  width:calc((100% - 6px) / 4);border-radius:28px;
+  background:var(--active-fill);
+  box-shadow:var(--active-shadow);
+  transform:translateX(calc(100% * var(--index)));
+  transition:transform .25s cubic-bezier(.22,.8,.25,1);pointer-events:none
+}
+header.header .nav a:focus-visible{outline:2px solid white;outline-offset:1px}
+header.header .nav a:active{scale:.96}
+header.header .nav:not(:has([aria-current],:hover,:focus-visible,:active)) a:first-child,
+header.header .nav:not(:has(:hover,:focus-visible,:active)) a[aria-current],
+header.header .nav:not(:has(:hover,:active)) a:focus-visible,
+header.header .nav a:is(:hover,:active){color:var(--deep)}
+header.header .nav:has(a:nth-child(2)[aria-current]){--selected:1}
+header.header .nav:has(a:nth-child(3)[aria-current]){--selected:2}
+header.header .nav:has(a:nth-child(4)[aria-current]){--selected:3}
+header.header .nav:has(a:first-child:focus-visible){--index:0}
+header.header .nav:has(a:nth-child(2):focus-visible){--index:1}
+header.header .nav:has(a:nth-child(3):focus-visible){--index:2}
+header.header .nav:has(a:nth-child(4):focus-visible){--index:3}
+header.header .nav:has(a:first-child:is(:hover,:active)){--index:0}
+header.header .nav:has(a:nth-child(2):is(:hover,:active)){--index:1}
+header.header .nav:has(a:nth-child(3):is(:hover,:active)){--index:2}
+header.header .nav:has(a:nth-child(4):is(:hover,:active)){--index:3}
+}
+@supports not selector(:has(a)){
+ header.header .nav a[aria-current],header.header .nav a:hover{color:var(--deep);background:var(--active-fill)}
+}
+@media(max-width:1150px){
+ header.header{gap:10px}
+ header.header .header-right{gap:8px}
+ header.header .header-call {
+   display:flex;align-items:center;justify-content:center;font-size:0;width:44px;height:44px;
+   border-radius:50%;border:1px solid var(--rim);background:var(--raised);
+   color:var(--white);box-shadow:var(--lift);line-height:0;
+ }
+ header.header .header-call span{display:none}
+ header.header .header-call svg{display:block}
+ header.header .header-call:hover{background:#385350}
+}
+@media(min-width:701px) and (max-width:800px){
+ header.header{padding-inline:18px}
+ header.header .logo{width:150px}
+}
+@media(max-width:700px){
+ header.header{
+   display:grid;grid-template-columns:1fr auto;grid-template-rows:70px 50px;
+   height:120px;gap:0;padding:0 min(5vw,24px);border-bottom:0
+ }
+ header.header .logo{grid-area:1/1}
+ header.header .header-right{grid-area:1/2;justify-self:end}
+ header.header .nav{grid-area:2/1/3/-1;width:100%}
+ header.header .nav a{font-size:clamp(11px,3.2vw,14px)}
+ #app .hero-copy{margin-top:clamp(151px,20svh,185px)}
+}
+@media(prefers-reduced-motion:reduce){
+ header.header .nav::before{transition:none}
+}
+
+.ui-contact a.ui-chat, .contact-other a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  color: #f5f4ef;
+  background: var(--panel);
+  box-shadow: var(--lift);
+  border: 1px solid var(--rim);
+  border-radius: 30px;
+  font: 300 13px/1.4 Roboto, sans-serif;
+  text-decoration: none;
+}
+.ui-contact a.ui-chat:hover, .contact-other a:hover { background: #385350; border-color: #9bc9ba8c; }
+.ui-contact :focus-visible, .contact :focus-visible { outline-color: #f5f4ef; }
+.services :focus-visible, .detail :focus-visible, .case-light :focus-visible,
+.project-gallery :focus-visible { outline-color: #16232a; }
+@media (max-width: 370px) {
+  .ui-contact a.ui-chat, .contact-other a { padding-inline: 11px; gap: 6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-action > span, .ui-secondary > span, .ui-phone > span, .ui-chat > span, .contact-phone > span,
+  .contact-other a > span:last-child { transition: transform .3s; }
+  .ui-phone:hover > span, .ui-chat:hover > span, .contact-phone:hover > span,
+  .contact-other a:hover > span:last-child { transform: translate(4px,-4px); }
+  .ui-action:hover > span, .ui-secondary:hover > span, a.text-link[href^="#"]:hover > span {
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .text-link:hover span, .service-row button:hover .arrow-circle { transform: none; }
+}

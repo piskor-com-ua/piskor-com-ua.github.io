@@ -1,0 +1,18 @@
+{% assign nav_en = false %}{% assign nav_root = "/" %}
+{% if page.lang == "en" %}{% assign nav_en = true %}{% assign nav_root = "/en/" %}{% endif %}
+<header class="header{% if include.house %} house-header{% endif %}">
+  <a class="logo{% if include.house %} house-logo{% endif %}" href="{{ nav_root }}" aria-label="PISKOR Architect"{% if page.not_found %} data-error-path="/"{% endif %}><img src="/assets/piskor-logo.png" width="924" height="234" alt="PISKOR Architect"></a>
+  <nav class="nav" aria-label="{% if nav_en %}Main navigation{% else %}Головна навігація{% endif %}"{% if page.not_found %} data-error-en-label="Main navigation"{% endif %}>
+    <a href="{{ nav_root }}#our-approach"{% if page.not_found %} data-error-path="/#our-approach" data-error-en="Approach"{% endif %}>{% if nav_en %}Approach{% else %}Підхід{% endif %}</a>
+    <a href="{{ nav_root }}#design-process"{% if page.not_found %} data-error-path="/#design-process" data-error-en="Expertise"{% else %}{% unless page.url contains '/portfolio/' %} aria-current="true"{% endunless %}{% endif %}>{% if nav_en %}Expertise{% else %}Напрями{% endif %}</a>
+    <a href="{{ nav_root }}portfolio/"{% if page.not_found %} data-error-path="/portfolio/" data-error-en="Portfolio"{% elsif page.url == '/portfolio/' or page.url == '/en/portfolio/' %} aria-current="page"{% elsif page.url contains '/portfolio/' %} aria-current="true"{% endif %}>{% if nav_en %}Portfolio{% else %}Портфоліо{% endif %}</a>
+    <a {% if page.not_found %}href="/#contact" data-error-path="/#contact" data-error-en="Contact"{% else %}href="#contact"{% endif %}>{% if nav_en %}Contact{% else %}Контакти{% endif %}</a>
+  </nav>
+  <div class="header-right">
+    <nav class="language" aria-label="{% if nav_en %}Language{% else %}Мова{% endif %}"{% if page.not_found %} data-error-en-label="Language"{% endif %}>
+      <a href="{{ page.uk_url }}" lang="uk" hreflang="uk" aria-label="UA — Українська"{% if page.not_found %} data-error-lang="uk"{% endif %}{% unless nav_en %} aria-current="page"{% endunless %}>UA</a>
+      <a href="{{ page.en_url }}" lang="en" hreflang="en" aria-label="EN — English"{% if page.not_found %} data-error-lang="en"{% endif %}{% if nav_en %} aria-current="page"{% endif %}>EN</a>
+    </nav>
+    <a class="header-call" href="tel:+380974781005"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"><path d="M7 3H4.8C3.4 3 2.6 4.2 2.9 6A18 18 0 0 0 18 21.1c1.8.3 3-.5 3-1.9V17c0-.9-.5-1.5-1.4-1.8l-3.2-1c-.7-.2-1.4 0-1.9.6l-1.2 1.4a15 15 0 0 1-5.5-5.5l1.4-1.2c.6-.5.8-1.2.6-1.9l-1-3.2C8.5 3.5 7.9 3 7 3Z"/></svg>+380 97 478 10 05 <span aria-hidden="true">↗</span></a>
+  </div>
+</header>

@@ -68,9 +68,8 @@ function renderHomeMarkup(locale, heroMediaHTML='', logoMediaHTML=logo) {
   <header class="header">
     <a class="logo" href="#" aria-label="PISKOR Architect">${logoMediaHTML}</a>
     <nav class="nav" aria-label="${t.menu}"><a href="#our-approach">${t.nav[0]}</a><a href="#design-process">${t.nav[1]}</a><a href="${locale==='uk'?'/portfolio/':'/en/portfolio/'}">${locale==='uk'?'Портфоліо':'Portfolio'}</a><a href="#contact">${t.nav[2]}</a></nav>
-    <div class="header-right"><div class="language" aria-label="Language"><a data-lang="uk" href="/" lang="uk" hreflang="uk"${locale==='uk'?' aria-current="page"':''} aria-label="UA — Українська">UA</a><span>/</span><a data-lang="en" href="/en/" lang="en" hreflang="en"${locale==='en'?' aria-current="page"':''} aria-label="EN — English">EN</a></div><a class="header-call" href="tel:+380974781005">+380 97 478 10 05 ${arrow}</a><a class="menu-button" href="#mobile-menu" aria-label="${t.menu}" aria-controls="mobile-menu"><i></i><i></i></a></div>
+    <div class="header-right"><div class="language" aria-label="Language"><a data-lang="uk" href="/" lang="uk" hreflang="uk"${locale==='uk'?' aria-current="page"':''} aria-label="UA — Українська">UA</a><span>/</span><a data-lang="en" href="/en/" lang="en" hreflang="en"${locale==='en'?' aria-current="page"':''} aria-label="EN — English">EN</a></div><a class="header-call" href="tel:+380974781005"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"><path d="M7 3H4.8C3.4 3 2.6 4.2 2.9 6A18 18 0 0 0 18 21.1c1.8.3 3-.5 3-1.9V17c0-.9-.5-1.5-1.4-1.8l-3.2-1c-.7-.2-1.4 0-1.9.6l-1.2 1.4a15 15 0 0 1-5.5-5.5l1.4-1.2c.6-.5.8-1.2.6-1.9l-1-3.2C8.5 3.5 7.9 3 7 3Z"/></svg>+380 97 478 10 05 ${arrow}</a></div>
   </header>
-    <nav class="mobile-menu" id="mobile-menu" aria-label="${t.menu}"><a href="#our-approach">${t.nav[0]}</a><a href="#design-process">${t.nav[1]}</a><a href="${locale==='uk'?'/portfolio/':'/en/portfolio/'}">${locale==='uk'?'Портфоліо':'Portfolio'}</a><a href="#contact">${t.nav[2]}</a><a href="tel:+380974781005">+380 97 478 10 05 ↗</a></nav>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-picture">${hero}</div>
@@ -91,7 +90,7 @@ function renderHomeMarkup(locale, heroMediaHTML='', logoMediaHTML=logo) {
         <button class="mobile-automation-trigger" hidden>${locale==='uk'?'Керувати сценаріями':'Control scenarios'} <span aria-hidden="true">↗</span></button>
         <div class="automation-panel" hidden></div>
         <dialog class="mobile-control-sheet" aria-label="${locale==='uk'?'Керування простором':'Space controls'}"><button class="sheet-close" aria-label="${t.close}">×</button><div class="sheet-content"></div></dialog>
-        <div class="story-bottom"><div class="story-hint">${storyUI[locale].hint}</div><div class="story-controls"><button class="previous-beat" aria-label="${storyUI[locale].previous}">←</button><div class="chapter-dock" role="group" aria-label="${t.storyLabel}">${chapters.map((c,i)=>`<button data-chapter="${i}" aria-pressed="false">${c.name[locale==='uk'?0:1]}</button>`).join('')}</div><button class="next-beat" aria-label="${storyUI[locale].next}">→</button></div><div class="narrative-progress" aria-hidden="true"><i></i></div></div>
+        <div class="story-bottom"><div class="story-hint">${storyUI[locale].hint}</div><div class="story-controls"><button class="previous-beat" aria-label="${storyUI[locale].previous}">←</button><div class="chapter-dock" role="group" aria-label="${t.storyLabel}">${chapters.map((c,i)=>`<button data-chapter="${i}" aria-pressed="${i===0}">${c.name[locale==='uk'?0:1]}</button>`).join('')}</div><button class="next-beat" aria-label="${storyUI[locale].next}">→</button></div><div class="narrative-progress" aria-hidden="true"><i></i></div></div>
       </div>
     </section>
     <section class="services" id="architecture-services"><div class="section-head"><div class="eyebrow">${t.serviceLabel}</div><h2>${t.servicesTitle}</h2></div>${t.services.map((s,i)=>`<div class="service-row"><div class="service-mark" aria-hidden="true">↗</div><button data-service="${i}" aria-haspopup="dialog"><div><h3>${s.title}</h3><p>${s.sub}</p></div><span class="arrow-circle" aria-hidden="true">↗</span></button></div>`).join('')}
@@ -259,6 +258,7 @@ function setFrame(index, animate=true){
   document.querySelector('.mobile-automation-trigger').hidden=f.chapter!==4;
   document.querySelector('.previous-beat').disabled=index===0;
   document.querySelector('.next-beat').disabled=index===frames.length-1;
+  if(changedChapter)stopDemoMedia();
   if(f.chapter===4){systemState.group=['light','climate','security','home'][f.beat];systemState.focus='';if(changedChapter)renderAutomation();updateAutomation();}
   else{const effects=document.querySelector('.device-effects');if(effects)effects.style.display='none';stage.style.removeProperty('--light');stage.style.removeProperty('--warmth');stage.classList.remove('curtains-closed','away');showImage(f.asset,animate);}
   poseFrame(0);
@@ -321,7 +321,10 @@ function updateScroll(){
 
 function renderAutomation(){
   const ui=storyUI[locale];
-  document.querySelector('.automation-panel').innerHTML=automationPanelHTML(ui);
+  const panel=document.querySelector('.automation-panel');
+  panel.innerHTML=automationPanelHTML(ui);
+  bindRoomDial(panel);
+  panel.scrollTop=0;
 }
 
 function updateAutomation(){
@@ -334,21 +337,12 @@ function updateAutomation(){
   panel.querySelector('#light-output').textContent=automation.light+'%';
   panel.querySelector('#climate-output').textContent=automation.temp+' °C';
   const curtain=panel.querySelector('[data-curtains]');curtain.textContent=automation.curtains?ui.closed:ui.opened;curtain.setAttribute('aria-pressed',String(automation.curtains));
-  panel.querySelector('.security-state').textContent=ui.security+' · '+(automation.armed?ui.armed:ui.home);
+
   stage.style.setProperty('--light',String(.32+automation.light*.0068));
   stage.style.setProperty('--warmth',String((automation.temp-16)/12*.18));
   stage.classList.remove('curtains-closed');stage.classList.toggle('away',automation.armed);
   showImage(automationSceneAsset());
   if(storyMediaReady)updateSystems();
-}
-
-function toggleMenu(open){
-  document.querySelector('.mobile-menu').classList.toggle('open',open);
-  document.querySelector('.mobile-menu').inert=!open;
-  document.querySelector('.header').classList.toggle('menu-open',open);
-  const b=document.querySelector('.menu-button');b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',open?copy[locale].close:copy[locale].menu);
-  document.body.classList.toggle('locked',open);
-  document.querySelector('main').inert=open;document.querySelector('footer').inert=open;
 }
 
 function showDetail(chapter,opener){
@@ -359,20 +353,19 @@ function showDetail(chapter,opener){
 }
 
 function bindControls(){
-  toggleMenu(false);
+  document.querySelector('.header .nav').dataset.bound='true';
   document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',e=>{
     if(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return;
     e.preventDefault();
     if(locale===b.dataset.lang)return;
     const y=scrollY,frame=activeFrame,inStory=document.querySelector('.story').getBoundingClientRect().top<=0&&document.querySelector('.story').getBoundingClientRect().bottom>innerHeight;
     locale=b.dataset.lang;const url=new URL(location.href);url.pathname=homeSEO[locale].path;url.searchParams.delete('lang');history.replaceState(null,'',url);
-    document.body.classList.remove('locked');render(inStory?frame:undefined);window.scrollTo({top:y,behavior:'instant'});if(inStory)jumpFrame(frame);
+    stopDemoMedia();document.body.classList.remove('locked');render(inStory?frame:undefined);window.scrollTo({top:y,behavior:'instant'});if(inStory)jumpFrame(frame);
     document.querySelector(`[data-lang="${locale}"]`).focus({preventScroll:true});
   }));
-  document.querySelector('.menu-button').addEventListener('click',e=>{e.preventDefault();toggleMenu(!document.querySelector('.mobile-menu').classList.contains('open'));});
   // Anchor navigation skips the intervening narrative; manual scrolling still plays it.
-  document.querySelectorAll('a[href^="#"]:not(.menu-button)').forEach(a=>a.addEventListener('click',e=>{
-    e.preventDefault();finishStoryExit();wheelAnchor=null;nativeWheelEntry=null;touchAnchor=null;nativeTouchUntil=0;wheelLatched=false;toggleMenu(false);const hash=a.getAttribute('href');
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+    e.preventDefault();finishStoryExit();wheelAnchor=null;nativeWheelEntry=null;touchAnchor=null;nativeTouchUntil=0;wheelLatched=false;const hash=a.getAttribute('href');
     if(hash==='#design-process'){jumpFrame(0);if(reduced.matches)document.querySelector('#design-process').scrollIntoView({behavior:'instant'});}
     else{const target=hash==='#'?document.body:document.querySelector(hash);if(target)window.scrollTo({top:hash==='#'?0:scrollY+target.getBoundingClientRect().top,behavior:'instant'});}
     history.replaceState(null,'',location.pathname+location.search+hash);
@@ -385,21 +378,21 @@ function bindControls(){
     if(b.classList.contains('next-beat'))jumpFrame(activeFrame+1);
     if(b.classList.contains('previous-beat'))jumpFrame(activeFrame-1);
     if(b.classList.contains('stage-details'))showDetail(activeChapter,b);
-    if(b.classList.contains('mobile-automation-trigger')){const sheet=document.querySelector('.mobile-control-sheet');sheet.querySelector('.sheet-content').append(document.querySelector('.automation-panel'));sheet.showModal();document.body.classList.add('locked');}
+    if(b.classList.contains('mobile-automation-trigger')){const sheet=document.querySelector('.mobile-control-sheet');const panel=document.querySelector('.automation-panel');
+      if(panel.querySelector('#system-console').hidden)panel.querySelector('.home-fold').click();
+      const content=sheet.querySelector('.sheet-content');
+      content.append(panel);sheet.showModal();content.scrollTop=0;document.body.classList.add('locked');}
     if(b.classList.contains('sheet-close'))document.querySelector('.mobile-control-sheet').close();
     if(b.dataset.point!==undefined){
       const panel=document.querySelector('.hotspot-note'),point=frames[activeFrame].points[Number(b.dataset.point)],open=b.getAttribute('aria-expanded')!=='true';
       document.querySelectorAll('[data-point]').forEach(p=>p.setAttribute('aria-expanded','false'));b.setAttribute('aria-expanded',String(open));
       panel.hidden=!open;panel.innerHTML=`<strong>${point[locale==='uk'?2:3]}</strong><p>${L(frames[activeFrame].text)}</p>`;
     }
-    if(b.dataset.preset!==undefined){const i=Number(b.dataset.preset);automation={preset:i,...presets[i]};updateAutomation();}
-    if(b.hasAttribute('data-curtains')){systemState.focus='curtains';automation.curtains=!automation.curtains;automation.preset=-1;updateAutomation();}
-    if(b.hasAttribute('data-reset')){automation={preset:0,...presets[0]};updateAutomation();}
   });
-  document.querySelector('.automation-panel').addEventListener('input',e=>{if(e.target.dataset.control){automation[e.target.dataset.control]=Number(e.target.value);automation.preset=-1;updateAutomation();}if(e.target.dataset.systemRange){systemState[e.target.dataset.systemRange]=Number(e.target.value);automation.preset=-1;updateAutomation();}});
+  document.querySelector('.automation-panel').addEventListener('input',systemInput);
   document.querySelectorAll('[data-service]').forEach(b=>b.addEventListener('click',()=>showDetail(Number(b.dataset.service)+1,b)));
   const sheet=document.querySelector('.mobile-control-sheet');
-  sheet.addEventListener('close',()=>{document.querySelector('.story-sticky').append(document.querySelector('.automation-panel'));document.body.classList.remove('locked');document.querySelector('.mobile-automation-trigger').focus({preventScroll:true});});
+  sheet.addEventListener('close',()=>{stopDemoMedia();updateAutomation();document.querySelector('.story-sticky').append(document.querySelector('.automation-panel'));document.body.classList.remove('locked');document.querySelector('.mobile-automation-trigger').focus({preventScroll:true});});
   sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close();}});
   const dialog=document.querySelector('.detail');
   dialog.querySelector('.detail-close').addEventListener('click',()=>dialog.close());
@@ -408,20 +401,35 @@ function bindControls(){
 }
 
 addEventListener('scroll',()=>{if(!scrollTick){scrollTick=true;requestAnimationFrame(()=>{updateScroll();scrollTick=false;});}},{passive:true});
-addEventListener('resize',()=>{if(innerWidth>700){const sheet=document.querySelector('.mobile-control-sheet');if(sheet.open)sheet.close();if(!document.querySelector('dialog[open]'))toggleMenu(false);}updateScroll();});
-addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelector('.hotspot-note').hidden=true;document.querySelectorAll('[data-point]').forEach(b=>b.setAttribute('aria-expanded','false'));if(document.querySelector('.mobile-menu.open')){toggleMenu(false);document.querySelector('.menu-button').focus();}}});
+addEventListener('resize',()=>{if(innerWidth>700){const sheet=document.querySelector('.mobile-control-sheet');if(sheet.open)sheet.close();}updateScroll();});
+addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelector('.hotspot-note').hidden=true;document.querySelectorAll('[data-point]').forEach(b=>b.setAttribute('aria-expanded','false'));}});
 reduced.addEventListener('change',()=>{const index=activeFrame;document.querySelectorAll('.story *').forEach(e=>e.getAnimations().forEach(a=>a.cancel()));document.body.classList.toggle('reduced',reduced.matches);activeFrame=-1;setFrame(index,false);if(!reduced.matches)jumpFrame(index);});
 
 render();
+function openSmartHome(){
+  if(location.hash!=='#smart-home')return;
+  jumpFrame(frames.findIndex(frame=>frame.chapter===4));
+  if(reduced.matches)document.querySelector('.story').scrollIntoView({behavior:'instant'});
+}
+addEventListener('hashchange',openSmartHome);
+openSmartHome();
 
 // Anchors are source-image coordinates, projected through the same fit and zoom as the photo.
 function positionHotspots(amount=0,zoom=frames[activeFrame]?.view[0]||1){
  if(activeFrame<0)return;
  const f=frames[activeFrame],root=document.querySelector('.story-sticky'),visual=root.querySelector('.stage-visual'),mobile=innerWidth<=700;
- if(mobile){const top=f.chapter===4?180:136,height=Math.max(40,root.querySelector('.chapter-copy').offsetTop-top-20);visual.style.top=top+'px';visual.style.height=height+'px';visual.style.bottom='auto';}else{visual.style.top='';visual.style.height='';visual.style.bottom='';}
- const technical=root.querySelector('.technical-layer');technical.style.top=mobile?visual.style.top:'';technical.style.height=mobile?visual.style.height:'';
- const w=visual.clientWidth,h=visual.clientHeight,iw=1536,ih=1024,fit=(mobile?Math.min:Math.max)(w/iw,h/ih),rw=iw*fit,rh=ih*fit;
- const px=mobile?.5:f.view[1]/100,py=mobile?.5:f.view[2]/100,top=visual.offsetTop;
+ // The first scroll hydrates an already painted stage. Use the target bounds,
+ // not the intermediate offsets of its mobile top/height transition.
+ const top=mobile?(f.chapter===4?180:136):0;
+ const height=mobile?Math.max(40,root.querySelector('.chapter-copy').offsetTop-top-20):null;
+ visual.style.top=mobile?top+'px':'';
+ visual.style.height=mobile?height+'px':'';
+ visual.style.bottom=mobile?'auto':'';
+ const technical=root.querySelector('.technical-layer');
+ technical.style.top=visual.style.top;
+ technical.style.height=visual.style.height;
+ const w=visual.clientWidth,h=height??visual.clientHeight,iw=1536,ih=1024,fit=(mobile?Math.min:Math.max)(w/iw,h/ih),rw=iw*fit,rh=ih*fit;
+ const px=mobile?.5:f.view[1]/100,py=mobile?.5:f.view[2]/100;
  root.querySelectorAll('[data-point]').forEach((b,i)=>{const p=f.points[i],x=((w-rw)*px+rw*p[0]/100-w/2)*zoom+w/2,y=((h-rh)*py+rh*p[1]/100-h/2)*zoom+h/2+top;
  b.style.left=x+'px';b.style.top=y+'px';b.hidden=x<22||x>w-22||y<top+18||y>top+h-18||(!mobile&&y>root.querySelector('.chapter-copy').offsetTop&&x<root.querySelector('.chapter-copy').offsetWidth+70)||(!reduced.matches&&amount>.55);
  });

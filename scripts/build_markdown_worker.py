@@ -33,7 +33,9 @@ ENGINEERING_FIRST_FRAME = re.compile(
 MAX_HTML_BROTLI_BYTES = 43_200
 HTML_PROFILES = {
     HTML_ROUTE: ('en', MAX_HTML_BROTLI_BYTES),
-    ENGINEERING_HTML_ROUTE: ('uk', 42_000),
+    # Bilingual header and room controls, Brotli 11 with initial frame flush.
+    # This transfer guard is independent of the sub-second FCP/LCP/SI targets.
+    ENGINEERING_HTML_ROUTE: ('uk', 46_500),
 }
 
 

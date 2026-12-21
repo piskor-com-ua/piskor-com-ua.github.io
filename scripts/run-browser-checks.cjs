@@ -39,11 +39,13 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       assert.equal(response.status, 404, route + ': retired route must remain unavailable');
     }
     browser = await chromium.launch({ headless: true });
+    await require('./check-style-guide.cjs').checkStyles(browser, origin);
     await checkEngineeringRendering(browser, origin);
     const nativeFonts = await checkNativeFonts(browser, origin);
     const shencFonts = await checkShencFonts(browser, origin);
     const interiorLandings = await checkInteriorLandings(browser, origin);
     const homeRendering = await checkHomeRendering(browser, origin);
+    await require('./check-home-automation.cjs')(browser, origin);
     const catalogRendering = await checkCatalogRendering(browser, origin);
     const compatibilityPages = await checkCompatibilityPages(browser, origin);
     const preloadChecks = [];
@@ -216,7 +218,9 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('dialog[open]').count(), 0);
       assert.ok(await trigger.evaluate(element => element === document.activeElement));
-      await page.locator('.project-nav a[href="#contact"]').click();
+      assert.equal(await page.locator('.header .nav a:visible').count(), 4);
+      await page.locator('.header .nav a[href="#contact"]').click();
+      assert.equal(await page.locator('.site-toggle,#mobile-menu').count(), 0);
       assert.ok(page.url().endsWith('#contact'));
       assert.equal(await page.locator('#contact a[href^="tel:"]').count(), 1);
       await page.waitForFunction(() => { const box = document.querySelector('#contact').getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; });
@@ -365,7 +369,11 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
         const english = language === 'en';
         assert.equal(await probe.locator('html').getAttribute('lang'), language, route);
         assert.equal(await probe.locator('#error-title span').first().textContent(), english ? 'This page' : 'Цієї сторінки', route);
-        assert.equal(await probe.locator('.error-header-nav a').first().textContent(), english ? 'Portfolio' : 'Портфоліо', route);
+        assert.deepEqual(await probe.locator('.header .nav a').allTextContents(), english
+          ? ['Approach', 'Expertise', 'Portfolio', 'Contact']
+          : ['Підхід', 'Напрями', 'Портфоліо', 'Контакти'], route);
+        assert.equal(await probe.locator('.header .nav a').nth(2).getAttribute('href'),
+          english ? '/en/portfolio/' : '/portfolio/', route);
         const banner = probe.locator('.analytics-consent');
         assert.ok(await banner.isVisible(), route + ': first-visit consent missing');
         assert.equal(await banner.locator('h2').textContent(), english ? 'Your privacy choices' : 'Ваш вибір щодо аналітики', route);

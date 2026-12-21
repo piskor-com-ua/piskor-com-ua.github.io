@@ -81,7 +81,12 @@
   reopen.className = 'analytics-preferences';
   reopen.textContent = copy.settings;
   reopen.setAttribute('aria-label', copy.settings);
-  document.body.append(controls, reopen);
+  document.body.append(controls);
+  // The first-paint controller may run before the footer has been parsed.
+  const addPreferences = () => document.body.append(reopen);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', addPreferences, { once: true });
+  } else addPreferences();
 
   function saveChoice(value) {
     choice = value;

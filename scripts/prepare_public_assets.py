@@ -390,11 +390,13 @@ def home_hero_crops(output, html, image_path, width, height):
     # These fixed components live outside the hero image ancestry. An absent
     # arbitrary state class (for example .expanded) is never such a proof.
     nonhero_classes = {'logo', 'scene-images', 'material-chip', 'approach-image', 'approach-steps',
+                       'automation-panel', 'mobile-control-sheet', 'room-meter', 'room-dial',
                        'device-effects', 'system-map', 'scene-preview', 'system-summary',
                        'portfolio-card-image', 'portfolio-card', 'project-cover', 'gallery-grid',
                        'project-lightbox', 'project-page', 'catalog-page', 'case-chapter-heading',
                        'case-story-copy', 'scenario-note', 'skip', 'language', 'service-row', 'contact-top',
-                       'header', 'mobile-menu'}
+                       'header', 'story-call', 'stage-details', 'mobile-automation-trigger', 'sheet-close',
+                       'story-controls', 'scroll', 'detail-close', 'room-power', 'system-toggle-row'}
     path_classes = {name for path in paths for name in path[-1]['attrs'].get('class', '').split()}
     def nonhero_scope(selector):
         try:
@@ -753,7 +755,7 @@ def prepare_public_assets(output):
                         native_width, native_height = dimensions(largest)
                         ratio = native_width / native_height
                         mobile_height, desktop_height = frame_heights
-                        column = 'calc((100vw - clamp(48px, 9vw, 176px) - clamp(24px, 4vw, 64px)) / 2)'
+                        column = 'calc((100vw - clamp(48px, 9vw, 176px) - 28px) / 2)'
                         sizes = (f'(max-width: 700px) max(calc(100vw - 48px), {mobile_height * ratio:g}px), '
                                  f'max({column}, {desktop_height * ratio:g}px)')
                         markup = attribute(markup, 'sizes', sizes)
@@ -862,9 +864,9 @@ def prepare_public_assets(output):
 
 
 def bundle_catalog_styles(output):
-    """Preserve source order and shared grid rules while removing three requests."""
+    """Preserve source order and shared grid rules while removing extra requests."""
     output = Path(output)
-    names = ['analytics-consent.css', 'style.css', 'portfolio.css', 'catalog.css']
+    names = ['style.css', 'portfolio.css', 'catalog.css', 'analytics-consent.css', 'ui.css', 'inner.css']
     (output / 'catalog-bundle.css').write_text('\n'.join((output / name).read_text() for name in names))
     pattern = re.compile(r'<link\s+rel="stylesheet"\s+href="/(?:' +
                          '|'.join(re.escape(name) for name in names) + r')"\s*>')

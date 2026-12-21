@@ -25,23 +25,7 @@ description: Цієї сторінки немає. Перейдіть до пр�
 </head>
 <body class="not-found-page">
   <a class="skip" href="#main" data-error-en="Skip to content">До змісту</a>
-  <header class="header">
-    <a class="logo" href="/" data-error-path="/" aria-label="PISKOR Architect">
-      <img src="/assets/piskor-logo.png" width="420" height="80" alt="PISKOR Architect">
-    </a>
-    <nav class="error-header-nav" aria-label="Головна навігація" data-error-en-label="Main navigation">
-      <a href="/portfolio/" data-error-path="/portfolio/" data-error-en="Portfolio">Портфоліо</a>
-      <a href="/#contact" data-error-path="/#contact" data-error-en="Contact">Контакти</a>
-    </nav>
-    <div class="header-right">
-      <nav class="language" aria-label="Мова" data-error-en-label="Language">
-        <a href="/404.html?lang=uk" lang="uk" hreflang="uk" data-error-lang="uk" aria-current="page" aria-label="Українська">UA</a>
-        <span aria-hidden="true">/</span>
-        <a href="/404.html?lang=en" lang="en" hreflang="en" data-error-lang="en" aria-label="English">EN</a>
-      </nav>
-      <a class="header-call" href="tel:+380974781005">+380 97 478 10 05 <span aria-hidden="true">↗</span></a>
-    </div>
-  </header>
+  {% include site-header.html %}
   <main id="main">
     <section class="error-intro" aria-labelledby="error-title">
       <div class="error-copy">

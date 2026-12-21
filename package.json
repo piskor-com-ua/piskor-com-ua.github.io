@@ -2,6 +2,8 @@
   "name": "piskor-site-validation",
   "private": true,
   "scripts": {
+    "style:sync": "python3 scripts/style_guide.py",
+    "style:check": "python3 scripts/style_guide.py --check",
     "test:agent": "node --test scripts/test-agent-tools.js",
     "test:discovery": "node scripts/check-agent-discovery.mjs",
     "test:browser": "node scripts/run-browser-checks.cjs",

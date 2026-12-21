@@ -1,10 +1,55 @@
 {% assign demo = site.data.engineering_demo[page.lang] %}
 <div class="engineering-playground" id="space-playground" data-engineering-demo data-error-label="{{ demo.error | escape }}">
   <fieldset class="engineering-system-picker"><legend class="visually-hidden">{{ demo.choose_system }}</legend>{% for system in demo.systems %}<input class="visually-hidden" type="radio" name="engineering-system" id="system-{{ system.id }}" value="{{ system.id }}" aria-controls="controls-{{ system.id }}" {% if forloop.first %}checked{% endif %}><label for="system-{{ system.id }}">{{ system.label }}</label>{% endfor %}</fieldset>
+  <div class="engineering-console">
   <div class="engineering-demo-stage" role="group" aria-label="{{ demo.stage_label }}">
     {% for frame in site.data.engineering_demo.frames %}{% assign frame_alt = demo.alts[frame.id] %}<div class="engineering-demo-frame{% if forloop.first %} is-active{% endif %}" data-demo-frame="{{ frame.id }}">{% include engineering-image.html image=frame.image alt=frame_alt priority=forloop.first full_width=1536 demo=true sizes='(max-width: 700px) calc(100vw - 48px), 91vw' %}</div>{% endfor %}
     <div class="engineering-thermostat-screen" aria-hidden="true"><output data-thermostat><span class="thermostat-comfort">22°</span><span class="thermostat-eco">18°</span></output><span class="thermostat-indicator"></span></div>
   </div>
-  {% for system in demo.systems %}<fieldset class="engineering-mode-controls" id="controls-{{ system.id }}"><legend class="visually-hidden">{{ system.label }}</legend><div class="engineering-mode-copy"><h2>{{ system.title }}</h2><p>{{ system.text }}</p></div><div><div class="engineering-state-picker">{% for state in system.states %}<input class="visually-hidden engineering-state-input" type="radio" name="state-{{ system.id }}" id="state-{{ system.id }}-{{ state.id }}" value="{{ state.id }}" data-frame="{{ state.frame }}" {% if state.temperature %}data-temperature="{{ state.temperature }}"{% endif %} {% if forloop.first %}checked{% endif %}><label for="state-{{ system.id }}-{{ state.id }}">{{ state.label }}</label>{% endfor %}</div>{% if system.id == 'heating' %}<div class="engineering-temperature-adjust" hidden><label for="heating-target">{{ demo.temperature }} <output for="heating-target" data-temperature-value>22°C</output></label><input id="heating-target" type="range" min="16" max="26" step="1" value="22"></div>{% endif %}</div></fieldset>{% endfor %}
+  <button class="room-fold" type="button" hidden aria-expanded="true" aria-label="{{ demo.panel }}" aria-controls="{% for system in demo.systems %}panel-{{ system.id }}{% unless forloop.last %} {% endunless %}{% endfor %}"></button>
+  <div id="room-controls">
+    {% for system in demo.systems %}
+    <fieldset class="engineering-mode-controls" id="controls-{{ system.id }}">
+      <legend class="visually-hidden">{{ system.label }}</legend>
+      <div class="room-panel" id="panel-{{ system.id }}">
+        <div class="room-name">{% if system.id == 'gates' %}{{ demo.driveway }}{% else %}{{ demo.room }}{% endif %}</div>
+        <div class="engineering-state-picker">
+          {% for state in system.states %}
+          <input class="visually-hidden engineering-state-input" type="radio" name="state-{{ system.id }}" id="state-{{ system.id }}-{{ state.id }}" value="{{ state.id }}" data-frame="{{ state.frame }}" {% if state.temperature %}data-temperature="{{ state.temperature }}"{% endif %} {% if forloop.first %}checked{% endif %}>
+          <label for="state-{{ system.id }}-{{ state.id }}">{{ state.label }}</label>
+          {% endfor %}
+        </div>
+        {% if system.id == 'lighting' %}
+        <div class="room-light" hidden>
+          <div>
+            <label for="room-level">{{ demo.brightness }}</label>
+            <output for="room-level" data-level>100%</output>
+            <button class="room-power" type="button" role="switch" aria-checked="true">{{ demo.light }}</button>
+          </div>
+          <div class="room-meter">
+            <span aria-hidden="true"></span>
+            <input id="room-level" type="range" min="0" max="100" value="100" aria-orientation="vertical">
+          </div>
+        </div>
+        {% elsif system.id == 'heating' %}
+        <div class="engineering-temperature-adjust" hidden>
+          <label for="heating-target">{{ demo.temperature }}</label>
+          <div class="room-heat">
+            <button type="button" aria-label="{{ demo.cooler }}" data-step="-1">−</button>
+            <div class="room-dial">
+              <span aria-hidden="true"></span>
+              <output for="heating-target" data-temperature-value>22°C</output>
+              <input id="heating-target" type="range" min="16" max="26" step="1" value="22">
+            </div>
+            <button type="button" aria-label="{{ demo.warmer }}" data-step="1">+</button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="engineering-mode-copy"><h2>{{ system.title }}</h2><p>{{ system.text }}</p></div>
+    </fieldset>
+    {% endfor %}
+  </div>
+  </div>
   <p class="engineering-demo-loading" role="status" hidden>{{ demo.loading }}</p>
 </div>

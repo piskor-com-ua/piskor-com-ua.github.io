@@ -89,7 +89,9 @@ class CaseMinificationTests(unittest.TestCase):
         minify_reviewed_cases(self.root)
         html = self.page.read_text()
         for bad in (html.replace('data-source-sha256="', 'data-source-sha256="bad', 1),
-                    html.replace('once:!0', 'once:!1', 1),
+                    # Target the critical callback even when consent registers an earlier listener.
+                    re.sub(r'(<script [^>]*data-inline-page-critical=[^>]*>.*?)once:!0',
+                           r'\1once:!1', html, count=1, flags=re.S),
                     html.replace('</body>', '<script>window.changed=true</script></body>'),
                     html.replace('data-inline-page-critical="agent-tools.js"',
                                  'data-inline-page-critical="portfolio.js"', 1)):

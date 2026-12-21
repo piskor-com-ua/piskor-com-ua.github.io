@@ -43,6 +43,7 @@ args = parser.parse_args()
 source = Path('concept')
 out = Path('_site')
 if not args.build_only:
+    subprocess.run([sys.executable, 'scripts/style_guide.py'], check=True)
     subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'scripts',
                     '-p', 'test_*.py'], check=True)
 subprocess.run(['bundle', 'exec', 'jekyll', 'build', '--trace'], check=True)

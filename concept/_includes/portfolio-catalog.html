@@ -9,6 +9,11 @@
 <link rel="icon" href="/assets/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+{% unless page.year %}<style>
+{% for group in year_groups %}{% assign year_id = group.name | default: 'undated' %}
+main:has(#year-{{ year_id }}:target) .catalog-years a[href="#year-{{ year_id }}"]{% unless forloop.last %},{% endunless %}
+{% endfor %}{background:#dfe7dc;color:#142b2b}
+</style>{% endunless %}
 {% if page.catalog_topics %}<style>
 .catalog-intro{display:flex;gap:24px 48px;justify-content:space-between;align-items:end;margin-top:28px}
 .catalog-intro p{max-width:540px;color:var(--muted);font-size:15px}
@@ -19,7 +24,7 @@
 </style>{% endif %}</head>
 <body class="project-page catalog-page">
 <a class="skip" href="#main">{% if en %}Skip to content{% else %}До змісту{% endif %}</a>
-<header class="header"><a class="logo" href="{{ home_url }}" aria-label="PISKOR Architect"><img src="/assets/piskor-logo.png" width="420" height="80" alt="PISKOR Architect"></a><nav class="project-nav"><a href="{{ home_url }}">{% if en %}Home{% else %}Головна{% endif %}</a><a href="#contact">{% if en %}Contact{% else %}Контакти{% endif %}</a></nav><div class="header-right"><div class="language"><a href="{{ page.uk_url }}" lang="uk" {% unless en %}aria-current="page"{% endunless %}>UA</a><span>/</span><a href="{{ page.en_url }}" lang="en" {% if en %}aria-current="page"{% endif %}>EN</a></div><a class="header-call" href="tel:+380974781005">+380 97 478 10 05 ↗</a></div></header>
+{% include site-header.html %}
 <main id="main">
 <section class="project-title"><nav class="project-breadcrumb" aria-label="{% if en %}Breadcrumb{% else %}Навігаційний шлях{% endif %}"><a href="{{ home_url }}">{% if en %}Home{% else %}Головна{% endif %}</a><span>/</span>{% if page.year %}<a href="{% if en %}/en/portfolio/{% else %}/portfolio/{% endif %}">{% if en %}Portfolio{% else %}Портфоліо{% endif %}</a><span>/</span><span aria-current="page">{{ page.year }}</span>{% else %}<span aria-current="page">{% if en %}Portfolio{% else %}Портфоліо{% endif %}</span>{% endif %}</nav><p class="eyebrow project-eyebrow">{% if en %}{% if page.year %}Projects · {{ page.year }}{% else %}Portfolio{% endif %}{% else %}{% if page.year %}Проєкти · {{ page.year }}{% else %}Портфоліо{% endif %}{% endif %}</p><h1>{% if en %}{% if page.year %}Projects<br><span>from {{ page.year }}.</span>{% else %}Architecture<br><span>and interior design.</span>{% endif %}{% else %}{% if page.year %}Проєкти<br><span>{{ page.year }} року.</span>{% else %}Проєкти будинків<br><span>та інтер’єрів.</span>{% endif %}{% endif %}</h1>{% if page.catalog_topics %}
 <div class="catalog-intro">

@@ -61,13 +61,11 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
               original.textContent = link.textContent;
               original.tabIndex = -1;
               original.setAttribute('aria-hidden', 'true');
-              // Reconstruct the original button's font, padding, minimum box
-              // and active underline. Native button text centering supplies
-              // the reference missing from old snapshots of control boxes.
+              // Compare the label against a centered native button in the approved typeface.
               original.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;'
-                + 'left:' + box.x + 'px;top:' + box.y + 'px;margin:0;padding:12px 3px;'
-                + 'min-width:' + (innerWidth <= 700 ? '32px' : '0') + ';'
-                + 'min-height:' + (innerWidth <= 700 ? '44px' : '0') + ';'
+                + 'left:' + box.x + 'px;top:' + box.y + 'px;margin:0;padding:0;'
+                + 'font:' + getComputedStyle(link).font + ';min-width:44px;'
+                + 'min-height:44px;'
                 + 'border-bottom:' + getComputedStyle(link).borderBottom;
               link.parentElement.append(original);
               try {
@@ -87,12 +85,13 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
                 label + ': ' + control.language + ' text differs from original button ' + coordinate);
             }
             if (width === 390) {
-              assert.equal(control.box.width, 32);
+              assert.equal(control.box.width, 44);
               assert.equal(control.box.height, 44);
             }
           }
           assert.ok(await page.locator('#hero-title').isVisible());
-          assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), null);
+          assert.equal(await page.locator('.menu-button,#mobile-menu').count(), 0);
+          assert.equal(await page.locator('.header .nav a:visible').count(), 4);
           assert.ok(await page.locator('#architecture-services h2').textContent());
           assert.ok(await page.locator('#contact a[href="tel:+380974781005"]').isVisible());
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': horizontal overflow');
@@ -142,11 +141,11 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
             assert.deepEqual(controllerRequests, [], label + ': consent action loaded unrelated controllers');
             // The first relevant click must perform its action after enhancement.
             if (width === 390) {
-              await page.locator('.menu-button').click();
-              await page.locator('#mobile-menu').waitFor({ state: 'visible' });
-              assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), 'true');
-              await page.locator('.menu-button').click();
-              await page.locator('#mobile-menu').waitFor({ state: 'hidden' });
+              await page.locator('[data-lang="' + locale + '"]').click();
+              await page.waitForFunction(() => document.body.dataset.homeEnhanced === 'true');
+              await page.locator('.header .nav a').first().focus();
+              await page.keyboard.press('ArrowRight');
+              assert.ok(await page.locator('.header .nav a').nth(1).evaluate(a => a === document.activeElement));
             } else {
               await page.locator('[data-lang="' + opposite + '"]').click();
               await page.waitForFunction(() => document.body.dataset.homeEnhanced === 'true');
@@ -177,17 +176,9 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
             await page.locator('.stage-visual .current').evaluate(image => image.decode());
           }
           if (width === 390) {
-            await page.locator('.menu-button').click();
-            await page.locator('#mobile-menu').waitFor({ state: 'visible' });
-            if (javascript) {
-              assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), 'true');
-              assert.equal(await page.locator('#mobile-menu').evaluate(menu => menu.inert), false);
-            } else {
-              assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), null, label + ': native menu must not expose a false collapsed state');
-            }
-            await page.locator('#mobile-menu a[href="#our-approach"]').click();
+            await page.locator('.header .nav a[href="#our-approach"]').click();
             assert.equal(new URL(page.url()).hash, '#our-approach');
-            await page.locator('#mobile-menu').waitFor({ state: 'hidden' });
+            assert.equal(await page.locator('.header .nav a:visible').count(), 4);
           }
           if (javascript) {
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -245,13 +236,11 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
         } catch (error) {
           await page.screenshot({ path: path.join(output, 'home-failure-' + label + '.jpg'), type: 'jpeg' });
           const diagnostics = await page.evaluate(() => {
-            const menu = document.querySelector('#mobile-menu');
-            const trigger = document.querySelector('.menu-button');
+            const menu = document.querySelector('.header .nav');
             if (!menu) return { hash: location.hash, menu: null };
             const style = getComputedStyle(menu);
             return {
               hash: location.hash, target: menu.matches(':target'), inert: menu.inert,
-              triggerHref: trigger?.getAttribute('href'), expanded: trigger?.getAttribute('aria-expanded'),
               classes: menu.className,
               style: { display: style.display, visibility: style.visibility, opacity: style.opacity },
               box: menu.getBoundingClientRect().toJSON(),
@@ -264,6 +253,67 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
           await context.close();
         }
       }
+    }
+  }
+  // A fresh visitor may reach the story by scrolling without ever clicking
+  // a menu, language, consent or story control. Those clicks can mask a
+  // missing transition when the story starts inside the observer margin.
+  for (const locale of ['uk', 'en']) for (const width of [390, 1440]) {
+    const route = locale === 'uk' ? '/' : '/en/';
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    const controllers = [], errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => {
+      const pathname = new URL(request.url()).pathname;
+      if (['/story.js', '/automation.js', '/app.js'].includes(pathname)) controllers.push(pathname);
+    });
+    try {
+      await page.goto(origin + route);
+      const distance = await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return Math.ceil(document.querySelector('.story').getBoundingClientRect().top);
+      });
+      assert.deepEqual(controllers, [], 'No story bundle on the initial screen');
+      const selected = page.locator('.chapter-dock [aria-pressed=true]');
+      assert.equal(await selected.getAttribute('data-chapter'), '0');
+      await page.mouse.move(80, 180);
+      await page.mouse.wheel(0, distance);
+      const waitForFrame = async (chapter, asset) => {
+        await page.waitForFunction(({ chapter, asset }) => {
+          const selected = document.querySelector('.chapter-dock [aria-pressed=true]');
+          const image = document.querySelector('.stage-visual .current');
+          return selected?.dataset.chapter === chapter && image?.naturalWidth > 0 &&
+            image.currentSrc.includes(asset) && image.complete;
+        }, { chapter, asset }, { timeout: 6000 });
+      };
+      await waitForFrame('0', '/model.webp');
+      assert.equal(await selected.textContent(), locale === 'uk' ? 'Ідея' : 'Idea');
+      if (width === 390) {
+        const markers = await page.locator('.hotspot:visible').evaluateAll(points => {
+          const nav = document.querySelector('.beat-nav').getBoundingClientRect();
+          const caption = document.querySelector('.chapter-copy').getBoundingClientRect();
+          return points.map(point => {
+            const rect = point.getBoundingClientRect();
+            return rect.top >= nav.bottom && rect.bottom <= caption.top;
+          });
+        });
+        assert.ok(markers.length && markers.every(Boolean), 'First-frame markers must stay between menu and caption');
+      }
+      assert.equal(await page.locator('.chapter-copy h2').textContent(),
+        locale === 'uk' ? 'Починаємо з контексту.' : 'Start with the context.');
+      await page.evaluate(() => {
+        const story = document.querySelector('.story');
+        const travel = story.offsetHeight - story.querySelector('.story-sticky').offsetHeight;
+        window.scrollTo({ top: scrollY + story.getBoundingClientRect().top + travel * 0.41, behavior: 'instant' });
+      });
+      await waitForFrame('2', '/interior-concept.webp');
+      assert.deepEqual(controllers, ['/story.js', '/automation.js', '/app.js']);
+      assert.deepEqual(errors, []);
+      results.push({ route, locale, width, javascript: true, scrollWithoutClick: true, controllers });
+    } finally {
+      await context.close();
     }
   }
   for (const locale of ['uk', 'en']) {
@@ -334,19 +384,18 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
     });
     try {
       await page.goto(origin + (locale === 'uk' ? '/' : '/en/'));
-      await page.locator('.menu-button').click();
+      // Trigger controller loading without scrolling into the story's observer.
+      await page.locator('[data-service]').first().evaluate(button => button.click());
       await page.locator('#home-interaction-status').waitFor({ state: 'visible' });
-      await page.locator('#mobile-menu').waitFor({ state: 'visible' });
-      assert.equal(new URL(page.url()).hash, '#mobile-menu');
-      assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), null);
+      assert.equal(await page.locator('.header .nav a:visible').count(), 4);
+      assert.equal(await page.locator('.header .nav a').first().getAttribute('href'), '#our-approach');
       // The next public click retries the failed controller without reloading
       // successful classic scripts (whose const declarations cannot run twice).
-      await page.locator('.menu-button').click();
+      await page.locator('[data-lang="' + locale + '"]').click();
       await page.waitForFunction(() => document.body.dataset.homeEnhanced === 'true');
       assert.equal(attempts, 2);
       assert.equal(await page.locator('#home-interaction-status').count(), 0);
-      assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), 'true');
-      await page.locator('#mobile-menu').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('.header .nav').getAttribute('data-bound'), 'true');
       results.push({ locale, width: 390, javascript: true, failedControllerRetry: true, attempts });
     } finally {
       await context.close();
@@ -369,17 +418,18 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
     try {
       await page.goto(origin + (locale === 'uk' ? '/' : '/en/'));
       assert.deepEqual(requests, [], locale + ': interaction stylesheet fetched before intent');
-      await page.locator('.menu-button').click();
+      // Trigger controller loading without scrolling into the story's observer.
+      await page.locator('[data-service]').first().evaluate(button => button.click());
       await page.locator('#home-interaction-status').waitFor({ state: 'visible' });
-      await page.locator('#mobile-menu').waitFor({ state: 'visible' });
-      assert.equal(new URL(page.url()).hash, '#mobile-menu');
+      assert.equal(await page.locator('.header .nav a:visible').count(), 4);
+      assert.equal(await page.locator('.header .nav a').first().getAttribute('href'), '#our-approach');
       assert.deepEqual(requests, ['/automation.css'], locale + ': controllers loaded without their stylesheet');
-      await page.locator('.menu-button').click();
+      await page.locator('[data-lang="' + locale + '"]').click();
       await page.waitForFunction(() => document.body.dataset.homeEnhanced === 'true');
       assert.equal(attempts, 2);
       assert.deepEqual(requests, ['/automation.css', '/automation.css', '/story.js', '/automation.js', '/app.js']);
       assert.equal(await page.locator('#home-interaction-status').count(), 0);
-      assert.equal(await page.locator('.menu-button').getAttribute('aria-expanded'), 'true');
+      assert.equal(await page.locator('.header .nav').getAttribute('data-bound'), 'true');
       results.push({ locale, width: 390, javascript: true, failedStylesheetRetry: true, attempts, requests });
     } finally {
       await context.close();

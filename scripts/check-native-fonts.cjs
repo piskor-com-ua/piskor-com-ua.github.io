@@ -133,6 +133,8 @@ module.exports = async function checkNativeFonts(browser, origin) {
             assert.equal(fallback.length, 1);
             const inline = critical.find(face => face.weight === weight);
             const a = expand(inline.range), b = expand(fallback[0].range);
+            assert.ok([...'UAEN'].every(letter => a.includes(letter.codePointAt(0))),
+              route + ': language switch requires UA and EN in the initial Roboto ' + weight + ' face');
             assert.equal(a.filter(code => b.includes(code)).length, 0, 'Font ranges overlap');
             assert.deepEqual([...a, ...b].sort((x, y) => x - y), originalCoverage,
               route + ': original full character coverage changed');

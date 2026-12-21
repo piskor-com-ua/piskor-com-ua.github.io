@@ -13,7 +13,7 @@ from interior_first_paint import embed_critical_asset
 HERO_SOURCE = 'assets/portfolio/marko-luxe-restaurant-lviv/hall-012-2200.webp'
 HERO_AVIF = '/assets/responsive/case-cover/portfolio/marko-luxe-restaurant-lviv/hall-012-'
 HERO_RESPONSIVE = 'assets/responsive/commercial-hero/marko-luxe-restaurant-lviv'
-MOBILE_SIZES = 'calc(100vw - max(40px, 9vw))'
+MOBILE_SIZES = 'calc(100vw - max(48px, 9vw))'
 MOBILE_MEDIA = '(max-width: 700px)'
 DESKTOP_MEDIA = '(width > 700px)'
 INLINE_WIDTH = 656

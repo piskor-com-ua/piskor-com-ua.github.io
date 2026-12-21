@@ -30,10 +30,11 @@ with tempfile.TemporaryDirectory(prefix='piskor-precommit-') as directory:
     for executable in ('node', 'npm', 'bundle', 'python3'):
         if not shutil.which(executable):
             sys.exit('Missing required tool: ' + executable)
+    run(['python3', 'scripts/style_guide.py', '--check'], stage, env)
     run(['bundle', 'check'], stage, env)
     for path in sorted((stage / 'concept').glob('*.js')):
         run(['node', '--check', str(path.relative_to(stage))], stage, env)
-    run(['node', '--test', 'scripts/test-agent-tools.js', 'scripts/test-prerender-home.cjs',
+    run(['node', '--test', 'scripts/test-style-guide.cjs', 'scripts/test-agent-tools.js', 'scripts/test-prerender-home.cjs',
          'scripts/test-zabava-gallery-delivery.mjs', 'scripts/test-deferred-mobile-media.mjs',
          'scripts/test-cloudflare-html-compare.mjs'], stage, env)
     run(['python3', 'scripts/build-site.py'], stage, env)

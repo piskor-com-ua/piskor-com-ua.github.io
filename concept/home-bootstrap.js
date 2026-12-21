@@ -34,15 +34,22 @@
           document.head.append(script);
         });
       }
-      if(!document.querySelector('.menu-button').hasAttribute('aria-expanded'))throw new Error('Homepage enhancement unavailable');
+      if(!document.querySelector('.header .nav').hasAttribute('data-bound'))throw new Error('Homepage enhancement unavailable');
       ready=true;document.body.dataset.homeEnhanced='true';
       document.getElementById('home-interaction-status')?.remove();
-      observer?.disconnect();removeEventListener('hashchange',hashEntry);document.removeEventListener('click',click,true);
+      observer?.disconnect();removeEventListener('scroll',firstScroll);
+      removeEventListener('hashchange',hashEntry);document.removeEventListener('click',click,true);
     })().catch(error=>{pending=null;throw error;});
     return pending;
   }
   function approach(){enhance().catch(feedback);}
-  function hashEntry(){if(['#design-process','#story'].includes(location.hash))enhance().catch(feedback);}
+  const margin=document.documentElement.lang==='en'?520:600;
+  function firstScroll(){
+    // A jump straight to contacts can skip the entire story.
+    const box=story.getBoundingClientRect();
+    if(box.top<=innerHeight+margin&&box.bottom>=-margin)approach();
+  }
+  function hashEntry(){if(['#design-process','#story','#smart-home'].includes(location.hash))enhance().catch(feedback);}
   function currentTarget(target){
     if(target.isConnected)return target;
     for(const key of ['lang','service','chapter'])if(target.dataset[key]!==undefined)return document.querySelector('[data-'+key+'="'+CSS.escape(target.dataset[key])+'"]');
@@ -50,7 +57,7 @@
   }
   function click(event){
     if(ready||bypass||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    const target=event.target.closest('#app .menu-button,#app [data-lang],#app [data-service],#app .story button,#app a[href="#design-process"]');
+    const target=event.target.closest('#app [data-lang],#app [data-service],#app .story button,#app a[href="#design-process"]');
     if(!target)return;
     event.preventDefault();event.stopImmediatePropagation();
     enhance().then(()=>currentTarget(target)?.click()).catch(()=>{
@@ -64,12 +71,17 @@
   if(story&&typeof IntersectionObserver==='function'){
     // Delay the interactive story bundle slightly further on the English home,
     // where PSI still reports a long main-thread task on the initial view.
-    const rootMargin=document.documentElement.lang==='en'?'520px 0px':'600px 0px';
     observer=new IntersectionObserver(entries=>{
-      if(entries.some(entry=>entry.isIntersecting&&(scrollY>0||entry.boundingClientRect.top<innerHeight))){approach();}
-    },{rootMargin});
+      const entry=entries[entries.length-1];
+      removeEventListener('scroll',firstScroll);
+      if(ready||!entry.isIntersecting)return;
+      if(scrollY>0||entry.boundingClientRect.top<innerHeight){approach();return;}
+      // Already inside the expanded root at first paint. Scrolling into view
+      // won't cross another observer threshold, so catch that first scroll once.
+      addEventListener('scroll',firstScroll,{once:true,passive:true});
+    },{rootMargin:margin+'px 0px'});
     observer.observe(story);
   }
-  if(!story)enhance().catch(feedback);
+  if(!observer)approach();
   else{hashEntry();}
 })();

@@ -13,16 +13,19 @@
   position: fixed;
   inset: auto 24px 24px auto;
   width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 20px;
   align-items: end;
   padding: 22px;
-  color: #f4f1e9;
-  background: #16232a;
+  color: #f5f4ef;
+  background: var(--panel, #18292f);
+  border-radius: 26px;
   border: 1px solid rgb(255 255 255 / 22%);
-  box-shadow: 0 14px 50px rgb(0 0 0 / 28%);
+  box-shadow: 0 12px 36px #08191f4a;
 }
 
 .analytics-consent__copy h2 {
@@ -40,7 +43,7 @@
 }
 
 .analytics-consent__copy a {
-  color: #d9c49a;
+  color: #94c6b7;
   font-size: 12px;
   text-underline-offset: 3px;
 }
@@ -53,37 +56,42 @@
 
 .analytics-consent__actions button,
 .analytics-preferences {
-  min-height: 40px;
+  min-height: 44px;
   padding: 9px 13px;
-  color: #f4f1e9;
+  color: #f5f4ef;
   background: transparent;
   border: 1px solid rgb(255 255 255 / 52%);
-  border-radius: 0;
+  border-radius: 30px;
   cursor: pointer;
   font: inherit;
   font-size: 12px;
 }
 
-.analytics-consent__actions button:first-child {
-  color: #16232a;
-  background: #d9c49a;
-  border-color: #d9c49a;
+.analytics-consent__actions button {
+  background: var(--raised, #283b40);
+  border-color: var(--rim, #e3f4ed30);
+  box-shadow: var(--lift);
+}
+.analytics-consent__actions button:hover {
+  background: #385350;
+  border-color: #9bc9ba8c;
 }
 
 .analytics-consent button:focus-visible,
 .analytics-preferences:focus-visible {
-  outline: 2px solid #d9c49a;
-  outline-offset: 3px;
+  outline: 2px solid #94c6b7;
+  outline-offset: 4px;
 }
 
 .analytics-preferences {
-  position: fixed;
-  inset: auto auto 16px 16px;
-  min-height: 34px;
-  padding: 7px 10px;
-  color: #f4f1e9;
-  background: #16232a;
-  font-size: 11px;
+  position: static;
+  display: block;
+  align-self: flex-start;
+  margin: 0 0 16px var(--pad, clamp(24px,4.5vw,88px));
+  border: 0;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 @media (max-width: 620px) {

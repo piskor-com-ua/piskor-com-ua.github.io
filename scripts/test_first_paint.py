@@ -375,6 +375,16 @@ class FirstPaintTests(unittest.TestCase):
         self.assertIn(':is(.future,a){color:inherit}', result)
         self.assertNotIn('.other-case', result)
 
+    def test_reviewed_navigation_allows_scoping_only_for_exact_script(self):
+        (self.root / 'shared.css').write_text('.project-page{color:red}.future-state{color:blue}')
+        navigation = Path('concept/_includes/navigation.html').read_text()
+        page = self.scoped_case(navigation)
+        inline_page_styles(self.root)
+        self.assertNotIn('.future-state', page.read_text())
+        page = self.scoped_case(navigation.replace('</script>', 'extra();</script>'))
+        inline_page_styles(self.root)
+        self.assertIn('.future-state', page.read_text())
+
     def test_case_scope_unknown_controller_keeps_complete_stylesheet(self):
         css = '.zabava-restaurant-sambir-page{color:red}.future-state{color:blue}'
         (self.root / 'shared.css').write_text(css)

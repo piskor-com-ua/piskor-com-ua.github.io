@@ -10,12 +10,13 @@ function measure({ checks, home, mobile }) {
   function flag(key) { issues[key] = (issues[key] || 0) + 1; }
 
   for (const { id, selector, styles, required } of checks) {
-    const nodes = document.querySelectorAll(selector);
+    const pseudo = selector.match(/::(?:before|after)$/)?.[0];
+    const nodes = document.querySelectorAll(pseudo ? selector.slice(0, -pseudo.length) : selector);
     if (required === 'all' || (home && required === 'home')) {
       if (!nodes.length) throw Error('Missing style reference: ' + selector);
     }
     for (const node of nodes) {
-      const css = getComputedStyle(node);
+      const css = getComputedStyle(node, pseudo);
       for (const [property, value] of Object.entries(styles)) {
         const expected = Array.isArray(value) ? value[mobile ? 1 : 0] : value;
         let actual = property.startsWith('--') ? css.getPropertyValue(property).trim() : css[property];

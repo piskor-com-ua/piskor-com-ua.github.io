@@ -215,6 +215,21 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       await trigger.click();
       assert.ok(await page.locator('dialog[open]').count());
       await page.keyboard.press('ArrowRight');
+      await page.setViewportSize({width: 320, height: 640});
+      assert.ok(await page.locator('.project-lightbox').evaluate(dialog => {
+        const caption = dialog.querySelector('.lightbox-caption');
+        const previous = caption.textContent;
+        try {
+          caption.textContent = previous.repeat(3);
+          const bounds = caption.getBoundingClientRect();
+          return bounds.top >= dialog.querySelector('img').getBoundingClientRect().bottom - 1
+            && bounds.bottom <= dialog.getBoundingClientRect().bottom
+            && dialog.scrollWidth <= dialog.clientWidth && dialog.scrollHeight <= dialog.clientHeight;
+        } finally {
+          caption.textContent = previous;
+        }
+      }), 'Long captions must fit below the photo at 320px');
+      await page.setViewportSize({width: 390, height: 844});
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('dialog[open]').count(), 0);
       assert.ok(await trigger.evaluate(element => element === document.activeElement));

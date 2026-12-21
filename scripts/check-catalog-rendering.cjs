@@ -153,6 +153,13 @@ module.exports = async function checkCatalogRendering(browser, origin, output = 
           await page.locator('.catalog-years a[href="' + hash + '"]').click();
           await settle();
           assert.equal(new URL(page.url()).hash, hash);
+          const activeYear = page.locator('.catalog-years a[href="' + hash + '"]');
+          assert.ok(await activeYear.evaluate(link => {
+            const style = getComputedStyle(link);
+            return style.backgroundImage.includes('linear-gradient') && style.boxShadow !== 'none'
+              && style.color === 'rgb(16, 28, 33)' && link.offsetHeight >= 44
+              && link.parentElement.clientHeight === link.offsetHeight + 6;
+          }), label + ': year must match the language switch ' + hash);
           const target = page.locator(hash);
           assert.equal(await target.count(), 1, label + ': missing year target ' + hash);
           const nearViewport = await target.evaluate(element => {

@@ -7,7 +7,8 @@ from PIL import Image, ImageOps
 
 from agent_catalog import Document
 from case_minification import minify_fragment
-from critical_roboto import consent_copy, critical_characters, inline_critical_roboto
+from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
+from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
 from first_paint import HOME_INLINE_PAGES, generated_root, validate_home_inline_scripts
 
 
@@ -34,6 +35,41 @@ def _compact_mobile_hero(output):
             f'/{target.relative_to(output)}?v={version}')
 
 
+def _uk_home_characters(root, consent):
+    # Only eyebrows and the concept label are uppercased in the static story.
+    # Keep mixed case for the brand, the active chapter and the consent title.
+    # Both global complementary faces stay available after interaction.
+    body, = root.find(lambda node: node.tag == 'body')
+    labels = body.find(lambda node: node.has_class('eyebrow') or node.has_class('concept-label'))
+    normal = body.find(lambda node: node.tag in {'strong', 'b'} or node.has_class('story-brand')
+                       or node.attrs.get('aria-pressed') == 'true')
+    regular = ' '.join(['UA EN', consent['title'], *(node.text().upper() for node in labels),
+                        *(node.text() for node in normal)])
+    text = ' '.join([body.text(), regular, *consent.values(), '0123456789 ↗ ↓ ← → + ×'])
+    return set(map(ord, text)), set(map(ord, regular))
+
+
+def _prepare_uk_home(html, font, controller):
+    # Start decoding both weights after the responsive cover hints, before
+    # parsing the styles. This data URL must not cause a network request.
+    uri = asset_data_uri('font/woff2', font)
+    boundary = '<meta name="theme-color"'
+    if (html.count(uri) != 2 or html.count(boundary) != 1 or
+            not 0 < html.rfind('data-home-hero-preload') < html.index(boundary) < html.index(uri)):
+        raise ValueError('Unexpected Ukrainian home preload order or Roboto payload')
+    preload = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{uri}">'
+    html = html.replace(boundary, preload + boundary, 1)
+
+    # The canonical root always starts in Ukrainian. Keep the consent script
+    # in its original position so local choices and first taps still work.
+    script, = CONSENT_SCRIPT.finditer(html)
+    localized, count = CONSENT_LOCALE.subn('  const isEnglish = false;', controller)
+    if count != 1 or script[2] != controller or '<html lang="uk">' not in html:
+        raise ValueError('Unexpected Ukrainian home consent controller or locale')
+    compact = minify_fragment(script[1] + localized + script[3])
+    return html[:script.start()] + compact + html[script.end():]
+
+
 def optimize_home_first_paint(output):
     output = generated_root(output)
     controller = (output / 'analytics-consent.js').read_text()
@@ -50,13 +86,17 @@ def optimize_home_first_paint(output):
         # Keep light text complete. Only the labels, bold copy and consent
         # heading require regular outlines before the interactive story opens.
         root = Document(html).root
-        labels = root.find(lambda node: node.tag in {'b', 'strong'} or
-                           node.has_class('eyebrow') or node.has_class('story-brand'))
-        title = consent_copy(controller, language, has_notice=False)['title']
-        regular = ' '.join([title, *(node.text() for node in labels)])
-        characters = critical_characters(html, controller, language, has_notice=False)
+        consent = consent_copy(controller, language, has_notice=False)
+        if route == 'index.html':
+            characters, regular_codes = _uk_home_characters(root, consent)
+        else:
+            labels = root.find(lambda node: node.tag in {'b', 'strong'} or
+                               node.has_class('eyebrow') or node.has_class('story-brand'))
+            regular = ' '.join([consent['title'], *(node.text() for node in labels)])
+            characters = critical_characters(html, controller, language, has_notice=False)
+            regular_codes = set(map(ord, regular + regular.upper()))
         html, font, _, _ = inline_critical_roboto(
-            output, html, characters, regular_characters=set(map(ord, regular + regular.upper())))
+            output, html, characters, regular_characters=regular_codes)
         # Compile only these inline styles, preserving the SSR DOM and the
         # source-verified controllers. The minifier refreshes each style digest.
         styles = re.findall(r'<style data-page-styles="[^"]+">.*?</style>', html, re.S)
@@ -66,6 +106,8 @@ def optimize_home_first_paint(output):
         replacements = re.findall(r'<style data-page-styles="[^"]+">.*?</style>', compact, re.S)
         for before, after in zip(styles, replacements, strict=True):
             html = html.replace(before, after, 1)
+        if route == 'index.html':
+            html = _prepare_uk_home(html, font, controller)
         validate_home_inline_scripts(output, html)
         page.write_text(html)
         sizes[language] = len(font)

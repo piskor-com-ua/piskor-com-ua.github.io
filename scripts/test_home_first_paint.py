@@ -3,11 +3,25 @@ import unittest
 
 from agent_catalog import Document
 from critical_roboto import asset_data_uri, consent_copy
-from home_first_paint import _prepare_uk_home, _uk_home_characters
+from home_first_paint import _prepare_uk_home, _uk_heading_first, _uk_home_characters
 
 
 class UkrainianHomeTests(unittest.TestCase):
     controller = (Path(__file__).resolve().parents[1] / 'concept/analytics-consent.js').read_text()
+
+    def test_uk_heading_precedes_responsive_markup_without_changing_media_or_links(self):
+        start = '<head><link data-home-hero-preload></head><body><section class="hero">'
+        picture = ('<div class="hero-picture"><picture><source srcset="small.avif 636w">'
+                   '<img src="large.webp" fetchpriority="high"></picture></div>\n')
+        copy = ('<div class="hero-copy"><div class="eyebrow">Львів</div>'
+                '<h1 id="hero-title">Простір.</h1><a href="tel:123">Зателефонувати</a></div>\n')
+        end = '<div class="hero-bottom"><a href="#design-process">Далі</a></div></section></body>'
+        original = start + picture + copy + end
+        self.assertEqual(_uk_heading_first(original), start + copy + picture + end)
+        for changed in (original.replace('data-home-hero-preload', ''), original.replace(copy, ''),
+                        original.replace(picture, picture * 2), original.replace('hero-title', 'title')):
+            with self.assertRaises(ValueError):
+                _uk_heading_first(changed)
 
     def test_first_frame_includes_visible_weights_and_consent(self):
         root = Document('<body><h1>Простір.</h1><div class="eyebrow">Львів</div>'

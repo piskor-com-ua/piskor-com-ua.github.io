@@ -1,4 +1,4 @@
-"""Package the prerendered home fonts without changing interactive scripts."""
+"""Prepare the prerendered home pages without changing interactive scripts."""
 from hashlib import sha256
 from io import BytesIO
 import re
@@ -47,6 +47,24 @@ def _uk_home_characters(root, consent):
                         *(node.text() for node in normal)])
     text = ' '.join([body.text(), regular, *consent.values(), '0123456789 ↗ ↓ ← → + ×'])
     return set(map(ord, text)), set(map(ord, regular))
+
+
+def _uk_heading_first(html):
+    # Keep the H1 in the same early HTML chunk as the navigation whenever
+    # possible. The absolute cover already has matching preloads in the head.
+    # Move whole siblings only, preserving the picture and the CTA tab order.
+    picture = '<div class="hero-picture">'
+    copy = '<div class="hero-copy">'
+    bottom = '<div class="hero-bottom">'
+    if any(html.count(marker) != 1 for marker in (picture, copy, bottom)):
+        raise ValueError('Expected a single Ukrainian home hero')
+    start, middle, end = (html.index(marker) for marker in (picture, copy, bottom))
+    media, heading = html[start:middle], html[middle:end]
+    if (not start < middle < end or not media.strip().endswith('</picture></div>') or
+            '<h1 id="hero-title">' not in heading or not heading.strip().endswith('</div>') or
+            not 0 < html.rfind('data-home-hero-preload') < html.find('</head>') < start):
+        raise ValueError('Unexpected Ukrainian hero structure or preload order')
+    return html[:start] + heading + media + html[end:]
 
 
 def _prepare_uk_home(html, font, controller):
@@ -108,6 +126,7 @@ def optimize_home_first_paint(output):
             html = html.replace(before, after, 1)
         if route == 'index.html':
             html = _prepare_uk_home(html, font, controller)
+            html = _uk_heading_first(html)
         validate_home_inline_scripts(output, html)
         page.write_text(html)
         sizes[language] = len(font)

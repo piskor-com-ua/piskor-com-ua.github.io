@@ -1,0 +1,659 @@
+{
+  "approved": "2026-12-21",
+  "principle": "Зразок для обох мов — погоджена матова головна PISKOR. Керування має м’який рельєф, округлі краї, графітові поверхні й м’ятний активний стан. Без заломлення світла, спотворення зображення, квадратних кнопок і гострих кутів. Зберігати семантику, дії та доступні назви.",
+  "palette": {
+    "Темний фон": "#16232A",
+    "Глибокий фон": "#101C21",
+    "Світла секція": "#ECEBE5",
+    "Текст": "#F5F4EF",
+    "Приглушений текст": "#B2BDBB",
+    "Акцент": "#94C6B7",
+    "Лінія дії": "#91AFA2",
+    "Наведення": "#258878",
+    "Контакти": "#1E6F62",
+    "Матова панель": "#18292F",
+    "Кнопка": "#283B40",
+    "Доріжка": "#112328",
+    "Світлий край активного стану": "#C7E6D9",
+    "Наведення на кнопку": "#385350"
+  },
+  "components": {
+    "primary": {
+      "section": "Дії",
+      "title": "Основна дія під заголовком",
+      "rule": "Головна дія повторює «Обговорити ваш задум». Текст і стрілка стоять над тонкою лінією без заливки та рамки. Висота зразка близько 60/54 px. Стрілка ↓ веде до розділу нижче, ↗ позначає дзвінок або зовнішній перехід. Лишати чинну ціль, підпис добирати за дією. Переходи мають справжній href.",
+      "references": [
+        ".hero-copy .text-link",
+        ".interior-action",
+        ".engineering-button",
+        ".house-button",
+        ".contact-button",
+        ".primary",
+        ".ui-action"
+      ],
+      "example": "<a class=\"text-link\" href=\"#contact\">Обговорити проєкт <span aria-hidden=\"true\">↓</span></a>",
+      "checks": [
+        {
+          "selector": ".hero-copy .text-link, .interior-action[href^=\"#\"], .commercial-actions .contact-button, .house-hero-copy .house-button, .engineering-button[href^=\"#\"], .opening .primary, [data-style-action=primary], .ui-action, .project-title-bottom a.text-link",
+          "styles": {
+            "fontSize": [
+              "13px",
+              "12px"
+            ],
+            "fontWeight": "300",
+            "columnGap": [
+              "40px",
+              "35px"
+            ],
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderBottom": "1px solid rgb(145, 175, 162)"
+          },
+          "required": "home"
+        },
+        {
+          "selector": ".hero-copy .text-link > span, .ui-action > span, .project-title-bottom a.text-link > span",
+          "styles": {
+            "fontSize": "22px"
+          },
+          "required": "home"
+        }
+      ]
+    },
+    "controls": {
+      "section": "Дії",
+      "title": "Округлі кнопки, стрілки та посилання",
+      "rule": "Використовувати спільні змінні ui.css. Кнопки дій мають матове графітове тло, тонкий контур, м’яку тінь і радіус 30 px. Круглі стрілки й закриття на темному тлі повторюють ці кнопки, на світлому мають світлий рельєф і м’ятне наведення. Для іконок залишати зону натискання від 44 × 44 px. Для дій без переходу використовувати нативні кнопки.",
+      "references": [
+        ".text-link",
+        ".under",
+        ".house-text-link",
+        ".commercial-secondary",
+        ".arrow-circle",
+        ".stage-details",
+        ".story-call",
+        ".next-beat",
+        ".ui-secondary"
+      ],
+      "example": "<button type=\"button\" class=\"stage-details\" aria-haspopup=\"dialog\">Розкрити етап <span aria-hidden=\"true\">+</span></button>",
+      "checks": [
+        {
+          "selector": ".stage-details, [data-style-action=details]",
+          "styles": {
+            "borderRadius": "30px",
+            "backgroundColor": "rgb(40, 59, 64)",
+            "borderTopWidth": "1px",
+            "minTarget": 44
+          },
+          "required": "home"
+        },
+        {
+          "selector": ".story-call",
+          "styles": {
+            "borderRadius": "30px",
+            "backgroundColor": "rgb(40, 59, 64)"
+          },
+          "required": "home"
+        },
+        {
+          "selector": ".previous-beat, .next-beat, .detail-close, .sheet-close, .project-lightbox button, [data-style-action=icon]",
+          "styles": {
+            "borderRadius": "50%"
+          },
+          "required": "home"
+        }
+      ]
+    },
+    "contacts": {
+      "section": "Дії",
+      "title": "Контактний блок",
+      "rule": "Зелений блок головної, великий номер зі стрілкою і тонкий розділювач. WhatsApp і Viber з оригінальними іконками мають темне тло, висоту від 48 px та контур як у «Розкрити етап». Зберігати наявні канали, адреси, мовні пріоритети й перенесення на вузьких екранах.",
+      "references": [
+        ".contact-main",
+        ".contact-other",
+        ".contact-buttons",
+        ".house-contact",
+        ".engineering-contact",
+        ".interior-channels",
+        ".actions",
+        ".ui-contact",
+        ".ui-phone",
+        ".ui-chat"
+      ],
+      "checks": [
+        {
+          "selector": ".contact-other a, .contact-buttons a[href^=\"viber:\"], .contact-buttons a[href^=\"https://wa.me/\"], .ui-chat",
+          "styles": {
+            "borderRadius": "30px",
+            "minTarget": 48,
+            "backgroundColor": "rgb(24, 41, 47)"
+          },
+          "required": "home"
+        },
+        {
+          "selector": ".contact, .ui-contact",
+          "styles": {
+            "backgroundColor": "rgb(30, 111, 98)"
+          },
+          "required": "home"
+        }
+      ]
+    },
+    "footer": {
+      "section": "Каркас",
+      "title": "Підвал і доступ до налаштувань",
+      "rule": "Винести повторне відкриття налаштувань в окремий доступний рядок підвала з висотою від 44 px. Залишити посилання на студію, контекстну навігацію та копірайт. Дозволити рядкам переноситися. На 320 px усі посилання й стрілки мають поміщатися без горизонтального прокручування.",
+      "references": [
+        ".footer",
+        ".footer-top",
+        ".footer-bottom",
+        ".footer-social",
+        ".footer-project-links",
+        ".house-footer",
+        ".error-footer",
+        ".analytics-preferences"
+      ],
+      "checks": [
+        {
+          "selector": ".analytics-preferences",
+          "styles": {
+            "position": "static",
+            "minTarget": 44,
+            "minHeight": "44px"
+          },
+          "required": "all"
+        }
+      ]
+    },
+    "header": {
+      "section": "Каркас",
+      "title": "Шапка й перемикання між розділами",
+      "rule": "Єдина верхня навігація з чотирьох посилань в один ряд. «Підхід», «Напрями», «Портфоліо», «Контакти» та відповідно Approach, Expertise, Portfolio, Contact. М’ятний індикатор рухається в заглибленій темній капсулі, активний розділ позначений aria-current. Усі пункти видимі без бургера та горизонтального прокручування. На комп’ютері шапка 92 px. До 700 px включно шапка 120 px, угорі логотип, мови й дзвінок, нижче всі чотири кнопки. До 1150 px включно дзвінок має круглу іконку. Зберігати нативні адреси й доступ із клавіатури.",
+      "references": [
+        "site-header.html",
+        "navigation.html",
+        ".header",
+        ".logo",
+        ".nav",
+        ".header-call",
+        "renderHomeMarkup"
+      ],
+      "checks": [
+        {
+          "selector": ".header",
+          "styles": {
+            "height": [
+              "92px",
+              "120px"
+            ]
+          },
+          "required": "all"
+        },
+        {
+          "selector": ".header .nav",
+          "styles": {
+            "display": "grid",
+            "equalColumns": 4,
+            "borderRadius": "50px"
+          },
+          "required": "all"
+        },
+        {
+          "selector": ".header .nav a",
+          "styles": {
+            "minTarget": 44,
+            "borderRadius": "30px"
+          },
+          "required": "all"
+        },
+        {
+          "selector": ".header-call",
+          "styles": {
+            "fontSize": [
+              "13px",
+              "0px"
+            ]
+          },
+          "required": "all"
+        }
+      ]
+    },
+    "language": {
+      "section": "Каркас",
+      "title": "Перемикач мови",
+      "rule": "UA й EN завжди видимі в спільній темній капсулі. Кожне посилання має зону натискання від 44 × 44 px та округлення 30 px. Активна мова має м’ятну заливку й темний текст Roboto 400. У початкових піднаборах шрифту зберігати літери UA й EN для обох накреслень 300 і 400. Зберігати адреси мовних пар, доступні назви та aria-current=\"page\".",
+      "references": [
+        ".language",
+        "[aria-current=page]",
+        "[hreflang]"
+      ],
+      "checks": [
+        {
+          "selector": ".header .language a",
+          "styles": {
+            "minTarget": 44,
+            "borderRadius": "30px",
+            "fontSize": "11px"
+          },
+          "required": "all"
+        },
+        {
+          "selector": ".header .language a[aria-current]",
+          "styles": {
+            "color": "rgb(16, 28, 33)",
+            "borderBottomWidth": "0px",
+            "fontWeight": "400"
+          },
+          "required": "all"
+        }
+      ]
+    },
+    "navigation": {
+      "section": "Каркас",
+      "title": "Навігаційний шлях, теми й роки",
+      "rule": "Для вибору року чи теми в межах сторінки взяти з навігації історії округлий активний стан. Тематичні посилання та навігаційний шлях лишити текстовими. Зберегти внутрішнє прокручування років і наявний покажчик секцій у кейсах. Для навігаційного шляху — один розділювач / та розмір 13 px.",
+      "references": [
+        ".project-breadcrumb",
+        ".house-breadcrumb",
+        ".trail",
+        ".catalog-topics",
+        ".catalog-years",
+        ".case-navigation",
+        ".interior-section-links"
+      ],
+      "checks": [
+        {
+          "selector": ".project-breadcrumb, .house-breadcrumb, .trail",
+          "styles": {
+            "fontSize": "13px"
+          }
+        }
+      ]
+    },
+    "palette": {
+      "section": "Основа",
+      "title": "Палітра і контраст",
+      "rule": "Зберігати палітру головної. М’ятний використовувати для акцентів і ліній, зелений — для наведення та контактного блока. На світлому тлі використовувати темний текст і контур фокуса. На фото контролювати контраст кожного кадру.",
+      "references": [
+        "style.css",
+        "private-house-landing.css",
+        "commercial-interiors.css",
+        "smart-home-guide.css",
+        "engineering-automation.css",
+        "ui.css",
+        "inner.css"
+      ],
+      "checks": [
+        {
+          "selector": "body",
+          "styles": {
+            "backgroundColor": "rgb(22, 35, 42)",
+            "fontFamily": "Roboto"
+          },
+          "required": "all"
+        }
+      ]
+    },
+    "headings": {
+      "section": "Основа",
+      "title": "Заголовки і перший екран",
+      "rule": "Зберегти Roboto 300. Два масштаби H1 — головна близько 96/50 px та внутрішні близько 78/38 px. Плавне масштабування, H2 близько 56/34 px, H3 32/24 px. Дозволити менший розмір довгих назв лише за результатами перевірки обох мов. Висоту тексту не фіксувати.",
+      "references": [
+        ".hero",
+        ".project-title",
+        ".engineering-hero",
+        ".house-hero",
+        ".interior-hero",
+        ".opening",
+        "h1–h3"
+      ],
+      "checks": [
+        {
+          "selector": "h1",
+          "styles": {
+            "fontWeight": "300",
+            "fontFamily": "Roboto"
+          },
+          "required": "all"
+        }
+      ]
+    },
+    "body": {
+      "section": "Основа",
+      "title": "Абзаци, мітки й підписи",
+      "rule": "Основний текст 16 px з міжрядковим інтервалом 1,6, допоміжний 14 px і підпис 13 px з інтервалом 1,5. Короткі мітки 11 px, вага 400, помірна розрядка. Без декоративної нумерації. Перевіряти довгі українські та англійські назви.",
+      "references": [
+        "p",
+        ".eyebrow",
+        ".house-eyebrow",
+        ".muted",
+        "figcaption",
+        ".image-caption",
+        ".case-narrative"
+      ],
+      "checks": [
+        {
+          "selector": "main p",
+          "styles": {
+            "fontFamily": "Roboto"
+          }
+        }
+      ]
+    },
+    "grid": {
+      "section": "Основа",
+      "title": "Колонки, поля й інтервали",
+      "rule": "Зберегти --portfolio-columns і --portfolio-gap, дві рівні колонки та одну на телефоні. Спільні поля 4,5vw у межах 24–88 px. Для аналогічних текстових пар послуг застосувати 28 px. Залишити окремими навігацію, порівняння і композицію головної. Не розтягувати тексти до однакової висоти.",
+      "references": [
+        "portfolio.css",
+        "case-story.css",
+        ".case-chapter-heading",
+        ".case-story-copy",
+        ".case-images",
+        ".house-grid",
+        ".pair",
+        ".interior-grid"
+      ],
+      "checks": [
+        {
+          "selector": ".case-chapter-heading, .case-story-copy, .case-images, .portfolio-card, .scenario-note",
+          "styles": {
+            "columnGap": "28px",
+            "equalColumns": [
+              2,
+              1
+            ]
+          }
+        },
+        {
+          "selector": ".house-grid, .interior-grid, .guide .pair",
+          "styles": {
+            "columnGap": "28px",
+            "equalColumns": [
+              2,
+              1
+            ]
+          }
+        },
+        {
+          "selector": ".engineering-section-head, .engineering-projects",
+          "styles": {
+            "equalColumns": [
+              2,
+              1
+            ],
+            "--portfolio-gap": "28px"
+          }
+        }
+      ]
+    },
+    "cards": {
+      "section": "Контент",
+      "title": "Картки проєктів і послуг",
+      "rule": "У переліку послуг повторити головну — тонкий розділювач, легкий заголовок, короткий підпис, справа кругла стрілка. Для проєкту одна клікабельна картка, один фокус, фотографія, мітка, назва і текстова дія зі стрілкою без заливки.",
+      "references": [
+        ".portfolio-card",
+        ".house-project",
+        ".interior-feature",
+        ".engineering-project-link",
+        ".service-row"
+      ],
+      "checks": [
+        {
+          "selector": ".service-row .arrow-circle",
+          "styles": {
+            "borderRadius": "50%",
+            "width": "46px",
+            "height": "46px",
+            "borderTopWidth": "0px"
+          },
+          "required": "home"
+        }
+      ]
+    },
+    "case": {
+      "section": "Контент",
+      "title": "Факти, рішення й підсумок кейсу",
+      "rule": "Зберегти пари назва–значення, формат площі, порядок читання та чергування світлого і темного. Для сценаріїв використовувати ту саму сітку. Зміст визначають підтверджені матеріали, кількість секцій довільна.",
+      "references": [
+        ".project-facts",
+        ".case-opening",
+        ".case-chapter",
+        ".case-decision",
+        ".scenario-note",
+        ".case-outcome"
+      ],
+      "checks": [
+        {
+          "selector": ".project-facts",
+          "styles": {
+            "equalColumns": [
+              4,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    "media": {
+      "section": "Контент",
+      "title": "Зображення, галерея та відео",
+      "rule": "Зберегти обкладинку, картку, галерею, медіа та підписи. Взяти для навігації круглі стрілки історії, для закриття — круглу кнопку з діалогу головної. Не змінювати жести, клавіші, лічильник позиції та повернення фокуса. Для відео зберегти постер, нативне керування й мовні метадані.",
+      "references": [
+        "picture",
+        ".project-cover",
+        "[data-gallery]",
+        ".project-lightbox",
+        ".lightbox-controls",
+        ".case-video",
+        "video"
+      ],
+      "checks": [
+        {
+          "selector": ".project-lightbox [data-close], .project-lightbox [data-prev], .project-lightbox [data-next]",
+          "styles": {
+            "fontFamily": "Roboto"
+          }
+        }
+      ]
+    },
+    "disclosure": {
+      "section": "Контент",
+      "title": "Запитання й розкривні секції",
+      "rule": "Поєднати нативні details/summary з оформленням рядків послуг. Тонка лінія, запитання 19 px, справа круглий плюс з інтерактивних позначок історії, у розгорнутому стані мінус. Натискається весь рядок від 48 px. Для великих тематичних розділів зберегти масштаб заголовків.",
+      "references": [
+        ".project-faq",
+        ".house-faq",
+        ".engineering-area",
+        "details",
+        "summary"
+      ],
+      "example": "<details><summary>Що входить до проєкту?</summary><p>…</p></details>",
+      "checks": [
+        {
+          "selector": "main details:not(.engineering-area) > summary",
+          "styles": {
+            "minHeight": "48px"
+          }
+        }
+      ]
+    },
+    "forms": {
+      "section": "Контент",
+      "title": "Чекліст, порівняння й схема",
+      "rule": "Зберегти нативні прапорці з натисканням на весь підпис, legend для групи й видимий стан вибору. У порівняннях на вузьких екранах повторювати назву кожного поля. Для схем застосувати ті самі підписи, що й для фотографій.",
+      "references": [
+        ".rooms",
+        "fieldset",
+        "legend",
+        "input[type=checkbox]",
+        ".compare",
+        ".part",
+        ".note",
+        "smart-home-plan.html"
+      ],
+      "checks": [
+        {
+          "selector": ".rooms label",
+          "styles": {
+            "minTarget": 44
+          }
+        }
+      ]
+    },
+    "story": {
+      "section": "Взаємодія",
+      "title": "Історія головної та діалоги",
+      "rule": "Залишити кола для точок та іконок керування. Спільна область натискання від 44 px, назва дії, видимий активний стан. Діалоги мають підтримувати Escape, передавання й повернення фокуса. Зберегти доступний режим зі зменшеним рухом.",
+      "references": [
+        ".story",
+        ".chapter-dock",
+        ".beat-nav",
+        ".hotspot",
+        ".stage-details",
+        ".detail",
+        ".mobile-control-sheet"
+      ],
+      "checks": [
+        {
+          "selector": ".chapter-dock [data-chapter]",
+          "styles": {
+            "minTarget": 44
+          },
+          "required": "home"
+        }
+      ]
+    },
+    "demo": {
+      "section": "Взаємодія",
+      "title": "Демо автоматизації та стани",
+      "rule": "У демонстрації розумного дому на головній і сторінці послуги використовувати спільні елементи керування. Світла матова панель удень, графітова ввечері, м’який рельєф, м’ятна капсула активного вибору. Для світла — вертикальна шкала з теплим хвилястим заповненням, відсоток і пружний вимикач із відновленням рівня. Для температури — дуга 270°, значення в °C, круглі кнопки − і +. Панель згортається на широкому екрані, на телефоні керування під зображенням. Зберігати текстові стани, фокус, клавіатуру, дотик, цілі від 44 px і режим зменшеного руху. Позначати симуляцію в обох мовах. Звук і мікрофон вмикати лише окремою дією користувача. На тумблерах під час наведення залишати фон кнопки та підпису прозорим. Зберігати доріжку, повзунок, індикацію стану й видимий фокус. На інші кнопки цей виняток не поширюється.",
+      "references": [
+        ".preset-tabs",
+        ".system-group-tabs",
+        ".automation-panel",
+        ".engineering-playground",
+        ".engineering-state-picker",
+        "input[type=range]",
+        "output",
+        "[role=status]",
+        "room-controls.css",
+        ".room-light",
+        ".room-power",
+        ".room-meter",
+        ".room-dial",
+        ".room-heat",
+        ".room-fold",
+        ".home-fold"
+      ],
+      "checks": [
+        {
+          "selector": ".engineering-system-picker label, .engineering-state-picker label, .engineering-scene-picker label",
+          "styles": {
+            "borderRadius": "30px",
+            "minTarget": 44
+          }
+        },
+        {
+          "selector": ".room-heat button, .room-fold, .home-fold",
+          "styles": {
+            "borderRadius": "50%",
+            "minTarget": 44
+          }
+        },
+        {
+          "selector": ".room-power, .system-group-tabs button, .preset-tabs button",
+          "styles": {
+            "borderRadius": "30px",
+            "minTarget": 44
+          }
+        },
+        {
+          "selector": ".room-power, .system-toggle-row button",
+          "styles": {
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          }
+        }
+      ]
+    },
+    "consent": {
+      "section": "Взаємодія",
+      "title": "Вибір щодо аналітики",
+      "rule": "Матове повідомлення з радіусом 26 px. Обидві дії в стилі «Розкрити етап» мають однакову вагу й висоту від 44 px. Зберігати зміст, політику, вибір та логіку згоди. Повторне відкриття через текстову кнопку в підвалі.",
+      "references": [
+        ".analytics-consent",
+        ".analytics-consent__details",
+        ".analytics-consent__actions",
+        "scripts/interior_consent.py"
+      ],
+      "checks": [
+        {
+          "selector": ".analytics-consent__actions button",
+          "styles": {
+            "borderRadius": "30px",
+            "minTarget": 44,
+            "backgroundColor": "rgb(40, 59, 64)"
+          },
+          "required": "all"
+        },
+        {
+          "selector": ".analytics-consent",
+          "styles": {
+            "borderRadius": "26px",
+            "backgroundColor": "rgb(24, 41, 47)"
+          },
+          "required": "all"
+        }
+      ]
+    },
+    "interaction": {
+      "section": "Взаємодія",
+      "title": "Наведення, фокус і доступ до змісту",
+      "rule": "Повторити рух стрілки ↗ на 4 px праворуч і вгору за 300 мс. Для ↓ рух униз. Коло послуги при наведенні стає м’ятним і повертає стрілку на 45° за 250 мс. Активна область залишається нерухомою. При зменшенні руху вимкнути анімацію. На клавіатурі показати контрастний контур 2 px з відступом 4 px і доступний перехід до змісту.",
+      "references": [
+        ".skip",
+        ".house-skip",
+        ":hover",
+        ":focus-visible",
+        ":active",
+        ":disabled",
+        "aria-pressed",
+        "aria-expanded",
+        "prefers-reduced-motion"
+      ],
+      "checks": [
+        {
+          "selector": ".skip, .house-skip",
+          "styles": {
+            "fontFamily": "Roboto"
+          },
+          "required": "all"
+        }
+      ]
+    },
+    "not-found": {
+      "section": "Каркас",
+      "title": "Службова сторінка 404",
+      "rule": "Зберегти дві мови, помітний 404, лаконічне пояснення і маршрути повернення. Повторно використати спільні шапку, мовний перемикач, посилання, підвал і налаштування. Не змінювати індексацію.",
+      "references": [
+        ".error-intro",
+        ".error-code",
+        ".error-section-links",
+        ".error-footer",
+        "not-found.js"
+      ],
+      "checks": [
+        {
+          "selector": ".error-copy .text-link",
+          "styles": {
+            "fontSize": [
+              "13px",
+              "12px"
+            ],
+            "fontWeight": "300"
+          }
+        }
+      ]
+    }
+  }
+}

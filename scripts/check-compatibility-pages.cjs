@@ -56,7 +56,9 @@ module.exports = async function checkCompatibilityPages(browser, origin, output 
           await page.keyboard.press('Escape');
           assert.equal(await page.locator('dialog.project-lightbox').evaluate(dialog => dialog.open), false);
         }
-        await page.locator('.project-nav a[href="#contact"]').click();
+        assert.equal(await page.locator('.header .nav a:visible').count(), 4);
+        await page.locator('.header .nav a[href="#contact"]').click();
+        assert.equal(await page.locator('.site-toggle,#mobile-menu').count(), 0);
         assert.equal(new URL(page.url()).hash, '#contact');
         assert.ok(await page.locator('#contact a[href^="tel:"]').count());
         assert.ok(await page.locator('#contact a[href^="https://wa.me/"]').count());

@@ -466,7 +466,11 @@ class PublicAssetsTest(unittest.TestCase):
     def hero_styles(self):
         names = ('analytics-consent.css', 'style.css', 'story.css', 'mobile.css', 'automation.css', 'portfolio.css')
         for name in names:
-            (self.output / name).write_text(re.sub(r'url\([^)]*\)', 'url(data:,)', (Path('concept') / name).read_text()))
+            css = (Path('concept') / name).read_text()
+            if name == 'automation.css':
+                controls = Path('concept/_includes/room-controls.css').read_text()
+                css = css.removeprefix('---\n---\n').replace('{% include room-controls.css %}', controls)
+            (self.output / name).write_text(re.sub(r'url\([^)]*\)', 'url(data:,)', css))
         return ''.join('<link rel="stylesheet" href="/' + name + '">' for name in names)
 
     def test_ssr_home_hero_uses_exact_mobile_crops_and_matching_exclusive_preloads(self):
@@ -754,15 +758,16 @@ class PublicAssetsTest(unittest.TestCase):
         self.assertEqual(page.read_text(), once)
 
     def test_bundle_keeps_source_order_and_only_changes_catalog(self):
-        for name in ['analytics-consent.css', 'style.css', 'portfolio.css', 'catalog.css']:
+        names = ['style.css', 'portfolio.css', 'catalog.css', 'analytics-consent.css', 'ui.css', 'inner.css']
+        for name in names:
             (self.output / name).write_text('/* ' + name + ' */')
-        links = ''.join('<link rel="stylesheet" href="/' + name + '">' for name in ['analytics-consent.css', 'style.css', 'portfolio.css', 'catalog.css'])
+        links = ''.join('<link rel="stylesheet" href="/' + name + '">' for name in names)
         (self.output / 'index.html').write_text(links + '<body class="catalog-page">')
         (self.output / 'case.html').write_text(links + '<body class="project-page">')
         bundle_catalog_styles(self.output)
         self.assertEqual((self.output / 'index.html').read_text().count('rel="stylesheet"'), 1)
-        self.assertEqual((self.output / 'case.html').read_text().count('rel="stylesheet"'), 4)
-        self.assertLess((self.output / 'catalog-bundle.css').read_text().index('style.css'), (self.output / 'catalog-bundle.css').read_text().index('portfolio.css'))
+        self.assertEqual((self.output / 'case.html').read_text().count('rel="stylesheet"'), len(names))
+        self.assertEqual((self.output / 'catalog-bundle.css').read_text(), '\n'.join('/* ' + name + ' */' for name in names))
 
 
 if __name__ == '__main__':

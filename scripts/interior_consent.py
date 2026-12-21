@@ -42,9 +42,8 @@ def interior_consent(controller, intro_selector='.interior-hero-copy'):
          "  const controls = document.createElement('section');"),
         ('  controls.innerHTML = `', LAYOUT),
         (FULL_COPY, '      ${landingIntro ? landingCopy : fullCopy}'),
-        ('  document.body.append(controls, reopen);',
-         '  (landingIntro || document.body).append(controls);\n'
-         "  document.addEventListener('DOMContentLoaded', () => document.body.append(reopen), { once: true });"),
+        ('  document.body.append(controls);',
+         '  (landingIntro || document.body).append(controls);'),
     )
     for original, scoped in replacements:
         if controller.count(original) != 1:

@@ -1,10 +1,10 @@
 {% assign data = site.data.commercial_interiors %}
 {% assign copy = data[page.lang] %}
 {% assign prefix = '' %}{% if page.lang == 'en' %}{% assign prefix = '/en' %}{% endif %}
-{% assign hero_sizes = '(max-width: 700px) calc(125.5vw - 50px), 62vw' %}
-{% assign project_sizes = '(max-width: 700px) calc(100vw - 40px), calc(45.5vw - 14px)' %}
-{% assign showroom_sizes = '(max-width: 700px) calc(122.6vw - 49px), calc(54vw - 17px)' %}
-{% assign bar_detail_sizes = '(max-width: 700px) calc(116.7vw - 47px), calc(51.4vw - 16px)' %}
+{% assign hero_sizes = '(max-width: 700px) calc(125.5vw - 60px), 62vw' %}
+{% assign project_sizes = '(max-width: 700px) calc(100vw - max(48px, 9vw)), calc(45.5vw - 14px)' %}
+{% assign showroom_sizes = '(max-width: 700px) calc(122.6vw - 58.8px), calc(54vw - 17px)' %}
+{% assign bar_detail_sizes = '(max-width: 700px) calc(116.7vw - 56px), calc(51.4vw - 16px)' %}
 <head>
   <meta charset="utf-8">
   {% if page.lang == 'uk' %}<link rel="preload" as="image" type="image/webp" href="/assets/responsive/piskor-logo.webp" fetchpriority="low">{% endif %}
@@ -17,17 +17,7 @@
 </head>
 <body class="house-page commercial-page">
   <a class="house-skip" href="#main">{{ copy.skip }}</a>
-  <header class="house-header">
-    <a class="house-logo" href="{{ prefix }}/" aria-label="PISKOR Architect">
-      <img src="/assets/piskor-logo.png" width="924" height="234" alt="PISKOR Architect">
-    </a>
-    <nav class="house-nav" aria-label="{{ copy.nav }}"><a href="{{ prefix }}/portfolio/">{{ copy.portfolio }}</a><a href="#contact">{{ copy.contact }}</a></nav>
-    <div class="house-language">
-      <a href="{{ page.uk_url }}" lang="uk" hreflang="uk" aria-label="Українська"{% if page.lang == 'uk' %} aria-current="page"{% endif %}>UA</a>
-      <span aria-hidden="true">/</span>
-      <a href="{{ page.en_url }}" lang="en" hreflang="en" aria-label="English"{% if page.lang == 'en' %} aria-current="page"{% endif %}>EN</a>
-    </div>
-  </header>
+  {% include site-header.html house=true %}
   <main id="main">
     <section class="house-hero house-shell" aria-labelledby="service-title">
       <nav class="house-breadcrumb" aria-label="{{ copy.bread }}"><a href="{{ prefix }}/">{{ copy.home }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ page.service_name }}</span></nav>
@@ -36,8 +26,8 @@
           <h1 id="service-title">{{ copy.title }}</h1>
           <p class="house-intro">{{ copy.intro }}</p>
           <div class="commercial-actions">
-            <a class="contact-button" href="#contact">{{ copy.action }} <span aria-hidden="true">↗</span></a>
-            <a class="commercial-secondary" href="#projects">{{ copy.see_projects }} <span aria-hidden="true">↓</span></a>
+            <a class="contact-button ui-action" href="#contact">{{ copy.action }} <span aria-hidden="true">↓</span></a>
+            <a class="commercial-secondary ui-secondary" href="#projects">{{ copy.see_projects }} <span aria-hidden="true">↓</span></a>
           </div>
           <!-- interior-hero-consent -->
         </div>
@@ -83,7 +73,7 @@
         </figure>
         {% endfor %}
       </div>
-      <a class="contact-button house-project-cta" href="#contact">{{ copy.action }} <span aria-hidden="true">↗</span></a>
+      <a class="contact-button house-project-cta ui-action" href="#contact">{{ copy.action }} <span aria-hidden="true">↓</span></a>
     </section>
 
     <section class="house-section house-paper" id="business-types" aria-labelledby="business-types-title">
@@ -116,7 +106,7 @@
         <div class="house-faq">{% for item in copy.faq %}<details><summary>{{ item.q }}</summary><p>{{ item.a }}</p></details>{% endfor %}</div>
       </div>
     </section>
-    <section class="house-contact house-shell" id="contact" aria-labelledby="contact-title">
+    <section class="house-contact house-shell ui-contact" id="contact" aria-labelledby="contact-title">
       <div class="house-grid">
         <h2 id="contact-title">{{ copy.contact_title }}</h2>
         <div>

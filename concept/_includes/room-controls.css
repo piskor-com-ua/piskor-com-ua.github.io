@@ -1,0 +1,31 @@
+.room-light:not([hidden]){display:flex;align-items:center;justify-content:space-between;padding:20px 7px 0;gap:15px}
+.room-light label,.engineering-temperature-adjust label{font-size:14px;line-height:20px;color:var(--fg)}
+.room-light output{display:block;font-size:46px;letter-spacing:-.045em;line-height:1.3;font-variant-numeric:tabular-nums}
+.room-power{display:flex;align-items:center;position:relative;gap:16px;padding:0;min-height:44px;background:transparent;border-radius:30px;font-size:14px;margin-top:9px}
+.room-power:before{content:"";width:60px;height:32px;border-radius:30px;background:#15292f50;box-shadow:inset 2px 3px 7px var(--shade),0 1px 2px var(--shine);transition:background .32s}
+.room-power:after,.room-dial span:before{content:"";position:absolute;top:calc(50% - 13px);left:3px;height:26px;width:26px;border-radius:50%;background:linear-gradient(133deg,#fff,#d9e1dc);box-shadow:0 3px 7px #142b3580;transition:transform .42s var(--spring)}
+.room-power[aria-checked=true]:before{background:#e98c53}
+.room-power[aria-checked=true]:after{transform:translateX(28px)}
+.room-meter{position:relative;width:58px;height:144px;overflow:hidden;border-radius:30px;background:#081d291c;box-shadow:inset 3px 5px 11px var(--shade),1px 2px 3px var(--shine)}
+.room-meter span{position:absolute;inset:auto 0 0;height:var(--level);background:linear-gradient(100deg,#fda568,#f48750 60%,#e17147);box-shadow:inset 2px -4px 9px #6a2a1333;transition:height .22s var(--spring)}
+.room-meter span:before,.room-meter span:after{content:"";position:absolute;inset:-4px 38% auto -8px;height:11px;transform:rotate(7deg);background:#ffa569;border-radius:50%}
+.room-meter span:after{inset:-6px -8px auto 42%;transform:rotate(-9deg);background:#f89057}
+.room-meter:active span:before,.room-meter:active span:after{animation:ripple .42s alternate infinite}
+.room-meter:active span:after{animation-direction:alternate-reverse}
+@keyframes ripple{to{transform:translateY(4px) rotate(-12deg)}}
+.room-meter:has(input[aria-valuetext="0%"]) span{opacity:0}
+.room-meter:after{content:"";position:absolute;top:calc(50% - 9px);left:calc(50% - 9px);width:14px;height:14px;border:2px solid var(--fg);border-radius:50%;pointer-events:none;outline:3px dotted var(--fg);outline-offset:4px}
+.room-meter input,.room-dial input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;touch-action:none}
+.room-meter input{writing-mode:vertical-lr;direction:rtl}
+.room-dial input{pointer-events:none}
+.room-meter:active input,.room-dial:active{cursor:grabbing}
+.engineering-temperature-adjust label{display:block;text-align:center}
+.room-heat{display:flex;justify-content:space-between;align-items:end;gap:4px;margin-top:10px}
+.room-heat button{min-width:44px;height:44px;border-radius:50%;font-size:23px;background:var(--surface);box-shadow:-3px -4px 9px var(--shine),4px 5px 10px var(--shade)}
+.room-dial{cursor:grab;touch-action:none;user-select:none;position:relative;width:min(156px,60%);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--surface);box-shadow:-5px -6px 13px var(--shine),5px 6px 13px var(--shade)}
+.room-dial:before,.room-dial:after,.room-dial span{content:"";position:absolute;inset:8%;border-radius:50%;pointer-events:none}
+.room-dial:before{background:conic-gradient(from 225deg,var(--mint),var(--accent) var(--arc),#182c3136 var(--arc) 270deg,transparent 270deg);mask:radial-gradient(closest-side,transparent 89%,black 91%)}
+.room-dial:after{inset:16%;background:repeating-conic-gradient(from 224deg,var(--accent) 0deg 1.5deg,transparent 1.5deg 9deg);mask:radial-gradient(closest-side,transparent 90%,black 92%),conic-gradient(from 224deg,black 272deg,transparent 272deg);mask-composite:intersect}
+.room-dial span{inset:10%;transform:rotate(calc(var(--arc) - 135deg));transition:transform .24s var(--spring)}
+.room-dial span:before{top:-8px;left:calc(50% - 8px);width:16px;height:16px}
+.room-dial output{color:var(--ink);font-size:clamp(24px,4vw,32px);letter-spacing:-.05em;line-height:1}

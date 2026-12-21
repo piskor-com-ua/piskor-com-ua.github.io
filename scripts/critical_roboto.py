@@ -208,6 +208,10 @@ def asset_data_uri(kind, data):
 
 
 def inline_critical_roboto(output, html, critical_text, *, regular_characters=None):
+    # The active language pill uses Roboto 400 on every page. Include both
+    # labels so an in-place locale switch never waits for a complementary face.
+    if regular_characters is not None:
+        regular_characters = regular_characters | set(map(ord, 'UAEN'))
     font, critical, remaining = _variable_font(output, critical_text, regular_characters)
     coverage = critical | remaining
     if not remaining:

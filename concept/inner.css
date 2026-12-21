@@ -1,0 +1,81 @@
+/* Keep action text and its arrow in a single focus target. */
+a.ui-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 40px;
+  max-width: 100%;
+  padding: 13px 0;
+  border-bottom: 1px solid #91afa2;
+  color: inherit;
+  font: 300 13px/1.5 Roboto, sans-serif;
+  text-decoration: none;
+}
+.ui-action > span { font-size: 22px; }
+@media (max-width: 700px) {
+  a.ui-action { gap: 35px; font-size: 12px; padding: 10px 0; }
+}
+a.ui-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 13px;
+  color: #94c6b7;
+  text-decoration: none;
+}
+.ui-secondary > span { font-size: 18px; }
+
+.ui-contact {
+  background: #1e6f62;
+  color: #f5f4ef;
+}
+a.ui-phone {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #b5d3c65c;
+  font-size: clamp(24px, 3.8vw, 56px);
+  line-height: 1.2;
+  letter-spacing: -.03em;
+  text-decoration: none;
+}
+.ui-phone > span { font-size: .8em; }
+.ui-contact .ui-channels { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ui-chat img { width: 22px; height: 22px; flex: none; filter: brightness(0) invert(1); }
+/* Native disclosure semantics and a purely decorative plus/minus. */
+main details:not(.engineering-area) > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  cursor: pointer;
+}
+summary::-webkit-details-marker { display: none; }
+main details:not(.engineering-area) > summary::after {
+  content: "";
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--rim);
+  color: var(--white);
+  box-shadow: var(--lift);
+  background: linear-gradient(currentColor,currentColor) center/12px 1px no-repeat,
+              linear-gradient(currentColor,currentColor) center/1px 12px no-repeat var(--raised);
+}
+main details[open]:not(.engineering-area) > summary::after { background-size: 12px 1px, 0 0; }
+
+@media (max-width: 700px) {
+  a.ui-phone { font-size: clamp(24px, 7.2vw, 34px); }
+}
+
+main details:not(.engineering-area) > summary:hover::after,
+main details[open]:not(.engineering-area) > summary::after {
+  color:var(--deep);background-color:var(--mint);
+}

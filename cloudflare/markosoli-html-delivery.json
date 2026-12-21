@@ -11,43 +11,43 @@
       "language": "en",
       "cachePath": "/.well-known/piskor-cache/sholts-restaurant-drohobych-en.br",
       "enableVar": "SHOLTS_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 14050
+      "maxBytes": 15000
     },
     "/portfolio/2025/zamartynivska-apartment/": {
       "language": "uk",
       "cachePath": "/.well-known/piskor-cache/zamartynivska-apartment-uk.br",
       "enableVar": "ZAMARTYNIVSKA_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 42000
+      "maxBytes": 43500
     },
     "/en/portfolio/2023/avalon-holiday-apartment/": {
       "language": "en",
       "cachePath": "/.well-known/piskor-cache/avalon-holiday-apartment-en.br",
       "enableVar": "AVALON_HOLIDAY_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 14500
+      "maxBytes": 15000
     },
     "/portfolio/2025/neoclassic-apartment/": {
       "language": "uk",
       "cachePath": "/.well-known/piskor-cache/neoclassic-apartment-uk.br",
       "enableVar": "NEOCLASSIC_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 13000
+      "maxBytes": 14750
     },
     "/en/portfolio/2023/troyanda/": {
       "language": "en",
       "cachePath": "/.well-known/piskor-cache/troyanda-en.br",
       "enableVar": "TROYANDA_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 11000
+      "maxBytes": 12100
     },
     "/portfolio/2023/troyanda/": {
       "language": "uk",
       "cachePath": "/.well-known/piskor-cache/troyanda-uk.br",
       "enableVar": "TROYANDA_UK_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 12000
+      "maxBytes": 13500
     },
     "/en/portfolio/2020/dolce-flower-lviv/": {
       "language": "en",
       "cachePath": "/.well-known/piskor-cache/dolce-flower-lviv-en.br",
       "enableVar": "DOLCE_FLOWER_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 13500
+      "maxBytes": 14750
     },
     "/portfolio/2020/shenc-park-yavoriv/": {
       "language": "uk",

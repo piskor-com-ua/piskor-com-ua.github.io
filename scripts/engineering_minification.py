@@ -16,7 +16,7 @@ from mobile_lcp_cover_delivery import _attributes
 UK_ROUTE = 'engineering-automation/index.html'
 EN_ROUTE = 'en/engineering-automation/index.html'
 ROUTES = (UK_ROUTE, EN_ROUTE)
-CONSENT_SHA256 = 'e185c2ef8a0c2e0831438de7507ae33aec631355517fcea4ffe5359fd186ebae'
+CONSENT_SHA256 = 'd6ab73acf6feb4033832c9e9813e12207eddbac38e34a2ae9ea0a0839b3141db'
 CONSENT = re.compile(r'(<script\b[^>]*\bdata-consent-inline\b[^>]*>)([\s\S]*?)(</script>)', re.I)
 HERO_SOURCE = re.compile(r'<picture>(<source\b[^>]*>)(?=<img\b[^>]*\bdata-engineering-hero\b[^>]*>)')
 HERO_PRELOAD = re.compile(r'<link\b[^>]*\bdata-engineering-hero-preload\b[^>]*>')

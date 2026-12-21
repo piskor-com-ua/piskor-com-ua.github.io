@@ -77,12 +77,13 @@ SCOPED_STYLE_CONTROLLERS = frozenset({
 })
 # Changing a reviewed controller requires rechecking its dynamic class states.
 # Unknown revisions safely retain complete CSS, including computed assignments.
+NAVIGATION_SHA256 = '5bc0f1e507c29c928ef8d4da46bf6bd52eff649ae735c2528a7945e1d821453f'
 SCOPED_CONTROLLER_SHA256 = {
-    'analytics-consent.js': 'e185c2ef8a0c2e0831438de7507ae33aec631355517fcea4ffe5359fd186ebae',
+    'analytics-consent.js': 'd6ab73acf6feb4033832c9e9813e12207eddbac38e34a2ae9ea0a0839b3141db',
     'agent-tools.js': 'df7313413ea89c038d733102cb2b0d09e2547c51294d1a98d18170ec3de11d72',
     'portfolio.js': '82ceee047af3508289a0dba2b353d13691210f7e538b66bc75f022e1ce699290',
     'url-compat.js': '9c74c56d65c26cc6499daa6d12a1714a1307cce2b94743a7469a91171623efa0',
-    'engineering-automation.js': '3f422e22c43867c8b81069f5fed725ed48052cde9cbbc1867bca6fa270195079',
+    'engineering-automation.js': 'a3909382bb1812f88cf89720b296744b6c1ca235d4ae696447e116ddb9851a24',
 }
 
 
@@ -139,6 +140,9 @@ def _scoped_style_classes(output, page):
                 return None
             continue
         if attrs.get('type', '').lower() in {'application/json', 'application/ld+json'}:
+            continue
+        # The shared keyboard and hash navigation changes focus and aria-current only.
+        if not attrs and hashlib.sha256(body.strip().encode()).hexdigest() == NAVIGATION_SHA256:
             continue
         if 'data-consent-inline' in attrs:
             name = 'analytics-consent.js'

@@ -1,0 +1,27 @@
+<script>
+(() => {
+  // Native links work without scripts, including the first tap before story hydration.
+  document.addEventListener('keydown', event => {
+    if (!event.target.matches('.header .nav a') || event.altKey || event.ctrlKey || event.metaKey) return;
+    const links = [...event.target.parentElement.querySelectorAll('a')];
+    const i = links.indexOf(event.target);
+    const next = {ArrowRight: (i+1)%links.length, ArrowLeft: (i+links.length-1)%links.length,
+      Home: 0, End: links.length-1}[event.key];
+    if (Number.isInteger(next)) {
+      event.preventDefault();
+      links[next].focus();
+    }
+  });
+  function sync() {
+    for (const link of document.querySelectorAll('#app .nav a, .catalog-years a')) {
+      if (location.hash && link.hash === location.hash) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  addEventListener('hashchange', sync);
+  addEventListener('pageshow', sync);
+  document.addEventListener('click', event => {
+    if (event.target.closest('#app a[href^="#"], #app [data-lang]')) requestAnimationFrame(sync);
+  });
+})();
+</script>

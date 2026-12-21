@@ -106,6 +106,12 @@ def optimize_shenc_first_paint(output):
     data_url = asset_data_uri('font/woff2', font)
     font_hash = hashlib.sha256(font).hexdigest()[:12]
     font_asset = output / 'assets/fonts' / f'shenc-uk-critical-{font_hash}.woff2'
+    # Keep previous hashed URLs available to cached versions of the page.
+    for asset in Path(__file__).with_name('retained-fonts').glob('shenc-uk-critical-*.woff2'):
+        archived = asset.read_bytes()
+        if asset.name != f'shenc-uk-critical-{hashlib.sha256(archived).hexdigest()[:12]}.woff2':
+            raise ValueError('Archived Shenc Park font hash does not match its name')
+        (font_asset.parent / asset.name).write_bytes(archived)
     font_asset.write_bytes(font)
     if html.count(data_url) != 2:
         raise ValueError('Expected the same verified Roboto font in both faces')

@@ -91,6 +91,25 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
         const demo = page.locator('[data-engineering-demo]');
         assert.equal(await demo.locator('.engineering-demo-note').count(), 0);
         const systemMedia = [];
+        const level = demo.locator('#room-level');
+        const power = demo.getByRole('switch');
+        await level.press('Home');
+        assert.equal(await power.getAttribute('aria-checked'), 'false');
+        await level.press('ArrowUp');
+        assert.equal(await demo.locator('[data-level]').textContent(), '1%');
+        await power.click();
+        assert.equal(await level.inputValue(), '0');
+        await power.click();
+        assert.equal(await level.inputValue(), '1');
+        await level.press('End');
+        if (width > 900) {
+          const fold = demo.locator('.room-fold');
+          await fold.click();
+          assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+          assert.ok(await level.evaluate(node => Boolean(node.closest('[inert]'))));
+          await fold.click();
+          assert.equal(await fold.getAttribute('aria-expanded'), 'true');
+        }
         const waitFrame = async frame => {
           await page.waitForFunction(id => {
             const demo = document.querySelector('[data-engineering-demo]');
@@ -130,6 +149,14 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
             await demo.locator('#heating-target').press('ArrowRight');
             assert.equal(await demo.locator('[data-thermostat]').textContent(), '23°');
             assert.equal(await demo.locator('[data-temperature-value]').textContent(), '23°C');
+            const dial = demo.locator('.room-dial');
+            const bounds = await dial.boundingBox();
+            await dial.click({ position: { x: bounds.width / 2, y: bounds.height * .1 } });
+            assert.equal(await demo.locator('[data-thermostat]').textContent(), '21°');
+            await demo.locator('[data-step="1"]').click();
+            assert.ok(await demo.locator('#state-heating-comfort').isChecked());
+            await demo.locator('[data-step="1"]').click();
+            assert.equal(await demo.locator('[data-thermostat]').textContent(), '23°');
             const geometry = await demo.evaluate(element => {
               const stage = element.querySelector('.engineering-demo-stage').getBoundingClientRect();
               const screen = element.querySelector('.engineering-thermostat-screen').getBoundingClientRect();
@@ -226,6 +253,8 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
       await page.goto(origin + route);
       const demo = page.locator('[data-engineering-demo]');
       assert.equal(await page.locator('.engineering-system-picker').getAttribute('disabled'), null);
+      assert.equal(await demo.locator('#room-level').isVisible(), false);
+      assert.equal(await demo.locator('.room-fold').isVisible(), false);
       for (const [system, state, frame] of [
         ['lighting', 'evening', 'living-evening'], ['shading', 'closed', 'living-curtains-closed'],
         ['heating', 'eco', 'heating-detail'], ['doors', 'open', 'living-door-open'], ['gates', 'open', 'gate-open']
@@ -255,7 +284,7 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
       }
       results.push({ language, noJavaScript: true, nativeSceneSwitching: true, nativePhotos: nativePhotos.length });
     } finally { await context.close(); }
-    const reducedContext = await browser.newContext({ reducedMotion: 'reduce' });
+    const reducedContext = await browser.newContext({ reducedMotion: 'reduce', hasTouch: true, viewport: { width: 390, height: 844 } });
     try {
       const reduced = await reducedContext.newPage();
       await reduced.goto(origin + route);
@@ -265,7 +294,15 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
       assert.equal(await reduced.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
       assert.equal(await reduced.locator('.engineering-demo-frame.is-active').evaluate(element => getComputedStyle(element).transitionDuration), '0s');
       assert.ok(await reduced.locator('[data-demo-frame="living-evening"]').isVisible());
-      results.push({ language, reducedMotion: true, workingControls: true });
+      assert.equal(await reduced.locator('.room-meter span').evaluate(node => getComputedStyle(node).transitionDuration), '0s');
+      await reduced.locator('label[for="system-heating"]').tap();
+      const dial = reduced.locator('.room-dial');
+      const bounds = await dial.boundingBox();
+      for (const [x, expected] of [[.22, '16'], [.78, '26']]) {
+        await dial.tap({ position: { x: bounds.width * x, y: bounds.height * .78 } });
+        assert.equal(await reduced.locator('#heating-target').inputValue(), expected);
+      }
+      results.push({ language, reducedMotion: true, workingControls: true, touchDial: true });
     } finally { await reducedContext.close(); }
     const delayedContext = await browser.newContext({ viewport: { width: 390, height: 900 } });
     let releaseImage;

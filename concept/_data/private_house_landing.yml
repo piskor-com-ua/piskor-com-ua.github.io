@@ -29,7 +29,7 @@ uk:
       text: Високе скління пов’язує будинок із зеленими двориками. Крита тераса й заглиблена зона біля вогню створюють різні місця для відпочинку надворі.
       url: /portfolio/2022/shingle-house-pidriasne/
       image: /assets/portfolio/shingle-house-pidriasne/garden-courts-day
-      sizes: "(max-width: 700px) calc(137.931vw - 55.172px), 63.449vw"
+      sizes: "(max-width: 700px) calc(137.931vw - 66.206px), 63.449vw"
       width: 2000
       height: 720
       alt: Будинок у Підрясному з високим склінням і садовими двориками
@@ -38,7 +38,7 @@ uk:
       text: Широкі звиси даху захищають підхід і терасу. Деревні фасади та кам’яні опори поєднують будинок із сосновим оточенням.
       url: /portfolio/2021/pine-house-soluky/
       image: /assets/portfolio/pine-house-soluky/arrival-facade
-      sizes: "(max-width: 700px) calc(103.449vw - 41.38px), 47.587vw"
+      sizes: "(max-width: 700px) calc(103.449vw - 49.655px), 47.587vw"
       width: 1536
       height: 960
       alt: Будинок у Солуках серед сосен із широкими звисами даху
@@ -47,26 +47,26 @@ uk:
       text: Проєкт реконструкції переосмислює наявний будинок через нове планування, вітальню з другим світлом, терасу та оновлені фасади.
       url: /portfolio/2020/bartativ-house-reconstruction/
       image: /assets/portfolio/bartativ-house-reconstruction/entrance-facade
-      sizes: "(max-width: 700px) calc(122.606vw - 49.042px), 56.399vw"
+      sizes: "(max-width: 700px) calc(122.606vw - 58.85px), 56.399vw"
       width: 1920
       height: 810
       alt: Проєкт оновлення фасаду будинку в Бартатові
   gallery_label: Архітектурні деталі проєктів
   details:
     - image: /assets/portfolio/shingle-house-pidriasne/sunken-lounge-day
-      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      sizes: "(max-width: 700px) calc(111.112vw - 53.333px), 34.445vw"
       width: 1500
       height: 427
       alt: Заглиблена зона відпочинку у дворі будинку в Підрясному
       caption: Простір біля вогню у дворі, Підрясне
     - image: /assets/portfolio/pine-house-soluky/terrace-lounge
-      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      sizes: "(max-width: 700px) calc(111.112vw - 53.333px), 34.445vw"
       width: 1536
       height: 427
       alt: Крита тераса будинку серед сосен у Солуках
       caption: Тераса під широким дахом, Солуки
     - image: /assets/portfolio/bartativ-house-reconstruction/garden-facade
-      sizes: "(max-width: 700px) calc(131.688vw - 52.676px), 40.824vw"
+      sizes: "(max-width: 700px) calc(131.688vw - 63.21px), 40.824vw"
       width: 1920
       height: 360
       alt: Проєкт садового фасаду будинку в Бартатові
@@ -138,7 +138,7 @@ en:
       text: Tall glazing connects the house to planted courtyards. A covered terrace and a sunken lounge around a fire offer different ways to spend time outdoors.
       url: /en/portfolio/2022/shingle-house-pidriasne/
       image: /assets/portfolio/shingle-house-pidriasne/garden-courts-day
-      sizes: "(max-width: 700px) calc(137.931vw - 55.172px), 63.449vw"
+      sizes: "(max-width: 700px) calc(137.931vw - 66.206px), 63.449vw"
       width: 2000
       height: 720
       alt: House in Pidriasne with tall glazing and garden courtyards
@@ -147,7 +147,7 @@ en:
       text: Broad eaves shelter the approach and terrace. Timber elevations and stone-faced supports connect the house to its setting among the pines.
       url: /en/portfolio/2021/pine-house-soluky/
       image: /assets/portfolio/pine-house-soluky/arrival-facade
-      sizes: "(max-width: 700px) calc(103.449vw - 41.38px), 47.587vw"
+      sizes: "(max-width: 700px) calc(103.449vw - 49.655px), 47.587vw"
       width: 1536
       height: 960
       alt: House among pines in Soluky with broad roof overhangs
@@ -156,26 +156,26 @@ en:
       text: The reconstruction project rethinks an existing house through a new layout, a double-height living room, a terrace and renewed façades.
       url: /en/portfolio/2020/bartativ-house-reconstruction/
       image: /assets/portfolio/bartativ-house-reconstruction/entrance-facade
-      sizes: "(max-width: 700px) calc(122.606vw - 49.042px), 56.399vw"
+      sizes: "(max-width: 700px) calc(122.606vw - 58.85px), 56.399vw"
       width: 1920
       height: 810
       alt: Proposed renewed façade of a house in Bartativ
   gallery_label: Architectural details from the projects
   details:
     - image: /assets/portfolio/shingle-house-pidriasne/sunken-lounge-day
-      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      sizes: "(max-width: 700px) calc(111.112vw - 53.333px), 34.445vw"
       width: 1500
       height: 427
       alt: Sunken outdoor seating at the house in Pidriasne
       caption: A place by the fire in the courtyard, Pidriasne
     - image: /assets/portfolio/pine-house-soluky/terrace-lounge
-      sizes: "(max-width: 700px) calc(111.112vw - 44.445px), 34.445vw"
+      sizes: "(max-width: 700px) calc(111.112vw - 53.333px), 34.445vw"
       width: 1536
       height: 427
       alt: Covered terrace of the house among pines in Soluky
       caption: Terrace beneath the broad roof, Soluky
     - image: /assets/portfolio/bartativ-house-reconstruction/garden-facade
-      sizes: "(max-width: 700px) calc(131.688vw - 52.676px), 40.824vw"
+      sizes: "(max-width: 700px) calc(131.688vw - 63.21px), 40.824vw"
       width: 1920
       height: 360
       alt: Proposed garden façade of the house in Bartativ

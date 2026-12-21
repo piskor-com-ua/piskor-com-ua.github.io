@@ -1,4 +1,6 @@
-.engineering-page{--portfolio-columns:repeat(2,minmax(0,1fr));--portfolio-gap:clamp(24px,4vw,64px)}
+---
+---
+.engineering-page{--portfolio-columns:repeat(2,minmax(0,1fr));--portfolio-gap:28px}
 .engineering-page .header{position:relative;background:var(--ink)}
 .engineering-page .project-nav{display:flex;gap:26px;align-items:center;font-size:12px}
 .engineering-page .project-nav a:hover{color:var(--mint)}
@@ -8,26 +10,25 @@
 .engineering-page figure{margin:0;min-width:0}
 .engineering-page .eyebrow{color:var(--mint)}
 .engineering-page .text-link{display:inline-flex;align-items:center;justify-content:space-between;gap:22px;border-bottom:1px solid var(--mint);padding:12px 0;color:var(--white);font-size:13px}
-.engineering-page :is(a,input,button,summary):focus-visible{outline:2px solid var(--mint);outline-offset:5px}
-.engineering-button{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;background:var(--mint);color:#16232a;padding:17px 23px;font-size:14px;border:1px solid var(--mint);transition:background .2s}
-.engineering-button:hover{background:#c9e6dc}
+.engineering-page :is(a,input,button,summary):focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+
+
 .engineering-hero{padding:30px var(--pad) 60px}
-.engineering-hero .project-breadcrumb{display:flex;align-items:center;gap:12px;margin-bottom:46px;color:var(--muted);font-size:11px}
+.engineering-hero .project-breadcrumb{display:flex;align-items:center;gap:12px;margin-bottom:46px;color:var(--muted);font-size:13px}
 .engineering-hero-layout{display:block}
 .engineering-hero-copy,.engineering-section-head,.engineering-scene-panel,.engineering-principle,.engineering-projects{display:grid;grid-template-columns:var(--portfolio-columns);gap:var(--portfolio-gap)}
 .engineering-hero-copy{align-items:end;margin-bottom:46px}
 .engineering-hero .eyebrow{margin-bottom:24px}
-.engineering-hero h1{font-size:clamp(54px,6.6vw,100px);line-height:1.02;letter-spacing:-.055em}
+.engineering-hero h1{font-size:clamp(40px,5.4vw,78px);line-height:1.02;letter-spacing:-.055em}
 .engineering-hero h1 span{color:var(--mint)}
 .engineering-lead{max-width:510px;font-size:18px;line-height:1.7;margin:0 0 24px;color:#d2d9d5}
 .engineering-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .engineering-playground{scroll-margin-top:25px}
 .engineering-system-picker,.engineering-state-picker{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0;min-width:0}
 .engineering-system-picker{margin-bottom:18px}
-.engineering-system-picker label,.engineering-state-picker label{cursor:pointer;padding:14px 23px;min-height:46px;border:1px solid #698279;color:#dbe7df;font-size:14px;line-height:1.2}
-.engineering-system-picker label:hover,.engineering-state-picker label:hover{background:#253c39}
-.engineering-system-picker input:checked+label,.engineering-state-picker input:checked+label{background:#b2d1c4;color:#14252a;border-color:#b2d1c4}
-.engineering-system-picker input:focus-visible+label,.engineering-state-picker input:focus-visible+label{outline:2px solid #f5f4ef;outline-offset:3px}
+.engineering-system-picker label,.engineering-state-picker label{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:30px;padding:12px 20px;min-height:46px;border:0;color:var(--white);font-size:14px;line-height:1.2}
+.engineering-system-picker input:checked+label{background:var(--mint);color:var(--deep)}
+.engineering-system-picker input:focus-visible+label,.engineering-state-picker input:focus-visible+label{outline:2px solid #f5f4ef;outline-offset:4px}
 .engineering-demo-stage{position:relative;aspect-ratio:3/2;overflow:hidden;background:#14211d}
 .engineering-demo-frame{display:none;position:absolute;inset:0}
 .engineering-demo-frame picture,.engineering-demo-frame img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -55,7 +56,7 @@
 :where(.engineering-playground:has(#state-heating-eco:checked)) .thermostat-comfort{display:none}
 :where(.engineering-playground:has(#state-heating-eco:checked)) .thermostat-eco{display:inline}
 .engineering-playground.is-eco .thermostat-indicator{background:#b2d1c4}
-.engineering-mode-controls{display:none;grid-template-columns:var(--portfolio-columns);gap:var(--portfolio-gap);align-items:center;padding:27px 0 0;margin:0;border:0;min-width:0}
+.engineering-mode-controls{display:none;grid-template-columns:1fr;gap:var(--portfolio-gap);align-items:center;padding:27px 0 0;margin:0;border:0;min-width:0}
 :where(.engineering-playground:has(#system-lighting:checked)) #controls-lighting,
 :where(.engineering-playground:has(#system-shading:checked)) #controls-shading,
 :where(.engineering-playground:has(#system-heating:checked)) #controls-heating,
@@ -66,28 +67,75 @@
 .engineering-state-picker label{flex:1;text-align:center;min-width:100px}
 .engineering-temperature-adjust{display:block;margin-top:20px}
 .engineering-temperature-adjust[hidden],.engineering-demo-loading[hidden]{display:none}
-.engineering-temperature-adjust label{display:flex;justify-content:space-between;gap:20px;font-size:12px;color:#c6d4ce}
-.engineering-temperature-adjust output{color:#d9e9e0;font-variant-numeric:tabular-nums}
-.engineering-temperature-adjust input{display:block;accent-color:#b2d1c4;width:100%;min-height:36px;cursor:pointer;margin:5px 0 0}
+.engineering-temperature-adjust output{font-variant-numeric:tabular-nums}
 .engineering-demo-loading{font-size:12px;color:#d9e9e0;margin-top:12px}
 @media(max-width:900px){.engineering-hero-copy{grid-template-columns:minmax(0,1fr);gap:25px}.engineering-lead{max-width:620px}}
 @media(max-width:700px){.engineering-page{--portfolio-columns:minmax(0,1fr);--portfolio-gap:28px}
-.engineering-page .header{height:auto;min-height:78px;flex-wrap:wrap;gap:12px;padding:16px var(--pad)}
-.engineering-page .project-nav{gap:14px;font-size:11px;order:3;width:100%}
 .engineering-page .header-call{display:none}
 .engineering-page .logo{width:155px}
 .engineering-page .header-right{margin-left:auto}
 .engineering-hero{padding-top:25px;padding-bottom:48px}
 .engineering-hero .project-breadcrumb{margin-bottom:32px}
-.engineering-hero h1{font-size:clamp(48px,12.3vw,78px)}
+.engineering-hero h1{font-size:clamp(34px,9.7vw,50px)}
 .engineering-hero-copy{margin-bottom:30px}
 .engineering-hero .eyebrow{font-size:9px;margin-bottom:20px}
 .engineering-lead{font-size:16px;margin:0 0 20px}
 .engineering-actions{gap:15px}
-.engineering-system-picker{gap:6px}
-.engineering-system-picker label{flex:1;min-width:calc(33% - 6px);text-align:center;padding:13px 8px;font-size:12px}
-.engineering-mode-controls{padding-top:23px;gap:20px}
-.engineering-state-picker label{font-size:13px;padding:13px 10px}
+.engineering-system-picker label{flex:1;min-width:calc(33% - 6px);text-align:center;padding:9px 5px;font-size:12px}
 .engineering-thermostat-screen{gap:10px}}
+/* The glass controls are local to the simulation. */
+.engineering-console{position:relative;isolation:isolate;--spring:cubic-bezier(.2,1.35,.34,1);--inset:clamp(22px,2.6vw,52px);--glass:rgba(240,242,235,.84);--fg:var(--ink);--surface:#e8eee8;--shine:#ffffff9c;--shade:#15272d36;--accent:#237265;--focus:#134b46}
+.engineering-playground:has(#system-lighting:checked):has(#state-lighting-evening:checked) .engineering-console{
+  --glass:rgba(18,32,39,.86);--fg:var(--white);--surface:#2d3c41;--shine:#ffffff26;--shade:#07101399;--accent:var(--mint);--focus:var(--white)
+}
+.engineering-system-picker{position:relative;isolation:isolate;width:fit-content;padding:5px;border-radius:32px;background:var(--deep);box-shadow:inset 2px 3px 7px #0004,0 1px 1px #fff2;gap:0}
+.engineering-system-picker label,.engineering-state-picker label{transition:color .2s,transform .25s var(--spring,ease)}
+.engineering-system-picker label:hover{background:#ffffff0d}
+.engineering-system-picker label:active,.engineering-state-picker label:active,.room-panel button:active{transform:scale(.95)}
+.is-enhanced .engineering-system-picker:before,.engineering-state-picker:before{content:"";position:absolute;z-index:-1;left:0;top:0;height:46px;border-radius:30px;background:linear-gradient(135deg,#c7e6d9,var(--mint));box-shadow:inset 0 1px 1px #fff9,0 3px 7px #08191d3d;transition:transform .42s cubic-bezier(.22,1.18,.3,1),width .35s}
+.is-enhanced .engineering-system-picker:before{width:var(--tab-width);transform:translate(var(--tab-left),var(--tab-top))}
+.is-enhanced .engineering-system-picker input:checked+label,.engineering-state-picker input:checked+label{color:var(--deep);background:transparent;font-weight:300}
+.engineering-playground:has(#system-lighting:checked) [data-demo-frame=living-day] img{filter:brightness(var(--daylight,1))}
+[data-demo-frame=living-evening] img{filter:brightness(var(--lamplight,1))}
+.engineering-demo-frame img{transition:filter .28s}
+.engineering-mode-copy{display:grid;grid-template-columns:var(--portfolio-columns);gap:var(--portfolio-gap);align-items:baseline}
+.room-panel,.room-fold{
+  background:radial-gradient(ellipse at var(--reflection,12% 0%),var(--shine),transparent 58%),var(--glass);color:var(--fg);
+  border:1px solid #ffffff40;box-shadow:inset 0 1px 0 var(--shine),0 15px 45px -12px #08101466;
+  -webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3)
+}
+.room-panel{position:absolute;z-index:5;top:var(--inset);left:var(--inset);width:312px;padding:16px 20px 21px;border-radius:34px;transform-origin:36px 36px;transition:transform .43s var(--spring),opacity .23s}
+.room-panel:has(.room-power[aria-checked=false]) .room-name:after{background:currentColor;opacity:.36;box-shadow:none}
+.room-fold{position:absolute;z-index:6;top:calc(var(--inset) + 14px);left:calc(var(--inset) + 14px);height:44px;width:44px;border-radius:50%;padding:0;transition:transform .4s var(--spring)}
+.room-fold:before,.room-fold:after{content:"";position:absolute;inset:50% 30% auto;height:1px;background:currentColor;transition:transform .34s var(--spring)}
+.room-fold[aria-expanded=false]:after{transform:rotate(90deg)}
+.room-fold[aria-expanded=false]{transform:scale(1.16)}
+.room-fold[aria-expanded=false]+#room-controls .room-panel{opacity:0;transform:scale(.12);pointer-events:none}
+.room-name{display:flex;align-items:center;gap:9px;height:40px;font-size:18px;letter-spacing:-.02em;margin-bottom:14px}
+.is-enhanced .room-name{padding-left:54px}
+.room-name:after{content:"";width:7px;height:7px;border-radius:50%;margin-left:auto;margin-right:7px;background:var(--accent);box-shadow:0 0 9px var(--accent)}
+.engineering-state-picker{isolation:isolate;position:relative;border-radius:30px;gap:0;background:#0a202d16;box-shadow:inset 2px 3px 7px var(--shade),0 1px 2px var(--shine)}
+.engineering-state-picker label{color:var(--fg);padding:6px 4px;font-size:13px}
+.engineering-state-picker label:hover{background:#ffffff18}
+.engineering-state-picker:before{width:50%}
+.engineering-state-picker:has(input:last-of-type:checked):before{transform:translateX(100%)}
+.engineering-state-picker:not(:has(:checked)):before{opacity:0}
+.room-panel :is(button,input):focus-visible,.room-fold:focus-visible,.engineering-state-picker input:focus-visible+label,.room-panel :is(.room-meter,.room-dial):has(:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
+{% include room-controls.css %}@media(max-width:900px){
+  .room-fold{display:none}
+  .engineering-mode-controls{padding-top:0;gap:26px}
+  .room-panel{position:relative;top:auto;left:auto;margin:-26px auto 0;width:min(100%,388px);padding:12px 18px 18px}
+  .is-enhanced .room-name,.room-name{padding-left:6px;height:32px;margin-bottom:9px}
+  .room-light:not([hidden]){padding-top:13px}
+  .room-meter{height:121px}
+  .room-light output{font-size:36px}
+  .room-power{margin-top:4px}
+  .room-heat{margin:6px auto 0;max-width:286px}
+  .room-dial{max-width:130px}
+  .engineering-mode-copy{gap:12px}
+}
+@media(max-width:700px){
+  .engineering-system-picker{width:100%;border-radius:26px}
+}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}
 .engineering-page *, .engineering-page *:before,.engineering-page *:after{scroll-behavior:auto;transition:none!important;animation:none!important}}

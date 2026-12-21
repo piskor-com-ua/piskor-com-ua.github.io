@@ -11,12 +11,19 @@ uk:
   stage_label: Інтерактивна візуалізація автоматизації
   loading: Завантажуємо обраний стан…
   error: Не вдалося завантажити цей стан. Оновіть сторінку й спробуйте знову.
+  room: Вітальня
+  driveway: В’їзд
+  panel: Панель керування
+  light: Освітлення
+  brightness: Яскравість
+  cooler: Знизити температуру
+  warmer: Підвищити температуру
   temperature: Бажана температура
   systems:
     - id: lighting
       label: Світло
       title: Інший настрій тієї самої кімнати.
-      text: Перейдіть від денного світла до м’якого вечірнього освітлення.
+      text: Перемкніть день на вечір і налаштуйте яскравість світла у вітальні.
       states: [{id: day, label: День, frame: living-day}, {id: evening, label: Вечір, frame: living-evening}]
     - id: shading
       label: Штори
@@ -51,12 +58,19 @@ en:
   stage_label: Interactive automation visualisation
   loading: Loading your chosen scene…
   error: This scene could not load. Please reload the page and try again.
+  room: Living room
+  driveway: Driveway
+  panel: Control panel
+  light: Lights
+  brightness: Brightness
+  cooler: Lower temperature
+  warmer: Raise temperature
   temperature: Target temperature
   systems:
     - id: lighting
       label: Lighting
       title: A different mood in the same room.
-      text: Move from daylight to soft, layered evening lighting.
+      text: Switch from day to evening and adjust the brightness in the living room.
       states: [{id: day, label: Day, frame: living-day}, {id: evening, label: Evening, frame: living-evening}]
     - id: shading
       label: Curtains

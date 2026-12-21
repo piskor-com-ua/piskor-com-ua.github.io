@@ -1,10 +1,10 @@
 .not-found-page{min-height:100svh;display:flex;flex-direction:column}
 .not-found-page .header{position:relative;flex-shrink:0}
-.not-found-page .logo{width:190px}
+
 .error-header-nav{display:flex;gap:28px;font-size:12px}
 .error-header-nav a{padding:16px 0}
 .error-header-nav a:hover,.error-sections a:hover,.error-footer a:hover{color:var(--mint)}
-.not-found-page .language a{display:grid;place-items:center;min-width:32px;min-height:44px;color:var(--muted)}
+.not-found-page .language a{display:grid;place-items:center;min-width:44px;min-height:44px;color:var(--muted)}
 .not-found-page .language a[aria-current]{color:var(--white);border-bottom:1px solid var(--mint)}
 .not-found-page main{flex:1;padding:0 var(--pad)}
 .error-intro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,6vw,100px);align-items:center;padding:clamp(64px,9vh,120px) 0}

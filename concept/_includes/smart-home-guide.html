@@ -17,11 +17,7 @@
 </head>
 <body class="guide">
   <a class="skip" href="#main">{{ copy.skip }}</a>
-  <header class="header">
-    <a class="logo" href="{{ base }}/"><img src="/assets/piskor-logo.png" width="420" height="80" alt="PISKOR Architect"></a>
-    <nav aria-label="{{ copy.nav_label }}"><a href="{{ service }}">{{ copy.service }}</a><a href="{{ base }}/portfolio/">{{ copy.portfolio }}</a><a href="#contact">{% if en %}Contact{% else %}Контакти{% endif %}</a></nav>
-    <div class="header-right"><div class="language"><a href="{{ page.uk_url }}" lang="uk" {% unless en %}aria-current="page"{% endunless %}>UA</a><span>/</span><a href="{{ page.en_url }}" lang="en" {% if en %}aria-current="page"{% endif %}>EN</a></div><a class="header-call" href="tel:+380974781005">+380 97 478 10 05 ↗</a></div>
-  </header>
+  {% include site-header.html %}
   <main id="main">
     <nav class="trail" aria-label="{% if en %}Breadcrumb{% else %}Навігаційний шлях{% endif %}">
       <a href="{{ base }}/">{{ copy.home }}</a> / <a href="{{ service }}">{{ copy.service }}</a> / <span aria-current="page">{{ page.crumb }}</span>
@@ -31,7 +27,7 @@
         <p class="eyebrow">PISKOR Architect</p>
         <h1>{{ page.heading }}</h1>
         <p>{{ page.lead }}</p>
-        <div class="actions"><a class="primary" href="#{{ anchor }}">{{ page.action }} ↓</a><a class="under" href="#contact">{{ page.request }}</a></div>
+        <div class="actions"><a class="primary ui-action" href="#{{ anchor }}">{{ page.action }} <span aria-hidden="true">↓</span></a><a class="ui-secondary" href="#contact">{{ page.request }} <span aria-hidden="true">↓</span></a></div>
       </div>
       <figure>{% include smart-home-plan.html %}<figcaption><strong>{{ page.heroLabel }}</strong> {{ page.heroText }}</figcaption></figure>
     </div>
@@ -68,9 +64,9 @@
       <div><h2 id="faq">{% if en %}Common questions{% else %}Часті запитання{% endif %}</h2><a class="under" href="{{ service }}{{ next }}">{{ page.other }} ↗</a></div>
       <div>{% for question in page.questions %}<details><summary>{{ question[0] }}</summary><p>{{ question[1] }}</p></details>{% endfor %}</div>
     </section>
-    <section class="pair" id="contact" aria-labelledby="contact-title">
+    <section class="pair ui-contact" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">{{ page.contact }}</h2>
-      <div><p>{{ page.contactText }}</p><div class="actions"><a class="primary" href="https://wa.me/380974781005" target="_blank" rel="noopener">{{ page.request }} ↗</a><a href="tel:+380974781005">+380 97 478 10 05</a></div></div>
+      <div><p>{{ page.contactText }}</p><div class="actions"><a class="ui-phone" href="tel:+380974781005">+380 97 478 10 05 <span aria-hidden="true">↗</span></a><a class="primary ui-chat" href="https://wa.me/380974781005" target="_blank" rel="noopener"><img src="/assets/whatsapp.svg" width="22" height="22" alt="" loading="lazy" decoding="async">{{ page.request }} <span aria-hidden="true">↗</span></a></div></div>
     </section>
   </main>
   <footer class="footer"><div class="footer-top"><a class="logo" href="{{ base }}/"><img src="/assets/piskor-logo.png" width="420" height="80" alt="PISKOR Architect" loading="lazy"></a><a class="under" href="{{ service }}">{{ copy.service }} ↗</a></div><div class="footer-bottom"><span>© 2026 PISKOR Architect</span><span>{{ page.crumb }}</span></div></footer>

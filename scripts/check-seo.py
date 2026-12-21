@@ -80,6 +80,7 @@ for route, lang in routes.items():
     crawl_links[route] = destinations
 for old in ['lviv-apartment.html', 'lviv-apartment-en.html']:
     assert not (Path('_site') / old).exists(), old
+project_names = {p['url']: p['name'] for p in json.loads(Path('_site/project-catalog.json').read_text())['projects']}
 for path in Path('_site').rglob('*.html'):
     text = path.read_text()
     parsed = Page(text)
@@ -92,8 +93,13 @@ for path in Path('_site').rglob('*.html'):
     types = {node['@type'] for node in graphs[0]['@graph']}
     assert {'Organization', 'WebSite'} <= types, path
     assert 'VideoObject' not in types, f'Unexpected video structured data: {path}'
-    if path in (Path('_site/portfolio/index.html'), Path('_site/en/portfolio/index.html')):
-        prefix = '/en' if path.parent.parent.name == 'en' else ''
+    if 'portfolio' in path.parts:
+        canonical, = (a['href'] for tag, a in parsed.tags if tag == 'link' and a.get('rel') == 'canonical')
+        trail, = (n['itemListElement'] for n in graphs[0]['@graph'] if n['@type'] == 'BreadcrumbList')
+        assert trail[-1]['item'] == canonical, path
+        if path.parent.name.isdigit():
+            assert len(trail) == 3 and trail[-1]['name'] == path.parent.name, path
+    if 'CollectionPage' in types:
         collection, = (node for node in graphs[0]['@graph'] if node['@type'] == 'CollectionPage')
         description, = (a['content'] for t, a in parsed.tags if t == 'meta' and a.get('name') == 'description')
         assert collection['description'] == description, path
@@ -102,6 +108,8 @@ for path in Path('_site').rglob('*.html'):
         assert listing['numberOfItems'] == len(cards) > 0, path
         assert [item['url'] for item in listing['itemListElement']] == [
             'https://piskor.com.ua' + href for href in cards], path
+    if path in (Path('_site/portfolio/index.html'), Path('_site/en/portfolio/index.html')):
+        prefix = '/en' if path.parent.parent.name == 'en' else ''
         for topic in ('/private-house-architecture/#projects', '/interior-design/#lviv-projects',
                       '/commercial-interiors/#projects', '/portfolio/2026/briukhovychi-house/#smart-home-systems'):
             href = prefix + topic
@@ -123,6 +131,8 @@ for path in Path('_site').rglob('*.html'):
         assert {'CollectionPage', 'BreadcrumbList'} <= types, path
     elif 'portfolio' in path.parts:
         assert {'CreativeWork', 'BreadcrumbList'} <= types, path
+        work, = (n for n in graphs[0]['@graph'] if n['@type'] == 'CreativeWork')
+        assert work['url'] == canonical and work['alternateName'] == project_names[urlsplit(canonical).path], path
 robots_text = Path('_site/robots.txt').read_text()
 robots = RobotFileParser()
 robots.parse(robots_text.splitlines())

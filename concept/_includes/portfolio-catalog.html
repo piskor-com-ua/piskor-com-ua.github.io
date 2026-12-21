@@ -12,7 +12,7 @@
 {% unless page.year %}<style>
 {% for group in year_groups %}{% assign year_id = group.name | default: 'undated' %}
 main:has(#year-{{ year_id }}:target) .catalog-years a[href="#year-{{ year_id }}"]{% unless forloop.last %},{% endunless %}
-{% endfor %}{background:#dfe7dc;color:#142b2b}
+{% endfor %}{background:var(--active-fill);color:var(--deep);box-shadow:var(--active-shadow)}
 </style>{% endunless %}
 {% if page.catalog_topics %}<style>
 .catalog-intro{display:flex;gap:24px 48px;justify-content:space-between;align-items:end;margin-top:28px}

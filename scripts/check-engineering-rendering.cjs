@@ -104,6 +104,9 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
         await level.press('End');
         if (width > 900) {
           const fold = demo.locator('.room-fold');
+          assert.equal(await fold.getAttribute('aria-controls'), 'room-controls');
+          assert.equal(await demo.locator('#room-controls').count(), 1);
+          assert.ok(await level.evaluate(node => document.getElementById('room-controls').contains(node)));
           await fold.click();
           assert.equal(await fold.getAttribute('aria-expanded'), 'false');
           assert.ok(await level.evaluate(node => Boolean(node.closest('[inert]'))));

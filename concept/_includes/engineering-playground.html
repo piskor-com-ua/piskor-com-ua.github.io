@@ -6,7 +6,7 @@
     {% for frame in site.data.engineering_demo.frames %}{% assign frame_alt = demo.alts[frame.id] %}<div class="engineering-demo-frame{% if forloop.first %} is-active{% endif %}" data-demo-frame="{{ frame.id }}">{% include engineering-image.html image=frame.image alt=frame_alt priority=forloop.first full_width=1536 demo=true sizes='(max-width: 700px) calc(100vw - 48px), 91vw' %}</div>{% endfor %}
     <div class="engineering-thermostat-screen" aria-hidden="true"><output data-thermostat><span class="thermostat-comfort">22°</span><span class="thermostat-eco">18°</span></output><span class="thermostat-indicator"></span></div>
   </div>
-  <button class="room-fold" type="button" hidden aria-expanded="true" aria-label="{{ demo.panel }}" aria-controls="{% for system in demo.systems %}panel-{{ system.id }}{% unless forloop.last %} {% endunless %}{% endfor %}"></button>
+  <button class="room-fold" type="button" hidden aria-expanded="true" aria-label="{{ demo.panel }}" aria-controls="room-controls"></button>
   <div id="room-controls">
     {% for system in demo.systems %}
     <fieldset class="engineering-mode-controls" id="controls-{{ system.id }}">

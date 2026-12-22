@@ -29,6 +29,7 @@ CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^
 BODY = re.compile(r'<body\b[^>]*>', re.I)
 BODY_END = re.compile(r'</body\s*>', re.I)
 SCOPED_UK_ANNUAL_CATALOGS = frozenset({
+    'portfolio/2024/index.html',
     'portfolio/2025/index.html',
     'portfolio/2026/index.html',
 })

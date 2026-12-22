@@ -4,6 +4,7 @@ const { execFileSync } = require('node:child_process');
 
 module.exports = async function checkNativeFonts(browser, origin) {
   const externalCriticalRoutes = new Map([
+    ['/portfolio/', 'catalog-uk-critical-'],
     ['/en/portfolio/2020/dolce-flower-lviv/', 'dolce-en-critical-'],
     ['/en/portfolio/2023/avalon-holiday-apartment/', 'avalon-en-critical-'],
     ['/en/portfolio/2020/sholts-restaurant-drohobych/', 'sholts-en-critical-'],
@@ -57,7 +58,6 @@ module.exports = async function checkNativeFonts(browser, origin) {
   const inlineRoutes = new Set([
     '/', '/en/',
     '/portfolio/2020/shenc-park-yavoriv/',
-    '/portfolio/',
     '/en/portfolio/',
     ...annualInlineRoutes,
     '/en/portfolio/2022/zabava-restaurant-sambir/',
@@ -127,6 +127,10 @@ module.exports = async function checkNativeFonts(browser, origin) {
             assert.ok(critical.every(face => face.inline === preload.href), route + ': preload does not match both faces');
           } else {
             assert.deepEqual(result.preloads, [], route + ': inline font must not retain an unused preload');
+          }
+          if (route === '/portfolio/') {
+            const file = new URL(result.preloads[0].href, origin).pathname;
+            assert.deepEqual(fonts.filter(path => path === file), [file], 'Fetch the shared catalog font once');
           }
           for (const weight of ['300', '400']) {
             const fallback = faces.filter(face => face.weight === weight && !face.inline);

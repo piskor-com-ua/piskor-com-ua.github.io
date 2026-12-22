@@ -90,6 +90,22 @@ def _mobile_cover(output, html, image, *, quality, max_bytes):
     return payload
 
 
+def _preload_uk_catalog_font(output, html, font, cover_preload):
+    """Reuse the same font for both weights without embedding two copies in the catalog."""
+    inline = asset_data_uri('font/woff2', font)
+    if html.count(inline) != 2 or not cover_preload or html.count(cover_preload) != 1:
+        raise ValueError('Expected the Ukrainian catalog cover preload and two Roboto faces')
+    digest = sha256(font).hexdigest()[:12]
+    path = f'assets/fonts/catalog-uk-critical-{digest}.woff2'
+    target = output / path
+    if target.exists() and target.read_bytes() != font:
+        raise ValueError('Ukrainian catalog font hash collision')
+    target.write_bytes(font)
+    url = f'/{path}?v={digest}'
+    hint = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{url}">'
+    return html.replace(inline, url).replace(cover_preload, cover_preload + hint, 1)
+
+
 def _optimize_catalog(output, page, language, *, annual=False):
     html = page.read_text()
     validate_page_inline_scripts(output, page, html)
@@ -149,7 +165,9 @@ def _optimize_catalog(output, page, language, *, annual=False):
     title = consent_copy(controller, language, has_notice=False)['title']
     regular = set(map(ord, unescape(' '.join(eyebrows).upper()) + ' ' + title))
     text = critical_characters(font_scope, controller, language, has_notice=False)
-    html, _, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
+    html, font, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
+    if relative == UK_CATALOG:
+        html = _preload_uk_catalog_font(output, html, font, compact_preload)
     # Both logo pictures must use the same lossless source.
     logo = f'/{LOGO}?v={sha256((output / LOGO).read_bytes()).hexdigest()[:12]}'
     if html.count(f'srcset="{logo}"') != 2:

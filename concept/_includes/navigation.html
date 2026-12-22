@@ -12,7 +12,19 @@
       links[next].focus();
     }
   });
-  function sync() {
+{% if page.catalog and page.year %}  function revealYear() {
+    const active = document.querySelector('.catalog-years a[aria-current="page"]');
+    if (!active) return;
+    const row = active.parentElement;
+    const link = active.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    if (link.left < bounds.left || link.right > bounds.right) {
+      row.scrollLeft += link.left - bounds.left + (link.width - row.clientWidth) / 2;
+    }
+  }
+  document.addEventListener('DOMContentLoaded', revealYear);
+  addEventListener('resize', revealYear);
+{% else %}  function sync() {
     for (const link of document.querySelectorAll('#app .nav a, .catalog-years a')) {
       if (location.hash && link.hash === location.hash) link.setAttribute('aria-current','location');
       else link.removeAttribute('aria-current');
@@ -23,5 +35,5 @@
   document.addEventListener('click', event => {
     if (event.target.closest('#app a[href^="#"], #app [data-lang]')) requestAnimationFrame(sync);
   });
-})();
+{% endif %}})();
 </script>

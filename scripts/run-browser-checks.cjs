@@ -48,6 +48,30 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
     await require('./check-home-automation.cjs')(browser, origin);
     const catalogRendering = await checkCatalogRendering(browser, origin);
     const compatibilityPages = await checkCompatibilityPages(browser, origin);
+    for (const [prefix, width, javaScriptEnabled] of [['', 320, true], ['/en', 390, true], ['/en', 1440, false]]) {
+      const archive = await browser.newPage({ viewport: { width, height: 900 }, javaScriptEnabled });
+      try {
+        const root = prefix + '/portfolio/';
+        await archive.goto(origin + root + '2020/');
+        const current = archive.locator('.catalog-years a[aria-current="page"]');
+        assert.equal(await current.textContent(), '2020');
+        if (javaScriptEnabled) {
+          await archive.evaluate(() => document.fonts.ready);
+          assert.ok(await current.evaluate(link => {
+            const row = link.parentElement.getBoundingClientRect();
+            const rect = link.getBoundingClientRect();
+            return rect.left >= row.left && rect.right <= row.right;
+          }), 'Current year must be visible in the scrolling row');
+        }
+        const next = archive.locator('.catalog-years a[href="' + root + '2025/"]');
+        await next.focus();
+        await Promise.all([archive.waitForURL(origin + root + '2025/'), next.press('Enter')]);
+        assert.equal(await current.textContent(), '2025');
+        assert.equal(await archive.locator('.catalog-year-group').getAttribute('id'), 'year-2025');
+      } finally {
+        await archive.close();
+      }
+    }
     const preloadChecks = [];
     for (const [route, width, deviceScaleFactor] of [
       ['/portfolio/', 390, 2], ['/en/portfolio/', 390, 2],

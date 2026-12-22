@@ -81,7 +81,10 @@ SCOPED_STYLE_CONTROLLERS = frozenset({
 })
 # Changing a reviewed controller requires rechecking its dynamic class states.
 # Unknown revisions safely retain complete CSS, including computed assignments.
-NAVIGATION_SHA256 = '5bc0f1e507c29c928ef8d4da46bf6bd52eff649ae735c2528a7945e1d821453f'
+NAVIGATION_SHA256 = frozenset({
+    '5bc0f1e507c29c928ef8d4da46bf6bd52eff649ae735c2528a7945e1d821453f',  # hash links
+    'ae95fd2f166867ac25753c68c8bc968421e0a8caa1fcf19eaac49ce801ead4a6',  # annual catalog links
+})
 SCOPED_CONTROLLER_SHA256 = {
     'analytics-consent.js': 'd6ab73acf6feb4033832c9e9813e12207eddbac38e34a2ae9ea0a0839b3141db',
     'agent-tools.js': 'df7313413ea89c038d733102cb2b0d09e2547c51294d1a98d18170ec3de11d72',
@@ -145,8 +148,8 @@ def _scoped_style_classes(output, page):
             continue
         if attrs.get('type', '').lower() in {'application/json', 'application/ld+json'}:
             continue
-        # The shared keyboard and hash navigation changes focus and aria-current only.
-        if not attrs and hashlib.sha256(body.strip().encode()).hexdigest() == NAVIGATION_SHA256:
+        # Reviewed navigation only changes focus, aria-current or the year row scroll position.
+        if not attrs and hashlib.sha256(body.strip().encode()).hexdigest() in NAVIGATION_SHA256:
             continue
         if 'data-consent-inline' in attrs:
             name = 'analytics-consent.js'
@@ -203,20 +206,13 @@ def inline_consent(output):
             if html.count(HERO_CONSENT_SLOT) != 1:
                 raise ValueError(f'Missing or duplicated interior hero consent slot: {page}')
             html = html.replace(HERO_CONSENT_SLOT, script, 1)
-        elif route == 'portfolio/index.html':
-            # Keep the opening heading and paragraph together before executing
-            # the fixed banner. Do not wait for all of the project cards.
+        elif route == 'portfolio/index.html' or route in SCOPED_UK_ANNUAL_CATALOGS:
+            # Keep the heading and intro together before the fixed consent notice.
+            intro = 'catalog-intro' if route == 'portfolio/index.html' else 'project-title-bottom'
             years = '<nav class="catalog-years"'
-            if html.count(years) != 1 or not html.index('class="catalog-intro"') < html.index(years) < html.index('<article'):
-                raise ValueError('Unexpected Ukrainian portfolio introduction')
+            if html.count(years) != 1 or not html.index(f'class="{intro}"') < html.index(years) < html.index('<article'):
+                raise ValueError(f'Unexpected Ukrainian portfolio introduction: {route}')
             html = html.replace(years, script + years, 1)
-        elif route in SCOPED_UK_ANNUAL_CATALOGS:
-            # The annual catalog has no year switcher. Show the fixed notice
-            # after the introduction, before parsing the inline AVIF and cards.
-            cards = '<div class="portfolio catalog-projects">'
-            if html.count(cards) != 1 or not html.index('class="project-title-bottom"') < html.index(cards) < html.index('<article'):
-                raise ValueError(f'Unexpected Ukrainian annual catalog introduction: {route}')
-            html = html.replace(cards, script + cards, 1)
         elif route in EARLY_CASE_CONSENT:
             # This fixed-position banner only needs the body and its own script
             # attributes. Let it paint with the opening view during HTML transfer.
@@ -296,8 +292,7 @@ def inline_catalog_styles(output):
     for page in pages:
         style = shared
         if page.relative_to(output).as_posix() in SCOPED_UK_ANNUAL_CATALOGS:
-            # Drop unused year-switcher styles before collecting Roboto glyphs.
-            # Its uppercase rule would otherwise duplicate casing for all copy.
+            # Keep the year controls and only the styles used on this route.
             classes = _scoped_style_classes(output, page)
             style = style_tag(prune_catalog_css(css, classes, prune_functional_ancestors=True))
         html, replaced = CATALOG_SHEET.subn(lambda _: style, page.read_text())

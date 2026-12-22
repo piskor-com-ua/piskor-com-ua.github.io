@@ -34,9 +34,10 @@ class FirstPaintTests(unittest.TestCase):
         css = '.catalog-years-label{text-transform:uppercase}.card:hover{color:red}'
         (self.root / 'catalog-bundle.css').write_text(css)
         link = '<link rel="stylesheet" href="/catalog-bundle.css">'
-        scoped = [self.root / f'portfolio/{year}/index.html' for year in (2025, 2026)]
+        scoped = [self.root / f'portfolio/{year}/index.html' for year in (2024, 2025, 2026)]
         shared = [self.root / path for path in (
-            'en/portfolio/2025/index.html', 'en/portfolio/2026/index.html', 'portfolio/2024/index.html')]
+            'en/portfolio/2024/index.html', 'en/portfolio/2025/index.html',
+            'en/portfolio/2026/index.html', 'portfolio/2023/index.html')]
         for page in scoped + shared:
             page.parent.mkdir(parents=True)
             page.write_text(link + '<a class="card">Project</a>')
@@ -58,7 +59,8 @@ class FirstPaintTests(unittest.TestCase):
 
     def test_annual_consent_follows_intro_only_for_reviewed_routes(self):
         (self.root / 'analytics-consent.js').write_text('document.body.dataset.test = true;')
-        for route in ('portfolio/2025/', 'portfolio/2026/', 'en/portfolio/2025/', 'portfolio/2024/'):
+        reviewed = ('portfolio/2024/', 'portfolio/2025/', 'portfolio/2026/')
+        for route in (*reviewed, 'en/portfolio/2024/', 'en/portfolio/2025/', 'portfolio/2023/'):
             page = self.root / route / 'index.html'
             page.parent.mkdir(parents=True)
             page.write_text('<body><section><div class="project-title-bottom">Intro</div></section>'
@@ -70,7 +72,7 @@ class FirstPaintTests(unittest.TestCase):
             self.assertEqual(html.count('data-consent-inline'), 1)
             self.assertLess(html.index('</section>'), html.index('data-consent-inline'))
             self.assertEqual(html.index('data-consent-inline') < html.index('<nav'),
-                             route in ('portfolio/2025/', 'portfolio/2026/'), route)
+                             route in reviewed, route)
 
     def test_consent_inlining_fails_closed_when_page_has_no_body_end(self):
         (self.root / 'analytics-consent.js').write_text('document.body.dataset.test = true;')

@@ -10,7 +10,7 @@ import re
 from PIL import Image
 from agent_catalog import Document
 from first_paint import (ENGINEERING_INLINE_PAGES, SMART_GUIDE_SCOPES, HOME_INLINE_PAGES,
-                         HOME_INLINE_MARKER, PAGE_INLINE_MARKER, UK_2026_CATALOG,
+                         HOME_INLINE_MARKER, PAGE_INLINE_MARKER, SCOPED_UK_ANNUAL_CATALOGS,
                          page_critical_profile, validate_home_inline_scripts, validate_page_inline_scripts)
 from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
@@ -55,11 +55,13 @@ assert (output / 'llms.txt').read_text().startswith('# PISKOR Architect\n')
 assert all('https://piskor.com.ua' + p['url'] in (output / 'llms.txt').read_text() for p in catalog['projects'])
 
 expected_catalog_orders = {}
+catalog_years = {}
 for language, prefix in [('uk', ''), ('en', 'en/')]:
     localized = [project for project in catalog['projects'] if project['language'] == language]
     # Sort a composite unique key; never depend on a second sort preserving ties.
     ordered = sorted(localized, key=lambda project: (project['year'], project['id']), reverse=True)
     expected_catalog_orders[prefix + 'portfolio/index.html'] = [project['id'] for project in ordered]
+    catalog_years[prefix] = sorted({str(project['year']) for project in ordered}, reverse=True)
     for year in {project['year'] for project in ordered}:
         expected_catalog_orders[prefix + 'portfolio/' + str(year) + '/index.html'] = [
             project['id'] for project in ordered if project['year'] == year]
@@ -209,10 +211,18 @@ for page in output.rglob('*.html'):
         assert len(styles) == 1, str(page) + ': missing shared inline catalog styles'
         fonts = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
         compact = relative in CATALOG_FIRST_PAINT_PROFILES
-        if relative == UK_2026_CATALOG:
+        prefix = 'en/' if relative.startswith('en/') else ''
+        if relative != prefix + 'portfolio/index.html':
+            nav, = root.find(lambda n: n.tag == 'nav' and n.has_class('catalog-years'))
+            years = nav.find(lambda n: n.tag == 'a')
+            assert [(a.text().strip(), a.attrs.get('href')) for a in years] == [
+                (year, f'/{prefix}portfolio/{year}/') for year in catalog_years[prefix]], relative
+            assert [(a.text().strip(), a.attrs['aria-current']) for a in years if 'aria-current' in a.attrs] == [
+                (page.parent.name, 'page')], relative
+            assert '.catalog-years-label{' in html and '.catalog-years a[aria-current]' in html, relative
+        if relative in SCOPED_UK_ANNUAL_CATALOGS:
             intro = html.index('class="project-title-bottom"')
-            assert html.index('</section>', intro) < html.index('data-consent-inline') < html.index('class="portfolio catalog-projects"')
-            assert '.catalog-years-label{' not in html, 'Unused year switcher changes the annual catalog font subset'
+            assert html.index('</section>', intro) < html.index('data-consent-inline') < html.index('class="catalog-years"')
         if relative == EN_2024:
             assert len(fonts) == 1 and 'crossorigin' in fonts[0].attrs
             assert fonts[0].attrs.get('fetchpriority') == 'high'

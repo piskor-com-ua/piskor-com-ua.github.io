@@ -176,6 +176,8 @@ async function checkStyles(browser, origin) {
     }
     await Promise.all([worker(), worker(), worker()]);
   } finally {
+    // Let in-flight image handlers finish before closing their API responses.
+    await context.unrouteAll({ behavior: 'wait' });
     await context.close();
   }
   observed.sort((a, b) => a.url.localeCompare(b.url));

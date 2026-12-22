@@ -30,29 +30,47 @@ class FirstPaintTests(unittest.TestCase):
         self.assertLess(result.index('document.body'), result.index('</body>'))
         self.assertEqual(inline_consent(self.root), 0)
 
-    def test_uk_2026_scopes_year_styles_before_font_collection(self):
+    def test_reviewed_uk_catalogs_scope_year_styles_before_font_collection(self):
         css = '.catalog-years-label{text-transform:uppercase}.card:hover{color:red}'
         (self.root / 'catalog-bundle.css').write_text(css)
         link = '<link rel="stylesheet" href="/catalog-bundle.css">'
-        annual = self.root / 'portfolio/2026/index.html'
-        annual.parent.mkdir(parents=True)
+        scoped = [self.root / f'portfolio/{year}/index.html' for year in (2025, 2026)]
+        shared = [self.root / path for path in (
+            'en/portfolio/2025/index.html', 'en/portfolio/2026/index.html', 'portfolio/2024/index.html')]
+        for page in scoped + shared:
+            page.parent.mkdir(parents=True)
+            page.write_text(link + '<a class="card">Project</a>')
         index = self.root / 'portfolio/index.html'
         index.write_text(link + '<span class="catalog-years-label">За роками</span>')
-        english = self.root / 'en/portfolio/2026/index.html'
-        english.parent.mkdir(parents=True)
-        for page in (annual, english):
-            page.write_text(link + '<a class="card">Project</a>')
-        self.assertEqual(inline_catalog_styles(self.root), 3)
-        self.assertNotIn('.catalog-years-label', annual.read_text())
-        self.assertIn('.card:hover', annual.read_text())
-        for page in (index, english):
+        self.assertEqual(inline_catalog_styles(self.root), len(scoped) + len(shared) + 1)
+        for page in scoped:
+            self.assertNotIn('.catalog-years-label', page.read_text())
+            self.assertIn('.card:hover', page.read_text())
+        for page in [index, *shared]:
             self.assertIn(css, page.read_text())
 
         # Unreviewed code may construct classes dynamically.
+        annual = scoped[0]
         annual.write_text(link + '<script>init()</script><a class="card">Project</a>')
         index.write_text(link + '<span class="catalog-years-label">За роками</span>')
         inline_catalog_styles(self.root)
         self.assertIn(css, annual.read_text())
+
+    def test_annual_consent_follows_intro_only_for_reviewed_routes(self):
+        (self.root / 'analytics-consent.js').write_text('document.body.dataset.test = true;')
+        for route in ('portfolio/2025/', 'portfolio/2026/', 'en/portfolio/2025/', 'portfolio/2024/'):
+            page = self.root / route / 'index.html'
+            page.parent.mkdir(parents=True)
+            page.write_text('<body><section><div class="project-title-bottom">Intro</div></section>'
+                            '<nav class="catalog-years"></nav>'
+                            '<div class="portfolio catalog-projects"><article>Project</article></div>'
+                            '<script src="/analytics-consent.js" data-measurement-id="G-ABC"></script></body>')
+            self.assertEqual(inline_consent(self.root), 1)
+            html = page.read_text()
+            self.assertEqual(html.count('data-consent-inline'), 1)
+            self.assertLess(html.index('</section>'), html.index('data-consent-inline'))
+            self.assertEqual(html.index('data-consent-inline') < html.index('<nav'),
+                             route in ('portfolio/2025/', 'portfolio/2026/'), route)
 
     def test_consent_inlining_fails_closed_when_page_has_no_body_end(self):
         (self.root / 'analytics-consent.js').write_text('document.body.dataset.test = true;')
@@ -402,12 +420,16 @@ class FirstPaintTests(unittest.TestCase):
     def test_reviewed_navigation_allows_scoping_only_for_exact_script(self):
         (self.root / 'shared.css').write_text('.project-page{color:red}.future-state{color:blue}')
         navigation = Path('concept/_includes/navigation.html').read_text()
-        page = self.scoped_case(navigation)
-        inline_page_styles(self.root)
-        self.assertNotIn('.future-state', page.read_text())
-        page = self.scoped_case(navigation.replace('</script>', 'extra();</script>'))
-        inline_page_styles(self.root)
-        self.assertIn('.future-state', page.read_text())
+        start, branches = navigation.split('{% if page.catalog and page.year %}')
+        branches, end = branches.split('{% endif %}')
+        for branch in branches.split('{% else %}'):
+            script = start + branch + end
+            page = self.scoped_case(script)
+            inline_page_styles(self.root)
+            self.assertNotIn('.future-state', page.read_text())
+            page = self.scoped_case(script.replace('</script>', 'extra();</script>'))
+            inline_page_styles(self.root)
+            self.assertIn('.future-state', page.read_text())
 
     def test_case_scope_unknown_controller_keeps_complete_stylesheet(self):
         css = '.zabava-restaurant-sambir-page{color:red}.future-state{color:blue}'

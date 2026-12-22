@@ -28,7 +28,12 @@ CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js
 CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^"\']*)?["\'][^>]*>', re.I)
 BODY = re.compile(r'<body\b[^>]*>', re.I)
 BODY_END = re.compile(r'</body\s*>', re.I)
-SCOPED_UK_ANNUAL_CATALOGS = frozenset({
+SCOPED_ANNUAL_CATALOGS = frozenset({
+    'en/portfolio/2020/index.html',
+    'en/portfolio/2022/index.html',
+    'en/portfolio/2025/index.html',
+    'portfolio/2020/index.html',
+    'portfolio/2021/index.html',
     'portfolio/2024/index.html',
     'portfolio/2025/index.html',
     'portfolio/2026/index.html',
@@ -207,11 +212,11 @@ def inline_consent(output):
             if html.count(HERO_CONSENT_SLOT) != 1:
                 raise ValueError(f'Missing or duplicated interior hero consent slot: {page}')
             html = html.replace(HERO_CONSENT_SLOT, script, 1)
-        elif route == 'portfolio/index.html' or route in SCOPED_UK_ANNUAL_CATALOGS:
+        elif route == 'portfolio/index.html' or route in SCOPED_ANNUAL_CATALOGS:
             # Keep the heading and intro together before the fixed consent notice.
             panel = '<div class="catalog-navigation">'
             if html.count(panel) != 1 or not html.index('class="catalog-intro"') < html.index(panel) < html.index('<article'):
-                raise ValueError(f'Unexpected Ukrainian portfolio introduction: {route}')
+                raise ValueError(f'Unexpected portfolio introduction: {route}')
             html = html.replace(panel, script + panel, 1)
         elif route in EARLY_CASE_CONSENT:
             # This fixed-position banner only needs the body and its own script
@@ -291,7 +296,7 @@ def inline_catalog_styles(output):
     count = 0
     for page in pages:
         style = shared
-        if page.relative_to(output).as_posix() in SCOPED_UK_ANNUAL_CATALOGS:
+        if page.relative_to(output).as_posix() in SCOPED_ANNUAL_CATALOGS:
             # Keep the year controls and only the styles used on this route.
             classes = _scoped_style_classes(output, page)
             style = style_tag(prune_catalog_css(css, classes, prune_functional_ancestors=True))

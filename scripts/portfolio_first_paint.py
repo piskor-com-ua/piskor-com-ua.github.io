@@ -12,7 +12,7 @@ from case_minification import minify_fragment
 from catalog_css import catalog_classes, prune_catalog_css
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from deferred_mobile_media import SCRIPT_MARKER
-from first_paint import SCOPED_UK_ANNUAL_CATALOGS, _scoped_style_classes, generated_root, validate_page_inline_scripts
+from first_paint import SCOPED_ANNUAL_CATALOGS, _scoped_style_classes, generated_root, validate_page_inline_scripts
 from interior_first_paint import embed_critical_asset
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
 from mobile_lcp_cover_delivery import _attributes, _catalog_cover_tags, _replace_attribute
@@ -30,7 +30,6 @@ ASPECT = 1.42
 QUALITY = 38
 PREVIOUS_UK_COVER_QUALITY = 26
 MAIN_COVER_QUALITY = 23
-EN_2024_COVER_QUALITY = 32
 MAX_COVER_BYTES = 12_000
 ANNUAL_MAX_COVER_BYTES = 16_384
 LOGO = 'assets/responsive/piskor-logo.webp'
@@ -38,6 +37,13 @@ LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
 UK_CATALOG = 'portfolio/index.html'
 EN_CATALOG = 'en/portfolio/index.html'
 EN_2024 = 'en/portfolio/2024/index.html'
+# These archives have larger first-screen payloads. Keep the same 640px
+# crop and original high-density candidates, and retain the previous AVIF.
+ANNUAL_COVER_QUALITY = {
+    'portfolio/2020/index.html': 30,
+    'portfolio/2021/index.html': 30,
+    EN_2024: 32,
+}
 # Old cached documents still reference these content-addressed URLs.
 RETAINED_CATALOG_ASSETS = {
     'assets/fonts/catalog-en-2024-critical-ee2c659992f4.woff2': 'retained-fonts',
@@ -95,7 +101,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
     if original.get('media') != '(max-width: 700px)' or _attributes(preload).get('media') != original['media']:
         raise ValueError('Portfolio mobile and desktop candidate breakpoints changed')
     previous_quality = PREVIOUS_UK_COVER_QUALITY if language == 'uk' and not annual else QUALITY
-    quality = MAIN_COVER_QUALITY if not annual else EN_2024_COVER_QUALITY if relative == EN_2024 else QUALITY
+    quality = ANNUAL_COVER_QUALITY.get(relative, QUALITY) if annual else MAIN_COVER_QUALITY
     max_bytes = ANNUAL_MAX_COVER_BYTES if annual else MAX_COVER_BYTES
     # Retain the previous content-addressed AVIF for cached pages.
     for q in dict.fromkeys((previous_quality, quality)):
@@ -130,7 +136,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
         if not first:
             raise ValueError('Missing first Ukrainian portfolio year')
         font_scope = html[:first.end()]
-    if relative == UK_CATALOG or relative in SCOPED_UK_ANNUAL_CATALOGS:
+    if relative == UK_CATALOG or relative in SCOPED_ANNUAL_CATALOGS:
         # Apply the year label's CSS casing to the font input only. This avoids
         # pulling uppercase versions of unrelated body glyphs into Roboto.
         font_scope, labels = re.subn(r'(<span class="catalog-years-label">)([^<]+)',
@@ -138,13 +144,13 @@ def _optimize_catalog(output, page, language, *, annual=False):
         font_scope, rules = re.subn(r'(\.catalog-years-label\{[^{}]*?)text-transform:uppercase;?',
                                    r'\1', font_scope)
         if labels != 1 or rules != 1:
-            raise ValueError('Unexpected casing for the Ukrainian portfolio year label')
+            raise ValueError('Unexpected casing for the portfolio year label')
     eyebrows = re.findall(r'<p class="eyebrow [^"]*">([^<]+)</p>', font_scope)
     title = consent_copy(controller, language, has_notice=False)['title']
     regular = set(map(ord, unescape(' '.join(eyebrows).upper()) + ' ' + title))
     text = critical_characters(font_scope, controller, language, has_notice=False)
     html, _, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
-    # One cached low-priority request for both lossless logo pictures.
+    # Both logo pictures must use the same lossless source.
     logo = f'/{LOGO}?v={sha256((output / LOGO).read_bytes()).hexdigest()[:12]}'
     if html.count(f'srcset="{logo}"') != 2:
         raise ValueError('Portfolio logo sources do not match the versioned asset')
@@ -153,9 +159,14 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html, logos = re.subn(logo_image, r'\1 fetchpriority="low"\2', html)
     if logos != 2:
         raise ValueError('Unexpected number of portfolio logo images')
-    logo_preload = (f'<link rel="preload" as="image" href="{logo}" type="image/webp" fetchpriority="low" '
-                    f'{LOGO_PRELOAD_MARKER}>')
-    html = html.replace('<style data-catalog-styles', logo_preload + '<style data-catalog-styles', 1)
+    if relative == UK_CATALOG:
+        # Keep the first card as the only image request on a small phone.
+        inline_logo = asset_data_uri('image/webp', (output / LOGO).read_bytes())
+        html = html.replace(f'srcset="{logo}"', f'srcset="{inline_logo}"')
+    else:
+        logo_preload = (f'<link rel="preload" as="image" href="{logo}" type="image/webp" fetchpriority="low" '
+                        f'{LOGO_PRELOAD_MARKER}>')
+        html = html.replace('<style data-catalog-styles', logo_preload + '<style data-catalog-styles', 1)
     icon = r'<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0-9]+" sizes="any">'
     html, count = re.subn(icon, '', html)
     if count != 1:

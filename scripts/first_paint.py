@@ -28,7 +28,10 @@ CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js
 CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^"\']*)?["\'][^>]*>', re.I)
 BODY = re.compile(r'<body\b[^>]*>', re.I)
 BODY_END = re.compile(r'</body\s*>', re.I)
-UK_2026_CATALOG = 'portfolio/2026/index.html'
+SCOPED_UK_ANNUAL_CATALOGS = frozenset({
+    'portfolio/2025/index.html',
+    'portfolio/2026/index.html',
+})
 EARLY_CASE_CONSENT = frozenset({
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
@@ -207,12 +210,12 @@ def inline_consent(output):
             if html.count(years) != 1 or not html.index('class="catalog-intro"') < html.index(years) < html.index('<article'):
                 raise ValueError('Unexpected Ukrainian portfolio introduction')
             html = html.replace(years, script + years, 1)
-        elif route == UK_2026_CATALOG:
+        elif route in SCOPED_UK_ANNUAL_CATALOGS:
             # The annual catalog has no year switcher. Show the fixed notice
             # after the introduction, before parsing the inline AVIF and cards.
             cards = '<div class="portfolio catalog-projects">'
             if html.count(cards) != 1 or not html.index('class="project-title-bottom"') < html.index(cards) < html.index('<article'):
-                raise ValueError('Unexpected Ukrainian 2026 catalog introduction')
+                raise ValueError(f'Unexpected Ukrainian annual catalog introduction: {route}')
             html = html.replace(cards, script + cards, 1)
         elif route in EARLY_CASE_CONSENT:
             # This fixed-position banner only needs the body and its own script
@@ -292,7 +295,7 @@ def inline_catalog_styles(output):
     count = 0
     for page in pages:
         style = shared
-        if page.relative_to(output).as_posix() == UK_2026_CATALOG:
+        if page.relative_to(output).as_posix() in SCOPED_UK_ANNUAL_CATALOGS:
             # Drop unused year-switcher styles before collecting Roboto glyphs.
             # Its uppercase rule would otherwise duplicate casing for all copy.
             classes = _scoped_style_classes(output, page)

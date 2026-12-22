@@ -10,7 +10,7 @@ import re
 from PIL import Image
 from agent_catalog import Document
 from first_paint import (ENGINEERING_INLINE_PAGES, SMART_GUIDE_SCOPES, HOME_INLINE_PAGES,
-                         HOME_INLINE_MARKER, PAGE_INLINE_MARKER, UK_2026_CATALOG,
+                         HOME_INLINE_MARKER, PAGE_INLINE_MARKER, SCOPED_UK_ANNUAL_CATALOGS,
                          page_critical_profile, validate_home_inline_scripts, validate_page_inline_scripts)
 from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
@@ -209,7 +209,7 @@ for page in output.rglob('*.html'):
         assert len(styles) == 1, str(page) + ': missing shared inline catalog styles'
         fonts = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
         compact = relative in CATALOG_FIRST_PAINT_PROFILES
-        if relative == UK_2026_CATALOG:
+        if relative in SCOPED_UK_ANNUAL_CATALOGS:
             intro = html.index('class="project-title-bottom"')
             assert html.index('</section>', intro) < html.index('data-consent-inline') < html.index('class="portfolio catalog-projects"')
             assert '.catalog-years-label{' not in html, 'Unused year switcher changes the annual catalog font subset'

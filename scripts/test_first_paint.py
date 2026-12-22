@@ -30,13 +30,14 @@ class FirstPaintTests(unittest.TestCase):
         self.assertLess(result.index('document.body'), result.index('</body>'))
         self.assertEqual(inline_consent(self.root), 0)
 
-    def test_reviewed_uk_catalogs_scope_year_styles_before_font_collection(self):
+    def test_reviewed_catalogs_scope_year_styles_before_font_collection(self):
         css = '.catalog-years-label{text-transform:uppercase}.card:hover{color:red}'
         (self.root / 'catalog-bundle.css').write_text(css)
         link = '<link rel="stylesheet" href="/catalog-bundle.css">'
-        scoped = [self.root / f'portfolio/{year}/index.html' for year in (2024, 2025, 2026)]
+        scoped = [self.root / f'portfolio/{year}/index.html' for year in (2020, 2021, 2024, 2025, 2026)]
+        scoped.extend(self.root / f'en/portfolio/{year}/index.html' for year in (2020, 2022, 2025))
         shared = [self.root / path for path in (
-            'en/portfolio/2024/index.html', 'en/portfolio/2025/index.html',
+            'en/portfolio/2024/index.html', 'en/portfolio/2023/index.html',
             'en/portfolio/2026/index.html', 'portfolio/2023/index.html')]
         for page in scoped + shared:
             page.parent.mkdir(parents=True)
@@ -59,8 +60,9 @@ class FirstPaintTests(unittest.TestCase):
 
     def test_annual_consent_follows_intro_only_for_reviewed_routes(self):
         (self.root / 'analytics-consent.js').write_text('document.body.dataset.test = true;')
-        reviewed = ('portfolio/2024/', 'portfolio/2025/', 'portfolio/2026/')
-        for route in (*reviewed, 'en/portfolio/2024/', 'en/portfolio/2025/', 'portfolio/2023/'):
+        reviewed = ('portfolio/2020/', 'portfolio/2021/', 'portfolio/2024/', 'portfolio/2025/', 'portfolio/2026/',
+                    'en/portfolio/2020/', 'en/portfolio/2022/', 'en/portfolio/2025/')
+        for route in (*reviewed, 'en/portfolio/2024/', 'en/portfolio/2026/', 'portfolio/2023/'):
             page = self.root / route / 'index.html'
             page.parent.mkdir(parents=True)
             page.write_text('<body><section><p class="catalog-intro">Intro</p></section>'

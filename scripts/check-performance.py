@@ -10,7 +10,7 @@ import re
 from PIL import Image
 from agent_catalog import Document
 from first_paint import (ENGINEERING_INLINE_PAGES, SMART_GUIDE_SCOPES, HOME_INLINE_PAGES,
-                         HOME_INLINE_MARKER, PAGE_INLINE_MARKER, SCOPED_UK_ANNUAL_CATALOGS,
+                         HOME_INLINE_MARKER, PAGE_INLINE_MARKER, SCOPED_ANNUAL_CATALOGS,
                          page_critical_profile, validate_home_inline_scripts, validate_page_inline_scripts)
 from zabava_gallery_delivery import validate_zabava_gallery
 from deferred_mobile_media import validate_deferred_mobile_media
@@ -220,12 +220,12 @@ for page in output.rglob('*.html'):
             assert [(a.text().strip(), a.attrs['aria-current']) for a in years if 'aria-current' in a.attrs] == [
                 (page.parent.name, 'page')], relative
             assert '.catalog-years-label{' in html and '.catalog-years a[aria-current]' in html, relative
-        if relative == UK_CATALOG or relative in SCOPED_UK_ANNUAL_CATALOGS:
+        if relative == UK_CATALOG or relative in SCOPED_ANNUAL_CATALOGS:
             intro = html.index('class="catalog-intro"')
             assert html.index('</section>', intro) < html.index('data-consent-inline') < html.index('class="catalog-navigation"')
         assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {
             '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
-        if relative == EN_2024:
+        if relative == EN_2024 or relative in SCOPED_ANNUAL_CATALOGS:
             faces = re.findall(r'data:font/woff2;base64,([A-Za-z0-9+/=]+)', html)
             assert len(faces) == 2 and faces[0] == faces[1], 'Share one inline Roboto subset'
             assert 'data-portfolio-lazy-agent-tools' in html and 'data-catalog-en-2024-agent-loader' not in html
@@ -236,7 +236,7 @@ for page in output.rglob('*.html'):
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
         assert len(root.find(lambda n: n.tag == 'source' and COVER_MARKER in n.attrs)) == int(compact), (
             str(page) + ': compact cover source must stay route-scoped')
-        assert len(preloads) == (3 if relative == UK_CATALOG else 2 if compact else 1), str(page) + ': unexpected catalog image preloads'
+        assert len(preloads) == (2 if compact else 1), str(page) + ': unexpected catalog image preloads'
         preload, = (node.attrs for node in preloads if 'data-catalog-cover-preload' in node.attrs)
         first_sources = pictures[0].find(lambda n: n.tag == 'source')
         assert len(first_sources) == (2 if compact else 1), str(page) + ': first-card source count'
@@ -274,10 +274,16 @@ for page in output.rglob('*.html'):
                 if relative == EN_2024:
                     digest = hashlib.sha256((output / 'assets/favicon-32.png').read_bytes()).hexdigest()[:12]
                     assert parse_qs(urlsplit(icon.attrs['href']).query) == {'v': [digest]}
-            logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
-            assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
-            assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo
-            assert logo.get('fetchpriority') == 'low'
+            if relative == UK_CATALOG:
+                assert LOGO_PRELOAD_MARKER not in html
+                logos = re.findall(r'srcset="data:image/webp;base64,([^"]+)"', html)
+                assert len(logos) == 2 and all(b64decode(data, validate=True) == (output / LOGO).read_bytes()
+                                               for data in logos)
+            else:
+                logo, = (node.attrs for node in preloads if LOGO_PRELOAD_MARKER in node.attrs)
+                assert urlsplit(logo['href']).path == f'/{LOGO}' and logo.get('type') == 'image/webp'
+                assert html.count(f'srcset="{logo["href"]}"') == 2 and 'media' not in logo
+                assert logo.get('fetchpriority') == 'low'
             logo_images = root.find(lambda n: n.tag == 'img' and urlsplit(n.attrs.get('src', '')).path
                                     == '/assets/piskor-logo.png')
             assert len(logo_images) == 2 and all(n.attrs.get('fetchpriority') == 'low' for n in logo_images)

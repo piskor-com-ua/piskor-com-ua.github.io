@@ -13,11 +13,10 @@ from deferred_mobile_media import (
 from mobile_lcp_cover_delivery import _attributes
 
 PORTFOLIO_PROFILES = {'portfolio/index.html': 'uk', 'en/portfolio/index.html': 'en'}
-# Measured annual routes with LCP risk on the first card, despite an eager
-# responsive image and matching preload. EN 2024 was reviewed on December 17.
+# Both languages use the same compact first-card pipeline for every published year.
 ANNUAL_CATALOG_PROFILES = {
     **{f'portfolio/{year}/index.html': 'uk' for year in range(2020, 2027)},
-    **{f'en/portfolio/{year}/index.html': 'en' for year in (2020, 2021, 2023, 2024, 2026)},
+    **{f'en/portfolio/{year}/index.html': 'en' for year in range(2020, 2027)},
 }
 CATALOG_FIRST_PAINT_PROFILES = PORTFOLIO_PROFILES | ANNUAL_CATALOG_PROFILES
 MODULE_ATTR = 'data-portfolio-pictures'

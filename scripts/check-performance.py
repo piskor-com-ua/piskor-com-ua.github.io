@@ -237,7 +237,8 @@ for page in output.rglob('*.html'):
             uri, descriptor = attrs['srcset'].split()
             assert descriptor == f'{WIDTH}w'
             if relative == UK_CATALOG:
-                assert html.index('data-consent-inline') < html.index('<main')
+                intro = html.index('class="catalog-intro"')
+                assert html.index('</section>', intro) < html.index('data-consent-inline') < html.index('class="catalog-years"')
                 hint, = (n.attrs for n in preloads if 'data-portfolio-compact-preload' in n.attrs)
                 assert (hint['media'], hint['type'], hint['fetchpriority'], hint['href']) == (
                     COMPACT_MEDIA, 'image/avif', 'high', uri)

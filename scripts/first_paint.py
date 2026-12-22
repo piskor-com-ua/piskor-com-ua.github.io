@@ -28,8 +28,7 @@ CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js
 CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^"\']*)?["\'][^>]*>', re.I)
 BODY = re.compile(r'<body\b[^>]*>', re.I)
 BODY_END = re.compile(r'</body\s*>', re.I)
-EARLY_MAIN_CONSENT = frozenset({
-    'portfolio/index.html',
+EARLY_CASE_CONSENT = frozenset({
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
 })
@@ -200,12 +199,19 @@ def inline_consent(output):
             if html.count(HERO_CONSENT_SLOT) != 1:
                 raise ValueError(f'Missing or duplicated interior hero consent slot: {page}')
             html = html.replace(HERO_CONSENT_SLOT, script, 1)
-        elif route in EARLY_MAIN_CONSENT:
+        elif route == 'portfolio/index.html':
+            # Keep the opening heading and paragraph together before executing
+            # the fixed banner. Do not wait for all of the project cards.
+            years = '<nav class="catalog-years"'
+            if html.count(years) != 1 or not html.index('class="catalog-intro"') < html.index(years) < html.index('<article'):
+                raise ValueError('Unexpected Ukrainian portfolio introduction')
+            html = html.replace(years, script + years, 1)
+        elif route in EARLY_CASE_CONSENT:
             # This fixed-position banner only needs the body and its own script
             # attributes. Let it paint with the opening view during HTML transfer.
             main = re.search(r'<main\b[^>]*\bid="main"[^>]*>', html)
             if not main:
-                raise ValueError(f'Missing expected main landmark: {page}')
+                raise ValueError(f'Missing expected case main landmark: {page}')
             html = html[:main.start()] + script + html[main.start():]
         else:
             html = BODY_END.sub(lambda body: script + body[0], html, count=1)

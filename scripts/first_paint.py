@@ -209,11 +209,10 @@ def inline_consent(output):
             html = html.replace(HERO_CONSENT_SLOT, script, 1)
         elif route == 'portfolio/index.html' or route in SCOPED_UK_ANNUAL_CATALOGS:
             # Keep the heading and intro together before the fixed consent notice.
-            intro = 'catalog-intro' if route == 'portfolio/index.html' else 'project-title-bottom'
-            years = '<nav class="catalog-years"'
-            if html.count(years) != 1 or not html.index(f'class="{intro}"') < html.index(years) < html.index('<article'):
+            panel = '<div class="catalog-navigation">'
+            if html.count(panel) != 1 or not html.index('class="catalog-intro"') < html.index(panel) < html.index('<article'):
                 raise ValueError(f'Unexpected Ukrainian portfolio introduction: {route}')
-            html = html.replace(years, script + years, 1)
+            html = html.replace(panel, script + panel, 1)
         elif route in EARLY_CASE_CONSENT:
             # This fixed-position banner only needs the body and its own script
             # attributes. Let it paint with the opening view during HTML transfer.
@@ -730,11 +729,6 @@ def validate_page_inline_scripts(output, page, html):
         if relative_path != AVALON_ROUTE or profile != 'case':
             raise ValueError('External case registration is restricted to Avalon EN')
         expected = externalize_registration(output, expected)
-    from portfolio_first_paint import EN_2024, EN_2024_AGENT_MARKER, externalize_en_2024_agent
-    if EN_2024_AGENT_MARKER in html:
-        if relative_path.as_posix() != EN_2024 or profile != 'catalog':
-            raise ValueError('Conditional tool registration is restricted to catalog 2024 EN')
-        expected = externalize_en_2024_agent(output, expected)
     if not before_end.endswith(expected):
         raise ValueError('Page inline source/hash/DOM-ready wrapper/body position differs')
     for attrs, ancestry, inert in _page_script_tags(html):

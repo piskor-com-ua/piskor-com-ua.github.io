@@ -14,27 +14,21 @@
 main:has(#year-{{ year_id }}:target) .catalog-years a[href="#year-{{ year_id }}"]{% unless forloop.last %},{% endunless %}
 {% endfor %}{background:var(--active-fill);color:var(--deep);box-shadow:var(--active-shadow)}
 </style>{% endunless %}
-{% if page.catalog_topics %}<style>
-.catalog-intro{display:flex;gap:24px 48px;justify-content:space-between;align-items:end;margin-top:28px}
-.catalog-intro p{max-width:540px;color:var(--muted);font-size:15px}
-.catalog-topics{display:grid;grid-template-columns:repeat(2,max-content);gap:0 32px}
-.catalog-topics a{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);min-height:44px;font-size:15px}
-.catalog-topics span,.catalog-topics a:is(:hover,:focus-visible){color:var(--mint)}
-@media(max-width:900px){.catalog-intro{display:block}.catalog-topics{margin-top:16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.catalog-topics a{gap:4px;font-size:14px}}
-</style>{% endif %}</head>
+</head>
 <body class="project-page catalog-page">
 <a class="skip" href="#main">{% if en %}Skip to content{% else %}До змісту{% endif %}</a>
 {% include site-header.html %}
 <main id="main">
-<section class="project-title"><nav class="project-breadcrumb" aria-label="{% if en %}Breadcrumb{% else %}Навігаційний шлях{% endif %}"><a href="{{ home_url }}">{% if en %}Home{% else %}Головна{% endif %}</a><span>/</span>{% if page.year %}<a href="{% if en %}/en/portfolio/{% else %}/portfolio/{% endif %}">{% if en %}Portfolio{% else %}Портфоліо{% endif %}</a><span>/</span><span aria-current="page">{{ page.year }}</span>{% else %}<span aria-current="page">{% if en %}Portfolio{% else %}Портфоліо{% endif %}</span>{% endif %}</nav><p class="eyebrow project-eyebrow">{% if en %}{% if page.year %}Projects · {{ page.year }}{% else %}Portfolio{% endif %}{% else %}{% if page.year %}Проєкти · {{ page.year }}{% else %}Портфоліо{% endif %}{% endif %}</p><h1>{% if en %}{% if page.year %}Projects<br><span>from {{ page.year }}.</span>{% else %}Architecture<br><span>and interior design.</span>{% endif %}{% else %}{% if page.year %}Проєкти<br><span>{{ page.year }} року.</span>{% else %}Проєкти будинків<br><span>та інтер’єрів.</span>{% endif %}{% endif %}</h1>{% if page.catalog_topics %}
-<div class="catalog-intro">
-<p>{% if en %}See how we made room for private treatments in a 47 m² nail studio in Lviv and a separate study in a two-bedroom apartment in Vienna. Browse by project type or year.{% else %}Як спланувати кухню-вітальню у львівській квартирі, облаштувати їдальню на терасі чи розмістити салон на 47 м²? Оберіть напрям або перегляньте всі проєкти за роками.{% endif %}</p>
-<nav class="catalog-topics" aria-label="{% if en %}Browse by project type{% else %}Проєкти за напрямами{% endif %}">
-{% for topic in page.catalog_topics %}<a href="{{ topic.url | escape }}">{{ topic.label | escape }}<span aria-hidden="true">↗</span></a>{% endfor %}
-</nav>
-</div>
-{% else %}<div class="project-title-bottom"><p>{% if en %}Explore all projects from this year.{% else %}Перегляньте всі проєкти, створені цього року.{% endif %}</p><a class="text-link" href="{% if en %}/en/engineering-automation/{% else %}/engineering-automation/{% endif %}">{% if en %}Explore building automation{% else %}Інженерна автоматизація для вашого простору{% endif %}<span aria-hidden="true">↗</span></a></div>{% endif %}</section>
+<section class="project-title"><nav class="project-breadcrumb" aria-label="{% if en %}Breadcrumb{% else %}Навігаційний шлях{% endif %}"><a href="{{ home_url }}">{% if en %}Home{% else %}Головна{% endif %}</a><span>/</span>{% if page.year %}<a href="{% if en %}/en/portfolio/{% else %}/portfolio/{% endif %}">{% if en %}Portfolio{% else %}Портфоліо{% endif %}</a><span>/</span><span aria-current="page">{{ page.year }}</span>{% else %}<span aria-current="page">{% if en %}Portfolio{% else %}Портфоліо{% endif %}</span>{% endif %}</nav><p class="eyebrow project-eyebrow">{% if en %}{% if page.year %}Projects · {{ page.year }}{% else %}Portfolio{% endif %}{% else %}{% if page.year %}Проєкти · {{ page.year }}{% else %}Портфоліо{% endif %}{% endif %}</p><h1>{% if en %}{% if page.year %}Projects<br><span>from {{ page.year }}.</span>{% else %}Architecture<br><span>and interior design.</span>{% endif %}{% else %}{% if page.year %}Проєкти<br><span>{{ page.year }} року.</span>{% else %}Проєкти будинків<br><span>та інтер’єрів.</span>{% endif %}{% endif %}</h1>
+<p class="catalog-intro">{% if page.year %}{% if en %}Explore all projects from this year.{% else %}Перегляньте всі проєкти, створені цього року.{% endif %}{% else %}{% if en %}See how we made room for private treatments in a 47 m² nail studio in Lviv and a separate study in a two-bedroom apartment in Vienna. Browse by project type or year.{% else %}Як спланувати кухню-вітальню у львівській квартирі, облаштувати їдальню на терасі чи розмістити салон на 47 м²? Оберіть напрям або перегляньте всі проєкти за роками.{% endif %}{% endif %}</p>
+</section>
 {% if projects.size > 0 %}
+<div class="catalog-navigation">
+<nav class="catalog-topics" aria-label="{% if en %}Browse by project type{% else %}Проєкти за напрямами{% endif %}">
+{% for topic in site.data.portfolio_topics %}
+<a href="{{ home_url }}{{ topic.path | escape }}">{{ topic[page.lang] | escape }}<span aria-hidden="true">↗</span></a>
+{% endfor %}
+</nav>
 <nav class="catalog-years" aria-label="{% if en %}Browse projects by year{% else %}Проєкти за роками{% endif %}">
 <span class="catalog-years-label">{% if en %}By year{% else %}За роками{% endif %}</span>
 <div class="catalog-years-links">{% if page.year %}
@@ -44,6 +38,7 @@ main:has(#year-{{ year_id }}:target) .catalog-years a[href="#year-{{ year_id }}"
 {% endfor %}
 {% else %}{% for group in year_groups %}{% assign year_id = group.name | default: 'undated' %}<a href="#year-{{ year_id }}">{% if group.name == '' %}{% if en %}Other projects{% else %}Інші проєкти{% endif %}{% else %}{{ group.name }}{% endif %}</a>{% endfor %}{% endif %}</div>
 </nav>
+</div>
 {% endif %}
 <div class="portfolio catalog-projects">{% assign catalog_first_image = true %}
 {% for group in year_groups %}{% assign year_id = group.name | default: 'undated' %}

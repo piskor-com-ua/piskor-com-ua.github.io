@@ -38,78 +38,21 @@ LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
 UK_CATALOG = 'portfolio/index.html'
 EN_CATALOG = 'en/portfolio/index.html'
 EN_2024 = 'en/portfolio/2024/index.html'
-RETAINED_FONTS = Path(__file__).with_name('retained-fonts')
-RETAINED_AGENT_SCRIPTS = Path(__file__).with_name('retained-agent-scripts')
-EN_2024_FONT_PREFIX = 'catalog-en-2024-critical-'
-EN_2024_AGENT_PREFIX = 'catalog-en-2024-lazy-agent-'
-EN_2024_AGENT_MARKER = 'data-catalog-en-2024-agent-loader'
+# Old cached documents still reference these content-addressed URLs.
+RETAINED_CATALOG_ASSETS = {
+    'assets/fonts/catalog-en-2024-critical-ee2c659992f4.woff2': 'retained-fonts',
+    'assets/catalog-en-2024-lazy-agent-bbead98c51eb.js': 'retained-agent-scripts',
+}
 
 
-def externalize_en_2024_agent(output, html, *, create=False):
-    """Load the exact native-tool registration only in a WebMCP-capable browser."""
-    pattern = re.compile(r'(<script\b(?=[^>]*\bdata-inline-page-critical="agent-tools\.js")'
-                         r'(?=[^>]*\bdata-portfolio-lazy-agent-tools\b)[^>]*>)([\s\S]*?)(</script>)')
-    matches = list(pattern.finditer(html))
-    if len(matches) != 1 or EN_2024_AGENT_MARKER in html:
-        raise ValueError('Expected one reviewed catalog tool registration')
-    match = matches[0]
-    source = match[2]
-    prefix = 'document.addEventListener("DOMContentLoaded",()=>{'
-    suffix = '},{once:!0})'
-    if not source.startswith(prefix) or not source.endswith(suffix):
-        raise ValueError('Unexpected catalog tool registration wrapper')
-    body = source[len(prefix):-len(suffix)]
-    external = ('(()=>{const start=()=>{' + body +
-                '};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()})();')
-    digest = sha256(external.encode()).hexdigest()[:12]
-    name = f'{EN_2024_AGENT_PREFIX}{digest}.js'
-    archived = sorted(RETAINED_AGENT_SCRIPTS.glob(EN_2024_AGENT_PREFIX + '*.js'))
-    if name not in {asset.name for asset in archived}:
-        raise ValueError('Archive the reviewed catalog agent script before publishing its URL')
-    for asset in archived:
-        data = asset.read_bytes()
-        if asset.name != f'{EN_2024_AGENT_PREFIX}{sha256(data).hexdigest()[:12]}.js':
-            raise ValueError('Archived catalog agent script hash does not match its name')
-        target = Path(output) / 'assets' / asset.name
-        if create:
-            target.write_bytes(data)
-        elif not target.is_file() or target.read_bytes() != data:
-            raise ValueError('Missing retained catalog agent script')
-        if asset.name == name and data != external.encode():
-            raise ValueError('Archived catalog agent script differs from generated code')
-    url = f'/assets/{name}?v={digest}'
-    loader = ('document.addEventListener("DOMContentLoaded",()=>{if(document.modelContext||navigator.modelContext)'
-              '{const s=document.createElement("script");s.src="' + url +
-              '";s.fetchPriority="low";document.head.append(s)}},{once:true})')
-    tag = match[1][:-1] + ' ' + EN_2024_AGENT_MARKER + '>' + loader + match[3]
-    return html[:match.start()] + tag + html[match.end():]
-
-
-def _external_en_2024_font(output, html, font):
-    """Keep each published font available to HTML cached from an older release."""
-    digest = sha256(font).hexdigest()[:12]
-    name = f'{EN_2024_FONT_PREFIX}{digest}.woff2'
-    archived = sorted(RETAINED_FONTS.glob(EN_2024_FONT_PREFIX + '*.woff2'))
-    if not archived or name not in {path.name for path in archived}:
-        raise ValueError('Archive the reviewed catalog font before publishing its URL')
-    folder = output / 'assets/fonts'
-    folder.mkdir(parents=True, exist_ok=True)
-    for asset in archived:
-        body = asset.read_bytes()
-        if asset.name != f'{EN_2024_FONT_PREFIX}{sha256(body).hexdigest()[:12]}.woff2':
-            raise ValueError('Archived catalog font hash does not match its name')
-        (folder / asset.name).write_bytes(body)
-        if asset.name == name and body != font:
-            raise ValueError('Archived catalog font differs from the generated font')
-    data_url = asset_data_uri('font/woff2', font)
-    if html.count(data_url) != 2:
-        raise ValueError('Expected one shared critical font for both Roboto weights')
-    url = f'/assets/fonts/{name}?v={digest}'
-    html = html.replace(data_url, url)
-    preload = f'<link rel="preload" as="font" type="font/woff2" href="{url}" crossorigin fetchpriority="high">'
-    if html.count('<style data-catalog-styles') != 1:
-        raise ValueError('Expected one catalog stylesheet for the critical font preload')
-    return html.replace('<style data-catalog-styles', preload + '<style data-catalog-styles', 1)
+def retain_catalog_assets(output):
+    for relative, archive in RETAINED_CATALOG_ASSETS.items():
+        target = output / relative
+        body = (Path(__file__).with_name(archive) / target.name).read_bytes()
+        if target.stem.rsplit('-', 1)[-1] != sha256(body).hexdigest()[:12]:
+            raise ValueError(f'Archived catalog asset hash mismatch: {target.name}')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
 
 
 def _mobile_cover(output, html, image, *, quality, max_bytes):
@@ -200,9 +143,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
     title = consent_copy(controller, language, has_notice=False)['title']
     regular = set(map(ord, unescape(' '.join(eyebrows).upper()) + ' ' + title))
     text = critical_characters(font_scope, controller, language, has_notice=False)
-    html, font, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
-    if relative == EN_2024:
-        html = _external_en_2024_font(output, html, font)
+    html, _, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
     # One cached low-priority request for both lossless logo pictures.
     logo = f'/{LOGO}?v={sha256((output / LOGO).read_bytes()).hexdigest()[:12]}'
     if html.count(f'srcset="{logo}"') != 2:
@@ -247,8 +188,6 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html = html[:controller_start] + structured + html[controller_start:]
     html = html.replace(structured, '', 1)
     compact = minify_fragment(html)
-    if relative == EN_2024:
-        compact = externalize_en_2024_agent(output, compact, create=True)
     validate_page_inline_scripts(output, page, compact)
     if scoped:
         classes = catalog_classes(output, [page], html_overrides={page: compact})
@@ -268,5 +207,6 @@ def optimize_portfolio_catalogs(output):
 
 def optimize_annual_catalogs(output):
     output = generated_root(output)
+    retain_catalog_assets(output)
     return {relative: _optimize_catalog(output, output / relative, language, annual=True)
             for relative, language in ANNUAL_CATALOG_PROFILES.items()}

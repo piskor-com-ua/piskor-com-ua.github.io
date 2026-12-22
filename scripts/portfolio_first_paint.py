@@ -35,6 +35,7 @@ MAX_COVER_BYTES = 12_000
 ANNUAL_MAX_COVER_BYTES = 16_384
 LOGO = 'assets/responsive/piskor-logo.webp'
 LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
+UK_CATALOG = 'portfolio/index.html'
 EN_CATALOG = 'en/portfolio/index.html'
 EN_2024 = 'en/portfolio/2024/index.html'
 RETAINED_FONTS = Path(__file__).with_name('retained-fonts')
@@ -153,8 +154,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
     previous_quality = PREVIOUS_UK_COVER_QUALITY if language == 'uk' and not annual else QUALITY
     quality = MAIN_COVER_QUALITY if not annual else EN_2024_COVER_QUALITY if relative == EN_2024 else QUALITY
     max_bytes = ANNUAL_MAX_COVER_BYTES if annual else MAX_COVER_BYTES
-    # Retain the previous content-addressed AVIF for cached pages. Only the
-    # selected cover is embedded in the responsive mobile source below.
+    # Retain the previous content-addressed AVIF for cached pages.
     for q in dict.fromkeys((previous_quality, quality)):
         cover = _mobile_cover(output, html, image, quality=q, max_bytes=max_bytes)
         digest = sha256(cover).hexdigest()[:12]
@@ -163,11 +163,19 @@ def _optimize_catalog(output, page, language, *, annual=False):
         if target.exists() and target.read_bytes() != cover:
             raise ValueError('Portfolio compact cover hash collision')
         target.write_bytes(cover)
-    uri = asset_data_uri(AVIF_TYPE, cover)
+    # The full Ukrainian catalog can send its title, consent and card text
+    # sooner when the already-published compact AVIF loads in parallel.
+    compact_preload = ''
+    if relative == UK_CATALOG:
+        uri = f'/{COVER_DIRECTORY}/{digest}.avif?v={digest}'
+        compact_preload = (f'<link rel="preload" as="image" type="{AVIF_TYPE}" media="{COMPACT_MEDIA}" '
+                           f'href="{uri}" fetchpriority="high" data-portfolio-compact-preload>')
+    else:
+        uri = asset_data_uri(AVIF_TYPE, cover)
     compact_source = (f'<source type="{AVIF_TYPE}" media="{COMPACT_MEDIA}" sizes="{original["sizes"]}" '
                       f'srcset="{uri} {WIDTH}w" {COVER_MARKER}>')
     html = html.replace(source, compact_source + _replace_attribute(source, 'media', EXTERNAL_MEDIA), 1)
-    html = html.replace(preload, _replace_attribute(preload, 'media', EXTERNAL_MEDIA), 1)
+    html = html.replace(preload, compact_preload + _replace_attribute(preload, 'media', EXTERNAL_MEDIA), 1)
     html = html.replace(image, _replace_attribute(image, 'decoding', 'sync'), 1)
 
     controller = (output / 'analytics-consent.js').read_text()

@@ -28,6 +28,7 @@ CONSENT_SCRIPT = re.compile(r'<script\b(?=[^>]*\bsrc=["\']/analytics-consent\.js
 CATALOG_SHEET = re.compile(r'<link\b[^>]*\bhref=["\']/catalog-bundle\.css(?:\?[^"\']*)?["\'][^>]*>', re.I)
 BODY = re.compile(r'<body\b[^>]*>', re.I)
 BODY_END = re.compile(r'</body\s*>', re.I)
+UK_2026_CATALOG = 'portfolio/2026/index.html'
 EARLY_CASE_CONSENT = frozenset({
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
@@ -206,6 +207,13 @@ def inline_consent(output):
             if html.count(years) != 1 or not html.index('class="catalog-intro"') < html.index(years) < html.index('<article'):
                 raise ValueError('Unexpected Ukrainian portfolio introduction')
             html = html.replace(years, script + years, 1)
+        elif route == UK_2026_CATALOG:
+            # The annual catalog has no year switcher. Show the fixed notice
+            # after the introduction, before parsing the inline AVIF and cards.
+            cards = '<div class="portfolio catalog-projects">'
+            if html.count(cards) != 1 or not html.index('class="project-title-bottom"') < html.index(cards) < html.index('<article'):
+                raise ValueError('Unexpected Ukrainian 2026 catalog introduction')
+            html = html.replace(cards, script + cards, 1)
         elif route in EARLY_CASE_CONSENT:
             # This fixed-position banner only needs the body and its own script
             # attributes. Let it paint with the opening view during HTML transfer.
@@ -275,10 +283,20 @@ def inline_catalog_styles(output):
     css = re.sub(r'url\(\s*(["\']?)(assets/)', r'url(\1/\2', css)
     if '</style' in css.lower():
         raise ValueError('Catalog stylesheet contains an HTML style terminator')
-    digest = hashlib.sha256(css.encode()).hexdigest()[:12]
-    style = '<style data-catalog-styles="' + digest + '">' + css + '</style>'
+
+    def style_tag(source):
+        digest = hashlib.sha256(source.encode()).hexdigest()[:12]
+        return f'<style data-catalog-styles="{digest}">{source}</style>'
+
+    shared = style_tag(css)
     count = 0
     for page in pages:
+        style = shared
+        if page.relative_to(output).as_posix() == UK_2026_CATALOG:
+            # Drop unused year-switcher styles before collecting Roboto glyphs.
+            # Its uppercase rule would otherwise duplicate casing for all copy.
+            classes = _scoped_style_classes(output, page)
+            style = style_tag(prune_catalog_css(css, classes, prune_functional_ancestors=True))
         html, replaced = CATALOG_SHEET.subn(lambda _: style, page.read_text())
         if replaced:
             page.write_text(html)

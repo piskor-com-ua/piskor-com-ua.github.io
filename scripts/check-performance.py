@@ -223,8 +223,18 @@ for page in output.rglob('*.html'):
         if relative == UK_CATALOG or relative in SCOPED_ANNUAL_CATALOGS:
             intro = html.index('class="catalog-intro"')
             assert html.index('</section>', intro) < html.index('data-consent-inline') < html.index('class="catalog-navigation"')
-        assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {
-            '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
+        if relative == UK_CATALOG:
+            hint, = (node.attrs for node in fonts)
+            url = hint['href']
+            assert hint['type'] == 'font/woff2' and 'crossorigin' in hint
+            assert re.fullmatch(r'/assets/fonts/catalog-uk-critical-([a-f0-9]{12})\.woff2\?v=\1', url)
+            font = (output / urlsplit(url).path.lstrip('/')).read_bytes()
+            assert font.startswith(b'wOF2') and url.endswith(hashlib.sha256(font).hexdigest()[:12])
+            assert html.count(url) == 3 and 'data:font/woff2' not in html
+            assert html.index('data-portfolio-compact-preload') < html.index(url) < html.index('@font-face')
+        else:
+            assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {
+                '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
         if relative == EN_2024 or relative in SCOPED_ANNUAL_CATALOGS:
             faces = re.findall(r'data:font/woff2;base64,([A-Za-z0-9+/=]+)', html)
             assert len(faces) == 2 and faces[0] == faces[1], 'Share one inline Roboto subset'

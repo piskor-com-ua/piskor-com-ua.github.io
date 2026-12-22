@@ -87,7 +87,19 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
             width, height, naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
             originalMedia: original.media };
         });
-        assert.equal(delivery.inline, true);
+        assert.equal(delivery.inline, route === '/en/portfolio/');
+        const compactRequests = requests.filter(url => url.includes('/case-cover/catalog/compact/'));
+        if (route === '/portfolio/') {
+          const selected = await cover.evaluate(image => image.currentSrc);
+          const hint = probe.locator('link[data-portfolio-compact-preload]');
+          assert.equal(await hint.evaluate(link => link.href), selected);
+          assert.equal(await hint.getAttribute('fetchpriority'), 'high');
+          assert.deepEqual(compactRequests, [selected]);
+          assert.deepEqual(await probe.evaluate(url =>
+            performance.getEntriesByName(url).map(entry => entry.initiatorType), selected), ['link']);
+        } else {
+          assert.deepEqual(compactRequests, []);
+        }
         const logo = probe.locator('.header .logo img');
         await logo.evaluate(image => image.decode());
         const src = await logo.evaluate(image => image.currentSrc);
@@ -97,7 +109,6 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
         assert.equal(await preload.getAttribute('fetchpriority'), 'low');
         assert.deepEqual(requests.filter(url => /\/piskor-logo\.(webp|png)/.test(url)), [src]);
         if (route === '/en/portfolio/') assert.ok(!requests.some(url => url.includes('/favicon-32.png')));
-        assert.ok(!requests.some(url => url.includes('/case-cover/catalog/compact/')));
         assert.ok(Math.abs(delivery.width / delivery.height - 1.42) < 0.01);
         assert.equal(delivery.naturalWidth, 364);
         assert.ok(Math.abs(delivery.naturalWidth / delivery.naturalHeight - 1.42) < 0.01);
@@ -187,12 +198,13 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 844 });
         const extension = width === 390 ? '.avif' : '.webp';
-        await page.waitForFunction(extension => {
+        await page.waitForFunction(({ extension, language }) => {
           const image = document.querySelector('.portfolio-card-cover');
           if (!image.complete || !image.naturalWidth) return false;
-          return extension === '.avif' ? image.currentSrc.startsWith('data:image/avif;base64,') :
-            new URL(image.currentSrc).pathname.endsWith(extension);
-        }, extension);
+          if (extension === '.webp') return new URL(image.currentSrc).pathname.endsWith(extension);
+          if (language === 'en') return image.currentSrc.startsWith('data:image/avif;base64,');
+          return image.currentSrc === document.querySelector('link[data-portfolio-compact-preload]').href;
+        }, { extension, language });
         const image = page.locator('.portfolio-card-cover').first();
         await image.evaluate(image => image.decode());
         const selected = await image.evaluate(image => image.currentSrc);

@@ -20,7 +20,7 @@ from portfolio_picture_delivery import (ANNUAL_CATALOG_PROFILES, CATALOG_FIRST_P
                                         expand_portfolio_pictures)
 from portfolio_first_paint import (ANNUAL_MAX_COVER_BYTES, ASPECT, COMPACT_MEDIA, COVER_DIRECTORY,
                                    COVER_MARKER, EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
-                                   MAX_COVER_BYTES, WIDTH, EN_CATALOG, EN_2024, EN_2024_FONT_PREFIX)
+                                   MAX_COVER_BYTES, WIDTH, UK_CATALOG, EN_CATALOG, EN_2024, EN_2024_FONT_PREFIX)
 
 
 def card_label_text(node):
@@ -226,7 +226,7 @@ for page in output.rglob('*.html'):
         preloads = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'image')
         assert len(root.find(lambda n: n.tag == 'source' and COVER_MARKER in n.attrs)) == int(compact), (
             str(page) + ': compact cover source must stay route-scoped')
-        assert len(preloads) == (2 if compact else 1), str(page) + ': unexpected catalog image preloads'
+        assert len(preloads) == (3 if relative == UK_CATALOG else 2 if compact else 1), str(page) + ': unexpected catalog image preloads'
         preload, = (node.attrs for node in preloads if 'data-catalog-cover-preload' in node.attrs)
         first_sources = pictures[0].find(lambda n: n.tag == 'source')
         assert len(first_sources) == (2 if compact else 1), str(page) + ': first-card source count'
@@ -235,8 +235,19 @@ for page in output.rglob('*.html'):
             assert COVER_MARKER in attrs and attrs.get('media') == COMPACT_MEDIA
             assert attrs.get('sizes') == first_sources[1].attrs.get('sizes') and attrs.get('type') == 'image/avif'
             uri, descriptor = attrs['srcset'].split()
-            assert uri.startswith('data:image/avif;base64,') and descriptor == f'{WIDTH}w'
-            payload = b64decode(uri.split(',', 1)[1], validate=True)
+            assert descriptor == f'{WIDTH}w'
+            if relative == UK_CATALOG:
+                assert html.index('data-consent-inline') < html.index('<main')
+                hint, = (n.attrs for n in preloads if 'data-portfolio-compact-preload' in n.attrs)
+                assert (hint['media'], hint['type'], hint['fetchpriority'], hint['href']) == (
+                    COMPACT_MEDIA, 'image/avif', 'high', uri)
+                assert re.fullmatch(f'/{COVER_DIRECTORY}/[a-f0-9]{{12}}[.]avif[?]v=[a-f0-9]{{12}}', uri)
+                payload = (output / urlsplit(uri).path.lstrip('/')).read_bytes()
+                expected = hashlib.sha256(payload).hexdigest()[:12]
+                assert uri == f'/{COVER_DIRECTORY}/{expected}.avif?v={expected}'
+            else:
+                assert uri.startswith('data:image/avif;base64,')
+                payload = b64decode(uri.split(',', 1)[1], validate=True)
             digest = hashlib.sha256(payload).hexdigest()[:12]
             assert (output / COVER_DIRECTORY / f'{digest}.avif').read_bytes() == payload
             max_bytes = ANNUAL_MAX_COVER_BYTES if relative in ANNUAL_CATALOG_PROFILES else MAX_COVER_BYTES

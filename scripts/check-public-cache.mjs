@@ -61,6 +61,9 @@ async function probe(item, attempt) {
     let compared = body;
     let htmlComparison;
     if (item.kind === 'html') {
+      // The source page triggers prefetch on pointer down, before the catalog opens.
+      assert.doesNotMatch(response.headers.get('speculation-rules') || '',
+        /\/cdn-cgi\/speculation\b/i, 'Speed Brain cannot prefetch Worker-backed catalog links from ' + item.path);
       htmlComparison = compareHtml(body, item.expected, beacon ? Buffer.from(beacon) : null,
         options['--allow-email-marker-removal'] === 'true');
       compared = htmlComparison.compared;

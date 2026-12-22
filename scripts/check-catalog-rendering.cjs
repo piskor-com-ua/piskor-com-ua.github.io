@@ -111,7 +111,7 @@ module.exports = async function checkCatalogRendering(browser, origin, output = 
         const accessibleCards = await assertNamedCardLinks(page, label);
         assert.equal(accessibleCards, count, label + ': native AX card count');
         await page.locator('.portfolio-card-cover').first().evaluate(image => image.decode());
-        for (const selector of ['h1', '.header .logo', '.catalog-years', '.analytics-consent']) {
+        for (const selector of ['h1', '.header .logo', '.catalog-topics', '.catalog-years', '.analytics-consent']) {
           const element = page.locator(selector).first();
           assert.ok(await element.isVisible(), label + ': first visit ' + selector);
         }
@@ -164,7 +164,8 @@ module.exports = async function checkCatalogRendering(browser, origin, output = 
           assert.equal(await target.count(), 1, label + ': missing year target ' + hash);
           const nearViewport = await target.evaluate(element => {
             const box = element.getBoundingClientRect();
-            return box.top >= -1 && box.top < innerHeight;
+            const panel = document.querySelector('.catalog-navigation').getBoundingClientRect();
+            return Math.abs(panel.top) <= 1 && box.top >= panel.bottom - 1 && box.top < innerHeight;
           });
           assert.ok(nearViewport, label + ': year anchor did not scroll to ' + hash);
           const first = target.locator('article').first();

@@ -63,15 +63,15 @@ class FirstPaintTests(unittest.TestCase):
         for route in (*reviewed, 'en/portfolio/2024/', 'en/portfolio/2025/', 'portfolio/2023/'):
             page = self.root / route / 'index.html'
             page.parent.mkdir(parents=True)
-            page.write_text('<body><section><div class="project-title-bottom">Intro</div></section>'
-                            '<nav class="catalog-years"></nav>'
+            page.write_text('<body><section><p class="catalog-intro">Intro</p></section>'
+                            '<div class="catalog-navigation"><nav class="catalog-years"></nav></div>'
                             '<div class="portfolio catalog-projects"><article>Project</article></div>'
                             '<script src="/analytics-consent.js" data-measurement-id="G-ABC"></script></body>')
             self.assertEqual(inline_consent(self.root), 1)
             html = page.read_text()
             self.assertEqual(html.count('data-consent-inline'), 1)
             self.assertLess(html.index('</section>'), html.index('data-consent-inline'))
-            self.assertEqual(html.index('data-consent-inline') < html.index('<nav'),
+            self.assertEqual(html.index('data-consent-inline') < html.index('class="catalog-navigation"'),
                              route in reviewed, route)
 
     def test_consent_inlining_fails_closed_when_page_has_no_body_end(self):

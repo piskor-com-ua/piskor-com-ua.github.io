@@ -63,6 +63,13 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
             return rect.left >= row.left && rect.right <= row.right;
           }), 'Current year must be visible in the scrolling row');
         }
+        await archive.evaluate(() => window.scrollTo({ top: document.querySelector('.catalog-projects').offsetTop,
+          behavior: 'instant' }));
+        const panel = archive.locator('.catalog-navigation');
+        assert.ok(await panel.evaluate(element => Math.abs(element.getBoundingClientRect().top) <= 1));
+        assert.equal(await panel.locator('.catalog-topics a').count(), 4);
+        assert.equal(await panel.locator('.catalog-topics a[href="' + prefix + '/engineering-automation/"]').count(), 1);
+        assert.equal(await panel.locator('.catalog-years a[aria-current="page"]').textContent(), '2020');
         const next = archive.locator('.catalog-years a[href="' + root + '2025/"]');
         await next.focus();
         await Promise.all([archive.waitForURL(origin + root + '2025/'), next.press('Enter')]);

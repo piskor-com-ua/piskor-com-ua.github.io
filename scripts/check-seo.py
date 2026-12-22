@@ -8,6 +8,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from urllib.robotparser import RobotFileParser
+from agent_catalog import Document
 from compatibility_pages import COMPATIBILITY_ROUTES, validate_compatibility_pages
 
 validate_compatibility_pages('_site', markdown_alternatives=True)
@@ -108,15 +109,24 @@ for path in Path('_site').rglob('*.html'):
         assert listing['numberOfItems'] == len(cards) > 0, path
         assert [item['url'] for item in listing['itemListElement']] == [
             'https://piskor.com.ua' + href for href in cards], path
-    if path in (Path('_site/portfolio/index.html'), Path('_site/en/portfolio/index.html')):
-        prefix = '/en' if path.parent.parent.name == 'en' else ''
-        for topic in ('/private-house-architecture/#projects', '/interior-design/#lviv-projects',
-                      '/commercial-interiors/#projects', '/portfolio/2026/briukhovychi-house/#smart-home-systems'):
-            href = prefix + topic
-            assert any(t == 'a' and a.get('href') == href for t, a in parsed.tags), href
-            target, anchor = href.split('#')
-            destination = Page((Path('_site') / target.lstrip('/') / 'index.html').read_text())
-            assert sum(a.get('id') == anchor for _, a in destination.tags) == 1, href
+    if re.fullmatch(r'(?:en/)?portfolio/(?:\d{4}/)?index.html', path.relative_to('_site').as_posix()):
+        prefix = '/en' if 'en' in path.parts else ''
+        panel, = Document(text).root.find(lambda node: node.has_class('catalog-navigation'))
+        topics, = panel.find(lambda node: node.tag == 'nav' and node.has_class('catalog-topics'))
+        links = topics.find(lambda node: node.tag == 'a')
+        expected = [
+            ('Private houses' if prefix else 'Приватні будинки', prefix + '/private-house-architecture/#projects'),
+            ('Lviv apartments' if prefix else 'Квартири у Львові', prefix + '/interior-design/#lviv-projects'),
+            ('Commercial interiors' if prefix else 'Комерційні інтер’єри', prefix + '/commercial-interiors/#projects'),
+            ('Smart home' if prefix else 'Розумний дім', prefix + '/engineering-automation/'),
+        ]
+        assert [(link.text(), link.attrs.get('href')) for link in links] == expected, path
+        for _, href in expected:
+            target = urlsplit(href)
+            assert target.path in routes, href
+            if target.fragment:
+                destination = Page((Path('_site') / target.path.lstrip('/') / 'index.html').read_text())
+                assert sum(a.get('id') == target.fragment for _, a in destination.tags) == 1, href
     if path.parent.name == 'engineering-automation':
         assert {'Service', 'BreadcrumbList'} <= types, path
         assert 'id="automation-areas"' in text and 'id="contact"' in text, path

@@ -20,7 +20,10 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
 
     def test_production_profiles_are_distinct_and_valid(self):
         profiles = self.load(self.config)
-        self.assertEqual(len(profiles), 10)
+        self.assertEqual(len(profiles), 12)
+        self.assertEqual({p for p in profiles if '/2026/' in p}, {
+            '/portfolio/2026/briukhovychi-house/', '/portfolio/2026/vienna-classic-apartment/',
+        })
         self.assertEqual(profiles['/en/portfolio/']['language'], 'en')
         self.assertNotIn('/portfolio/', profiles)
         self.assertEqual(len({profile['cachePath'] for profile in profiles.values()}), len(profiles))

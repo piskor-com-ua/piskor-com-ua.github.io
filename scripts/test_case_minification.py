@@ -38,6 +38,12 @@ class CaseMinificationTests(unittest.TestCase):
         expected.add('portfolio/2025/continental-apartment/index.html')
         expected.add('portfolio/2026/roksoliany-apartment/index.html')
         expected.add('portfolio/2023/troyanda/index.html')
+        expected.update({
+            'portfolio/2026/briukhovychi-house/index.html',
+            'portfolio/2026/vienna-classic-apartment/index.html',
+            'en/portfolio/2026/roksoliany-apartment/index.html',
+            'en/portfolio/2026/vienna-classic-apartment/index.html',
+        })
         self.assertEqual(MINIFIED_CASES, expected)
         self.assertNotIn('en/portfolio/index.html', MINIFIED_CASES)
         self.assertNotIn('en/portfolio/2026/bedroom-lighting-automation/index.html', MINIFIED_CASES)
@@ -136,6 +142,9 @@ class CaseMinificationTests(unittest.TestCase):
 
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
         self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
+            'en/portfolio/2026/briukhovychi-house/index.html',
+            'en/portfolio/2026/roksoliany-apartment/index.html',
+            'en/portfolio/2026/vienna-classic-apartment/index.html',
             'en/portfolio/2020/dolce-flower-lviv/index.html',
             'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
             route,
@@ -216,6 +225,9 @@ class CaseMinificationTests(unittest.TestCase):
 
         route = 'portfolio/2026/gloss-nail-bar-lviv/index.html'
         self.assertEqual(CASE_EXECUTOR_TOOL_PAGES - CASE_LOCALE_TOOL_PAGES, {
+            'portfolio/2026/briukhovychi-house/index.html',
+            'portfolio/2026/roksoliany-apartment/index.html',
+            'portfolio/2026/vienna-classic-apartment/index.html',
             route,
             'portfolio/2020/shenc-park-yavoriv/index.html',
             'portfolio/2024/markosoli-vault-store/index.html',

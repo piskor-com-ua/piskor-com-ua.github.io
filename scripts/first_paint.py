@@ -55,6 +55,10 @@ TARGET_CASE_SCOPES = frozenset(
 # Preserve the earlier reviewed follow-up routes and extend the same fail-closed
 # controller checks to canonical case pages in the approved target cohort.
 PAGE_STYLE_SCOPES = frozenset({
+    'portfolio/2026/briukhovychi-house/index.html',
+    'portfolio/2026/vienna-classic-apartment/index.html',
+    'en/portfolio/2026/roksoliany-apartment/index.html',
+    'en/portfolio/2026/vienna-classic-apartment/index.html',
     'portfolio/2020/shenc-park-yavoriv/index.html',
     'en/portfolio/2020/dolce-flower-lviv/index.html',
     'portfolio/2023/troyanda/index.html',

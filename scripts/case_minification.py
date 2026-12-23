@@ -13,6 +13,10 @@ MINIFIED_CASES = frozenset(
     if route not in TARGET_COHORT.get('redirect_aliases', {})
     and re.fullmatch(r'/(?:en/)?portfolio/\d{4}/[^/]+/', route)
 ) | frozenset({
+    'portfolio/2026/briukhovychi-house/index.html',
+    'portfolio/2026/vienna-classic-apartment/index.html',
+    'en/portfolio/2026/roksoliany-apartment/index.html',
+    'en/portfolio/2026/vienna-classic-apartment/index.html',
     'portfolio/2020/shenc-park-yavoriv/index.html',
     'en/portfolio/2020/dolce-flower-lviv/index.html',
     'portfolio/2023/troyanda/index.html',
@@ -37,6 +41,9 @@ MINIFIED_CASES = frozenset(
 
 
 CASE_LOCALE_TOOL_PAGES = frozenset({
+    'en/portfolio/2026/briukhovychi-house/index.html',
+    'en/portfolio/2026/roksoliany-apartment/index.html',
+    'en/portfolio/2026/vienna-classic-apartment/index.html',
     'en/portfolio/2020/dolce-flower-lviv/index.html',
     'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
     'en/portfolio/2023/troyanda/index.html',
@@ -50,6 +57,9 @@ CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
 CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | {
+    'portfolio/2026/briukhovychi-house/index.html',
+    'portfolio/2026/roksoliany-apartment/index.html',
+    'portfolio/2026/vienna-classic-apartment/index.html',
     'portfolio/2020/shenc-park-yavoriv/index.html',
     'portfolio/2023/troyanda/index.html',
     'portfolio/2025/zamartynivska-apartment/index.html',

@@ -11,6 +11,7 @@ from fontTools.ttLib import TTFont
 from interior_consent import (COMMERCIAL_INTERIOR_PAGES, HERO_CONSENT_SLOT, HERO_CONSENT_SELECTORS,
                               INTERIOR_LANDING_PAGES, interior_consent)
 from private_house_first_paint import ROUTES as HOUSE_LANDING_PAGES
+from case_minification import CASES_2025_EN, CASES_2025_UK
 from catalog_css import catalog_classes, prune_catalog_css
 
 
@@ -54,7 +55,7 @@ TARGET_CASE_SCOPES = frozenset(
 )
 # Preserve the earlier reviewed follow-up routes and extend the same fail-closed
 # controller checks to canonical case pages in the approved target cohort.
-PAGE_STYLE_SCOPES = frozenset({
+PAGE_STYLE_SCOPES = CASES_2025_UK | CASES_2025_EN | frozenset({
     'portfolio/2026/briukhovychi-house/index.html',
     'portfolio/2026/vienna-classic-apartment/index.html',
     'en/portfolio/2026/roksoliany-apartment/index.html',
@@ -73,13 +74,9 @@ PAGE_STYLE_SCOPES = frozenset({
     'en/portfolio/2023/avalon-holiday-apartment/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2024/markosoli-store/index.html',
-    'en/portfolio/2025/gogolya-apartment/index.html',
-    'en/portfolio/2025/neoclassic-apartment/index.html',
-    'en/portfolio/2025/vesteros-house/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'portfolio/2024/stavova-apartment/index.html',
     'portfolio/2024/markosoli-vault-store/index.html',
-    'portfolio/2025/continental-apartment/index.html',
     # Current production PSI still measures this approved case outside the
     # historical 39-route cohort. Keep its CSS inventory route-scoped too.
     'portfolio/2024/domazhyr-house/index.html',
@@ -169,6 +166,8 @@ def _scoped_style_classes(output, page):
         else:
             name = attrs.get('data-inline-page-critical')
             inline_names = {'agent-tools.js', 'portfolio.js'}
+            if page.relative_to(output).as_posix() in INLINE_CASE_ALIASES:
+                inline_names.add('url-compat.js')
             if engineering:
                 inline_names.add('engineering-automation.js')
             if name not in inline_names or not (output / name).is_file():
@@ -536,6 +535,21 @@ PAGE_CRITICAL_PROFILES = {
 }
 
 
+# The two 98 m² case pages retain legacy deep links. Register their existing
+# load/hashchange listeners at DOM ready, before load, without another request.
+INLINE_CASE_ALIASES = frozenset({
+    'portfolio/2025/lviv-apartment/index.html',
+    'en/portfolio/2025/lviv-apartment/index.html',
+})
+
+
+def page_controller_names(profile, relative):
+    names = PAGE_CRITICAL_PROFILES[profile]
+    if profile == 'case' and relative in INLINE_CASE_ALIASES:
+        return names + ('url-compat.js',)
+    return names
+
+
 def _page_script_attributes_reviewed(profile, name, attributes):
     """The service controller alone has the reviewed low-priority hint."""
     attrs = dict(attributes)
@@ -576,7 +590,7 @@ def _page_script_tags(html):
 
 
 def _validate_page_external_scripts(output, html, profile, before_inline=False,
-                                    allow_avalon_registration=False):
+                                    allow_avalon_registration=False, inline_aliases=False):
     """Review every external dependency, including retained defer controllers.
 
     Moving code to DOM-ready would reverse its execution order relative to any
@@ -584,7 +598,9 @@ def _validate_page_external_scripts(output, html, profile, before_inline=False,
     inventories are safe, in their original order and directly in active head.
     """
     critical = PAGE_CRITICAL_PROFILES[profile] if before_inline else ()
-    if profile == 'case':
+    if profile == 'case' and inline_aliases:
+        allowed = (critical + ('url-compat.js',),) if before_inline else ((),)
+    elif profile == 'case':
         allowed = (critical, critical + ('url-compat.js',))
     elif profile == 'not-found':
         allowed = (('not-found.js',) + critical,)
@@ -680,7 +696,7 @@ def validate_page_inline_scripts(output, page, html):
     profile = page_critical_profile(output, page, html)
     if profile is None:
         raise ValueError('Unknown page family cannot inline controllers: ' + str(page))
-    names = PAGE_CRITICAL_PROFILES[profile]
+    names = page_controller_names(profile, Path(page).relative_to(output).as_posix())
     _, payload = _critical_payload(output, names, PAGE_INLINE_MARKER)
     if 'data-zabava-agent-tools' in html:
         from zabava_first_paint import ROUTE, transform_critical_payload
@@ -744,7 +760,8 @@ def validate_page_inline_scripts(output, page, html):
         if PAGE_INLINE_MARKER in dict(attrs) and (ancestry != ('html', 'body') or inert):
             raise ValueError('Page inline controller is not in active body context')
     _validate_page_external_scripts(output, html, profile,
-                                    allow_avalon_registration=EXTERNAL_REGISTER in html)
+                                    allow_avalon_registration=EXTERNAL_REGISTER in html,
+                                    inline_aliases='url-compat.js' in names)
 
 
 def _plan_page_critical_scripts(output):
@@ -765,11 +782,12 @@ def _plan_page_critical_scripts(output):
             continue
         if PAGE_INLINE_MARKER in html or HOME_INLINE_MARKER in html:
             raise ValueError('Page controllers already inlined or use the wrong family')
-        _validate_page_external_scripts(output, html, profile, before_inline=True)
-        names = PAGE_CRITICAL_PROFILES[profile]
-        if profile not in cache:
-            cache[profile] = _critical_payload(output, names, PAGE_INLINE_MARKER)
-        sources, payload = cache[profile]
+        names = page_controller_names(profile, page.relative_to(output).as_posix())
+        _validate_page_external_scripts(output, html, profile, before_inline=True,
+                                        inline_aliases='url-compat.js' in names)
+        if names not in cache:
+            cache[names] = _critical_payload(output, names, PAGE_INLINE_MARKER)
+        sources, payload = cache[names]
         body = re.search(r'<body\b', html, re.I)
         ordered = []
 

@@ -6,8 +6,15 @@ import re
 import subprocess
 
 
+# Only the seven reviewed projects. New cases require separate approval.
+PROJECTS_2025 = (
+    'continental-apartment', 'franka-apartment', 'gogolya-apartment', 'lviv-apartment',
+    'neoclassic-apartment', 'vesteros-house', 'zamartynivska-apartment',
+)
+CASES_2025_UK = frozenset(f'portfolio/2025/{slug}/index.html' for slug in PROJECTS_2025)
+CASES_2025_EN = frozenset('en/' + page for page in CASES_2025_UK)
 TARGET_COHORT = json.loads((Path(__file__).with_name('mobile-si-target-routes.json')).read_text())
-MINIFIED_CASES = frozenset(
+MINIFIED_CASES = CASES_2025_UK | CASES_2025_EN | frozenset(
     str(Path(route.lstrip('/')) / 'index.html')
     for route in TARGET_COHORT['routes']
     if route not in TARGET_COHORT.get('redirect_aliases', {})
@@ -25,12 +32,9 @@ MINIFIED_CASES = frozenset(
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     'en/portfolio/2024/markosoli-store/index.html',
-    'en/portfolio/2025/gogolya-apartment/index.html',
-    'en/portfolio/2025/vesteros-house/index.html',
     'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
-    'portfolio/2025/continental-apartment/index.html',
     # Current mobile PSI cohort: this case is outside the historical 39 routes.
     'portfolio/2024/domazhyr-house/index.html',
     'portfolio/2024/stavova-apartment/index.html',
@@ -40,7 +44,7 @@ MINIFIED_CASES = frozenset(
 })
 
 
-CASE_LOCALE_TOOL_PAGES = frozenset({
+CASE_LOCALE_TOOL_PAGES = CASES_2025_EN | frozenset({
     'en/portfolio/2026/briukhovychi-house/index.html',
     'en/portfolio/2026/roksoliany-apartment/index.html',
     'en/portfolio/2026/vienna-classic-apartment/index.html',
@@ -48,21 +52,18 @@ CASE_LOCALE_TOOL_PAGES = frozenset({
     'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
     'en/portfolio/2023/troyanda/index.html',
     'en/portfolio/2023/avalon-holiday-apartment/index.html',
-    'en/portfolio/2025/vesteros-house/index.html',
-    'en/portfolio/2025/zamartynivska-apartment/index.html',
     'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2023/avalon-flex-apartment/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2023/two-storey-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
-CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | {
+CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | CASES_2025_UK | {
     'portfolio/2026/briukhovychi-house/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
     'portfolio/2026/vienna-classic-apartment/index.html',
     'portfolio/2020/shenc-park-yavoriv/index.html',
     'portfolio/2023/troyanda/index.html',
-    'portfolio/2025/zamartynivska-apartment/index.html',
     'portfolio/2024/markosoli-vault-store/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
 }
@@ -125,7 +126,7 @@ def validate_case_executor_consent(output, html, relative):
 
 def minify_reviewed_cases(output):
     from first_paint import (generated_root, validate_page_inline_scripts,
-                             _critical_payload, PAGE_CRITICAL_PROFILES, PAGE_INLINE_MARKER)
+                             _critical_payload, page_controller_names, PAGE_INLINE_MARKER)
     from zabava_first_paint import transform_critical_payload
 
     output = generated_root(output)
@@ -136,7 +137,7 @@ def minify_reviewed_cases(output):
             continue
         html = page.read_text()
         validate_page_inline_scripts(output, page, html)
-        _, payload = _critical_payload(output, PAGE_CRITICAL_PROFILES['case'], PAGE_INLINE_MARKER)
+        _, payload = _critical_payload(output, page_controller_names('case', relative), PAGE_INLINE_MARKER)
         if 'data-zabava-agent-tools' in html:
             payload = transform_critical_payload(output, payload)
         if relative in CASE_EXECUTOR_TOOL_PAGES:

@@ -162,6 +162,30 @@ class PageCriticalInlineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inline_page_critical_scripts(self.root)
 
+    def test_lviv_aliases_are_inlined_once_and_legacy_cases_retain_their_request(self):
+        from first_paint import _scoped_style_classes
+
+        routes = ['portfolio/2025/lviv-apartment/index.html', 'en/portfolio/2025/lviv-apartment/index.html']
+        for route in routes:
+            self.write_page(route, 'project-page', ['agent-tools.js', 'portfolio.js', 'url-compat.js'],
+                            language='en' if route.startswith('en/') else 'uk')
+        inline_page_critical_scripts(self.root)
+        for route in routes:
+            page = self.root / route
+            html = page.read_text()
+            self.assertNotIn(self.script('url-compat.js'), html)
+            self.assertEqual(html.count('data-inline-page-critical="url-compat.js"'), 1)
+            self.assertIn((self.root / 'url-compat.js').read_text(), html)
+            validate_page_inline_scripts(self.root, page, html)
+            self.assertIsNotNone(_scoped_style_classes(self.root, page))
+            page.write_text(html.replace('function restoreAnchor()', 'function changedAnchor()'))
+            self.assertIsNone(_scoped_style_classes(self.root, page))
+            duplicate = html.replace('</head>', self.script('url-compat.js') + '</head>')
+            with self.assertRaises(ValueError):
+                validate_page_inline_scripts(self.root, page, duplicate)
+        legacy = self.root / 'en/portfolio/2025/legacy/index.html'
+        self.assertIn(self.script('url-compat.js'), legacy.read_text())
+
     def test_invalid_late_page_prevents_every_home_and_page_write(self):
         page = self.root / 'portfolio/2026/case/index.html'
         original = page.read_text()

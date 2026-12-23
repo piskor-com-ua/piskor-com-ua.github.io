@@ -10,6 +10,14 @@ from first_paint import (inline_consent, inline_page_critical_scripts, validate_
                          _critical_payload, PAGE_CRITICAL_PROFILES, PAGE_INLINE_MARKER)
 
 
+REVIEWED_2025 = {
+    f'portfolio/2025/{slug}/index.html' for slug in (
+        'continental-apartment', 'franka-apartment', 'gogolya-apartment', 'lviv-apartment',
+        'neoclassic-apartment', 'vesteros-house', 'zamartynivska-apartment',
+    )
+}
+
+
 class CaseMinificationTests(unittest.TestCase):
     def test_minification_scope_is_limited_to_canonical_case_routes_in_approved_cohort(self):
         manifest = json.loads(Path('scripts/mobile-si-target-routes.json').read_text())
@@ -28,14 +36,11 @@ class CaseMinificationTests(unittest.TestCase):
         expected.add('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
         expected.add('en/portfolio/2023/private-house-briukhovychi/index.html')
         expected.add('en/portfolio/2024/markosoli-store/index.html')
-        expected.add('en/portfolio/2025/gogolya-apartment/index.html')
-        expected.add('en/portfolio/2025/vesteros-house/index.html')
         expected.add('en/portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2024/domazhyr-house/index.html')
         expected.add('portfolio/2024/stavova-apartment/index.html')
         expected.add('portfolio/2024/markosoli-vault-store/index.html')
-        expected.add('portfolio/2025/continental-apartment/index.html')
         expected.add('portfolio/2026/roksoliany-apartment/index.html')
         expected.add('portfolio/2023/troyanda/index.html')
         expected.update({
@@ -44,6 +49,8 @@ class CaseMinificationTests(unittest.TestCase):
             'en/portfolio/2026/roksoliany-apartment/index.html',
             'en/portfolio/2026/vienna-classic-apartment/index.html',
         })
+        expected.update(REVIEWED_2025)
+        expected.update('en/' + route for route in REVIEWED_2025)
         self.assertEqual(MINIFIED_CASES, expected)
         self.assertNotIn('en/portfolio/index.html', MINIFIED_CASES)
         self.assertNotIn('en/portfolio/2026/bedroom-lighting-automation/index.html', MINIFIED_CASES)
@@ -147,14 +154,13 @@ class CaseMinificationTests(unittest.TestCase):
             'en/portfolio/2026/vienna-classic-apartment/index.html',
             'en/portfolio/2020/dolce-flower-lviv/index.html',
             'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
-            route,
             'en/portfolio/2023/troyanda/index.html',
             'en/portfolio/2023/avalon-holiday-apartment/index.html',
             'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
             'en/portfolio/2023/avalon-flex-apartment/index.html',
             'en/portfolio/2023/private-house-briukhovychi/index.html',
             'en/portfolio/2023/two-storey-house-briukhovychi/index.html',
-            'en/portfolio/2025/vesteros-house/index.html',
+            *('en/' + page for page in REVIEWED_2025),
             'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
         })
         consent_source = self.root / 'analytics-consent.js'
@@ -231,7 +237,7 @@ class CaseMinificationTests(unittest.TestCase):
             route,
             'portfolio/2020/shenc-park-yavoriv/index.html',
             'portfolio/2024/markosoli-vault-store/index.html',
-            'portfolio/2025/zamartynivska-apartment/index.html',
+            *REVIEWED_2025,
             'portfolio/2023/troyanda/index.html',
         })
         data = _lazy_tools(self.root)

@@ -189,28 +189,94 @@ ROKSOLIANY_FRAME = VisibleFrame(
     crop_sha='e269b99bc28ac8313e9bfb421ab9fab08352908d39c18b8fc75a467c542a14e8',
     quality=40, subsampling='4:2:0', min_width=320, max_width=420, decoding='async',
 )
+
+
+# At 320–420 CSS px the shared 72vw cover shows at most 651 × 529.2
+# device pixels at 1.75 dppx. Keep horizontal overscan for object-fit.
+def _project_frame_2025(slug, image, *, native_sha, fallback_version, master_sha, crop_sha,
+                        quality, master_size=(2200, 1650), fallback_height=1080,
+                        ratio='96vw, 973.33333px'):
+    base = f'portfolio/{slug}/{image}'
+    return VisibleFrame(
+        marker=f'data-{slug}-inline-cover',
+        native_sizes=f'(max-width: 700px) max(calc(100vw - 48px), min({ratio}))',
+        native_avif=f'assets/responsive/case-cover/{base}-768.avif',
+        native_sha=native_sha, native_width=768,
+        fallback_url=f'/assets/{base}-1440.webp?v={fallback_version}',
+        fallback_size=(1440, fallback_height),
+        master=f'assets/{base}-2200.webp', master_sha=master_sha, master_size=master_size,
+        crop_size=(656, 530), crop_sha=crop_sha, quality=quality, subsampling='4:2:0',
+        min_width=320, max_width=420, decoding='async',
+    )
+
+
+FRAMES_2025 = (
+    _project_frame_2025(
+        'continental-apartment', 'continental-apartment-01',
+        native_sha='b96566b6d017a0028905ade2f2fba474fbb874eac3f3edb13623960ce374616e',
+        fallback_version='a47d9bef1f68',
+        master_sha='ea20912fb350a45a7178ef664025f82fc67000eb73adc1b5c4cfc23c625cf038',
+        crop_sha='04855ffcfe26c5bf6a31f3d61a2dec9fe5ab33570605e37072e6c50497c07014',
+        quality=48,
+    ),
+    _project_frame_2025(
+        'franka-apartment', 'franka-apartment-01',
+        native_sha='329ee62385ff8ba2beab4e682ac382e9160f71c1f03da624b191c1ef8a4e6a64',
+        fallback_version='6e85bb6798ac',
+        master_sha='b899e1c6d29e1ec34c1cce7d83b5315955841a2611fc923817548ce6a48fa180',
+        crop_sha='92ecb880fd08cac46040e7a6d7c35102c7c282b6aa13f3f8c3a2b808ada49e86',
+        quality=48,
+    ),
+    _project_frame_2025(
+        'gogolya-apartment', 'gogolya-apartment-01',
+        native_sha='a759251571370edcd70b2a54015014d915d31becd5a263e2e4c58bbb2136b001',
+        fallback_version='93e9d070f779',
+        master_sha='078ad5ac5418b3b204be3ed69be27cadadb980fadab64e356cf440159d4d299c',
+        crop_sha='577a1564467371ebe31f35b437d3e8f36d70b5556810f8ff0608edf2d69ad45e',
+        quality=38,
+    ),
+    _project_frame_2025(
+        'lviv-apartment', 'bedroom',
+        native_sha='e7897a3a7436b6f36f52cbd8755cf389ed366a241d6eab9384a413e27a5e6cb0',
+        fallback_version='e4e07dbc950d',
+        master_sha='58eeb4520889787119979d96f083ed335b1ba7dbb01df0943f7d9738ed8f0580',
+        crop_sha='78e5959f973e6fb1d1aae708c180c153829b9b978862bdc36c2b27a06da685f2',
+        quality=36, master_size=(2200, 1556), fallback_height=1018, ratio='101.79949vw, 1032.1337px',
+    ),
+    _project_frame_2025(
+        'neoclassic-apartment', 'neoclassic-apartment-01',
+        native_sha='16e484ac3211764d2a5ef0a26255f3745cd9cf2ed9b165aa64551d4885516e31',
+        fallback_version='12c38601b159',
+        master_sha='a060392c42e49b87cf50d5b26e3974af7cc8a33595825ad2a0428a71a835b1e5',
+        crop_sha='298c97b371d4d958213a7ae8021cc70ebb5e98a141c572ec1b8dcbc6d6de0015',
+        quality=40, master_size=(2000, 1500),
+    ),
+    _project_frame_2025(
+        'vesteros-house', 'vesteros-house-03',
+        native_sha='6626f7e2aa0b65d8843c67564b44e17f17ced154415aadf0d748f3b1c4335626',
+        fallback_version='b10a337c3427',
+        master_sha='8887a1e102b370a513228983ebf5e36608d8786234d1ff95d6b5bcbc5879e13f',
+        crop_sha='3fa83b63bda9392c8a42cdcf73784d8f9d1090806cb786258e821f5a55b9be05',
+        quality=34,
+    ),
+    _project_frame_2025(
+        'zamartynivska-apartment', 'zamartynivska-apartment-01',
+        native_sha='ecfca25b6e204ce1ca219ed85977df0a98cdf79641f2c1acdf7dfe217e7c526f',
+        fallback_version='cfc6a8c94a26',
+        master_sha='183b536fbecb4f9029a44ba837f468cd3a339c6ebcc671946862fa4020aa5f71',
+        crop_sha='894151499d8dafead56abf198bf301ecb1c3478abca1f873ff6cdc26d11d377f',
+        quality=46,
+    ),
+)
 VISIBLE_FRAMES = {
+    **{Path(prefix, 'portfolio', '2025', Path(frame.master).parent.name, 'index.html'): frame
+       for frame in FRAMES_2025 for prefix in ('', 'en')},
     Path('portfolio/2026/vienna-classic-apartment/index.html'): replace(
         VIENNA_FRAME, marker='data-vienna-uk-inline-cover', quality=32,
         crop_sha='6e74ac3584bb98666fde522a9a4ff70ff30af94a2d81fb40b7b8b9c890f74079'),
     Path('en/portfolio/2026/vienna-classic-apartment/index.html'): VIENNA_FRAME,
     Path('portfolio/2026/roksoliany-apartment/index.html'): ROKSOLIANY_FRAME,
     Path('en/portfolio/2026/roksoliany-apartment/index.html'): ROKSOLIANY_FRAME,
-    Path('portfolio/2025/zamartynivska-apartment/index.html'): VisibleFrame(
-        marker='data-zamartynivska-uk-inline-cover',
-        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))',
-        native_avif='assets/responsive/case-cover/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-768.avif',
-        native_sha='ecfca25b6e204ce1ca219ed85977df0a98cdf79641f2c1acdf7dfe217e7c526f',
-        native_width=768,
-        fallback_url='/assets/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-1440.webp?v=cfc6a8c94a26',
-        fallback_size=(1440, 1080),
-        master='assets/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-2200.webp',
-        master_sha='183b536fbecb4f9029a44ba837f468cd3a339c6ebcc671946862fa4020aa5f71',
-        master_size=(2200, 1650),
-        crop_size=(768, 576),
-        crop_sha='ecfca25b6e204ce1ca219ed85977df0a98cdf79641f2c1acdf7dfe217e7c526f',
-        max_width=420,
-    ),
     Path('en/portfolio/2026/gloss-nail-bar-lviv/index.html'): GLOSS_FRAME,
     Path('portfolio/2026/gloss-nail-bar-lviv/index.html'): replace(
         GLOSS_FRAME, marker='data-gloss-uk-inline-cover', min_width=380, quality=40, subsampling='4:2:0',
@@ -302,56 +368,25 @@ BERLOHA_FRAME = VisibleFrame(
     crop_size=(640, 364),
     crop_sha='08bec5632d1c826b0825e6d44590e839835d6e81b2c8c310974594f4c9f67828',
 )
-FRANKA_PAGE = Path('en/portfolio/2025/franka-apartment/index.html')
-FRANKA_UK_PAGE = Path('portfolio/2025/franka-apartment/index.html')
-CONTINENTAL_EN_PAGE = Path('en/portfolio/2025/continental-apartment/index.html')
-CONTINENTAL_UK_PAGE = Path('portfolio/2025/continental-apartment/index.html')
-GOGOLYA_EN_PAGE = Path('en/portfolio/2025/gogolya-apartment/index.html')
-VESTEROS_EN_PAGE = Path('en/portfolio/2025/vesteros-house/index.html')
-ZAMARTYNIVSKA_EN_PAGE = Path('en/portfolio/2025/zamartynivska-apartment/index.html')
 MARKOSOLI_VAULT_PAGE = Path('en/portfolio/2024/markosoli-vault-store/index.html')
 MARKOSOLI_STORE_EN_PAGE = Path('en/portfolio/2024/markosoli-store/index.html')
-NEOCLASSIC_EN_PAGE = Path('en/portfolio/2025/neoclassic-apartment/index.html')
 STAVOVA_UK_PAGE = Path('portfolio/2024/stavova-apartment/index.html')
 MARKOSOLI_STORE_693_AVIF = (
     'assets/responsive/case-cover/portfolio/markosoli-store/markosoli-store-02-693-q45.avif'
 )
-VESTEROS_693_AVIF = (
-    'assets/responsive/case-cover/portfolio/vesteros-house/vesteros-house-03-693-q45.avif'
-)
 STAVOVA_EN_PAGE = Path('en/portfolio/2024/stavova-apartment/index.html')
-EXACT_MOBILE_PNG_PAGES = {
-    MARKOSOLI_VAULT_PAGE, STAVOVA_EN_PAGE,
-    CONTINENTAL_EN_PAGE, ZAMARTYNIVSKA_EN_PAGE, FRANKA_UK_PAGE,
-    MARKOSOLI_STORE_EN_PAGE, NEOCLASSIC_EN_PAGE, STAVOVA_UK_PAGE,
-    CONTINENTAL_UK_PAGE, GOGOLYA_EN_PAGE, VESTEROS_EN_PAGE,
-}
 EXACT_FAVICON = 'assets/favicon.ico'
 EXACT_COVERS = {
-    FRANKA_PAGE: 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif',
-    FRANKA_UK_PAGE: 'assets/responsive/case-cover/portfolio/franka-apartment/franka-apartment-01-768.avif',
-    CONTINENTAL_EN_PAGE:
-        'assets/responsive/case-cover/portfolio/continental-apartment/continental-apartment-01-768.avif',
-    CONTINENTAL_UK_PAGE:
-        'assets/responsive/case-cover/portfolio/continental-apartment/continental-apartment-01-768.avif',
-    GOGOLYA_EN_PAGE:
-        'assets/responsive/case-cover/portfolio/gogolya-apartment/gogolya-apartment-01-768.avif',
-    VESTEROS_EN_PAGE: VESTEROS_693_AVIF,
-    ZAMARTYNIVSKA_EN_PAGE:
-        'assets/responsive/case-cover/portfolio/zamartynivska-apartment/zamartynivska-apartment-01-768.avif',
     MARKOSOLI_VAULT_PAGE:
         'assets/responsive/case-cover/portfolio/markosoli-vault-store/markosoli-vault-store-01-768.avif',
     STAVOVA_EN_PAGE:
         'assets/responsive/case-cover/portfolio/stavova-apartment/stavova-apartment-01-768.avif',
     MARKOSOLI_STORE_EN_PAGE: MARKOSOLI_STORE_693_AVIF,
-    NEOCLASSIC_EN_PAGE:
-        'assets/responsive/case-cover/portfolio/neoclassic-apartment/neoclassic-apartment-01-768.avif',
     STAVOVA_UK_PAGE:
         'assets/responsive/case-cover/portfolio/stavova-apartment/stavova-apartment-01-768.avif',
 }
 EXACT_MOBILE_SIZES = '(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))'
-# These original 693w assets are selected through 412 CSS px at 1.75 DPR.
-EXACT_693W_AVIFS = {MARKOSOLI_STORE_693_AVIF, VESTEROS_693_AVIF}
+# The 693w asset covers up to 412 CSS px at 1.75 DPR.
 
 
 def _compact_cover(output, image, profile):
@@ -386,7 +421,7 @@ def _compact_cover(output, image, profile):
 
 
 def _exact_cover_media(asset_path):
-    max_width = 412 if asset_path in EXACT_693W_AVIFS else 420
+    max_width = 412 if asset_path == MARKOSOLI_STORE_693_AVIF else 420
     return (f'(390px <= width <= {max_width}px) and (resolution: 1.75dppx)',
             f'(width <= 700px) and ((width < 390px) or (width > {max_width}px) or '
             '(resolution < 1.75dppx) or (resolution > 1.75dppx))')
@@ -399,7 +434,7 @@ def _exact_inline_source(output, source, asset_path):
     url = '/' + asset_path + '?v=' + sha256(asset).hexdigest()[:12]
     attrs = _attributes(source)
     candidates = {entry.strip() for entry in attrs['srcset'].split(',')}
-    width, height = (693, 520) if asset_path in EXACT_693W_AVIFS else (768, 576)
+    width, height = (693, 520) if asset_path == MARKOSOLI_STORE_693_AVIF else (768, 576)
     # The existing sizes require more than 655 pixels at 390 CSS px.
     # An intermediate descriptor could change the selected asset.
     if (not attrs['sizes'].startswith(EXACT_MOBILE_SIZES + ', ') or
@@ -455,34 +490,24 @@ def _optimize_exact_case(output, page, asset_path):
     html = html.replace(source, _replace_attribute(source, 'media', external_media) + inline, 1)
     html = html.replace(preload, _replace_attribute(preload, 'media', external_media), 1)
     controller = (output / 'analytics-consent.js').read_text()
-    if relative in {MARKOSOLI_VAULT_PAGE, CONTINENTAL_EN_PAGE,
-                    ZAMARTYNIVSKA_EN_PAGE, FRANKA_UK_PAGE, MARKOSOLI_STORE_EN_PAGE,
-                    NEOCLASSIC_EN_PAGE, STAVOVA_UK_PAGE, CONTINENTAL_UK_PAGE,
-                    GOGOLYA_EN_PAGE, VESTEROS_EN_PAGE}:
+    if relative != STAVOVA_EN_PAGE:
         html, font, _, _ = _scoped_case_roboto(output, html, controller)
     else:
-        language = 'uk' if relative == FRANKA_UK_PAGE else 'en'
-        characters = critical_characters(html, controller, language, has_notice=False)
+        characters = critical_characters(html, controller, 'en', has_notice=False)
         html, font, _, _ = inline_critical_roboto(output, html, characters)
     html, viewports = _prepend_font_preload(html, font)
     if viewports != 1:
         raise ValueError(f'Case needs exactly one viewport before the font preload: {page}')
-    if relative in EXACT_MOBILE_PNG_PAGES:
-        html = embed_critical_asset(html, 'link', 'href', FAVICON_PNG, 'image/png', output, 1)
-        html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
-        if icons != 1:
-            raise ValueError(f'Case is missing its original desktop icon: {page}')
-    else:
-        html = embed_critical_asset(html, 'link', 'href', EXACT_FAVICON, 'image/x-icon', output, 1)
-    if relative == FRANKA_PAGE:
-        html = embed_critical_asset(html, 'source', 'srcset', LOGO, 'image/webp', output, 2)
-    else:
-        # Preserve the original brand images and keep their shared request
-        # below the cover priority in the initial rendering window.
-        logos = LOGO_IMAGE.findall(html)
-        if len(logos) != 2 or any('fetchpriority' in _attributes(tag) for tag, _ in logos):
-            raise ValueError(f'Expected two original logo images without a priority hint: {page}')
-        html = LOGO_IMAGE.sub(r'\1 fetchpriority="low"\2', html)
+    html = embed_critical_asset(html, 'link', 'href', FAVICON_PNG, 'image/png', output, 1)
+    html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
+    if icons != 1:
+        raise ValueError(f'Case is missing its original desktop icon: {page}')
+    # Preserve the original brand images and keep their shared request
+    # below the cover priority in the initial rendering window.
+    logos = LOGO_IMAGE.findall(html)
+    if len(logos) != 2 or any('fetchpriority' in _attributes(tag) for tag, _ in logos):
+        raise ValueError(f'Expected two original logo images without a priority hint: {page}')
+    html = LOGO_IMAGE.sub(r'\1 fetchpriority="low"\2', html)
     page.write_text(html)
     return size
 
@@ -835,25 +860,17 @@ def validate_case_cover_first_paint(output, page, html):
         metadata = Document(html).root
         icons = metadata.find(lambda node: node.tag == 'link' and node.attrs.get('rel') == 'icon')
         ico_asset = (output / EXACT_FAVICON).read_bytes()
-        if relative in EXACT_MOBILE_PNG_PAGES:
-            png = asset_data_uri('image/png', (output / FAVICON_PNG).read_bytes())
-            desktop_ico = '/' + EXACT_FAVICON + '?v=' + sha256(ico_asset).hexdigest()[:12]
-            valid_icons = (any(icon.attrs.get('href') == png and icon.attrs.get('sizes') == '32x32'
-                               for icon in icons) and
-                           any(icon.attrs.get('href') == desktop_ico and
-                               icon.attrs.get('media') == DESKTOP_ICON_MEDIA for icon in icons))
-        else:
-            ico = asset_data_uri('image/x-icon', ico_asset)
-            valid_icons = any(icon.attrs.get('href') == ico and icon.attrs.get('sizes') == 'any'
-                              for icon in icons)
+        png = asset_data_uri('image/png', (output / FAVICON_PNG).read_bytes())
+        desktop_ico = '/' + EXACT_FAVICON + '?v=' + sha256(ico_asset).hexdigest()[:12]
+        valid_icons = (any(icon.attrs.get('href') == png and icon.attrs.get('sizes') == '32x32'
+                           for icon in icons) and
+                       any(icon.attrs.get('href') == desktop_ico and
+                           icon.attrs.get('media') == DESKTOP_ICON_MEDIA for icon in icons))
         logo_asset = (output / LOGO).read_bytes()
         logo_tags = LOGO_IMAGE.findall(html)
-        if relative == FRANKA_PAGE:
-            logo = asset_data_uri('image/webp', logo_asset)
-        else:
-            logo = '/' + LOGO + '?v=' + sha256(logo_asset).hexdigest()[:12]
-            if any(_attributes(tag).get('fetchpriority') != 'low' for tag, _ in logo_tags):
-                raise ValueError(f'Case must use the original shared logo at low priority: {page}')
+        logo = '/' + LOGO + '?v=' + sha256(logo_asset).hexdigest()[:12]
+        if any(_attributes(tag).get('fetchpriority') != 'low' for tag, _ in logo_tags):
+            raise ValueError(f'Case must use the original shared logo at low priority: {page}')
         if not valid_icons or html.count(f'srcset="{logo}"') != 2 or len(logo_tags) != 2:
             raise ValueError(f'Case must keep the original favicon, shared logos and image fallbacks: {page}')
         _validate_font_preload(metadata, html, page)

@@ -186,19 +186,97 @@ ROKSOLIANY_FRAME = VisibleFrame(
 # device pixels at 1.75 dppx. Keep horizontal overscan for object-fit.
 def _project_frame(slug, image, *, native_sha, fallback_version, master_sha, crop_sha,
                         quality, master_size=(2200, 1650), fallback_height=1080,
-                        ratio='96vw, 973.33333px'):
+                        ratio='96vw, 973.33333px', native_width=768):
     base = f'portfolio/{slug}/{image}'
     return VisibleFrame(
         marker=f'data-{slug}-inline-cover',
         native_sizes=f'(max-width: 700px) max(calc(100vw - 48px), min({ratio}))',
-        native_avif=f'assets/responsive/case-cover/{base}-768.avif',
-        native_sha=native_sha, native_width=768,
+        native_avif=f'assets/responsive/case-cover/{base}-{native_width}.avif',
+        native_sha=native_sha, native_width=native_width,
         fallback_url=f'/assets/{base}-1440.webp?v={fallback_version}',
         fallback_size=(1440, fallback_height),
         master=f'assets/{base}-2200.webp', master_sha=master_sha, master_size=master_size,
         crop_size=(656, 530), crop_sha=crop_sha, quality=quality, subsampling='4:2:0',
         min_width=320, max_width=420, decoding='async',
     )
+
+
+FRAMES_2023 = {
+    'apartment-shevchenka-lviv': _project_frame(
+        'apartment-shevchenka-lviv', 'apartment-shevchenka-lviv-01',
+        native_sha='1a4d64b81e5ac302ffc38c243d88b2266f1c26de64cace0280059df4873b9a36',
+        fallback_version='cb2fb0a3bdbe',
+        master_sha='1fccac1c5acd9521b2940255a4065bfc0084562099ee9645926a088125132fec',
+        crop_sha='f95b94ee0346439d9a66c7e751c7c6174f34f842d80ef88bdda845e810934046',
+        quality=36,
+    ),
+    'avalon-flex-apartment': _project_frame(
+        'avalon-flex-apartment', 'avalon-flex-apartment-01',
+        native_sha='dacffee46d6d4cd62fa17f4ef52247f349d8d6ff41fa309331810525ae0fc205',
+        fallback_version='b549ad83050a',
+        master_sha='4cf7589b16d590267d60fb35b7ba697398c478eb3329d874a737ac9eb1a0ec2c',
+        crop_sha='1287831b39ae1d6ea341ad5040429c42db8817e61aba827d86aaf9333a924176',
+        quality=38,
+    ),
+    'avalon-holiday-apartment': _project_frame(
+        'avalon-holiday-apartment', 'avalon-holiday-apartment-01',
+        native_sha='f38eebe18229fb9eaeee7987eedc2c6bf82824714ee03c3c36fd0090f6efc2ab',
+        fallback_version='946ff93382a3',
+        master_sha='5f36cc3cba32465ed389de46e9cf54687a075010b07037ed59b8029244433205',
+        crop_sha='f54bf5cf22f1ed3b19bd2f08a6547827108f5c4dbb867280d8f6cfa9d887c209',
+        quality=32,
+    ),
+    'coffee-power-lviv': _project_frame(
+        'coffee-power-lviv', 'coffee-power-lviv-01',
+        native_sha='d8b9d5134ee950b322e2867448dba8a75f204972675771f1cf6c057d93c0b3f3',
+        fallback_version='a6efacb9c16b',
+        master_sha='a3020025bbb05551b8ea6254d295d05e5ff9b7f5f7ea883fe5605a0c3ac3b49b',
+        crop_sha='6960745bc09e0820d4ee4e68e057e576cc5be2e061e7b4aa7002ee746edbb2c5',
+        quality=36,
+    ),
+    'private-house-briukhovychi': _project_frame(
+        'nevelychuka', 'nevelychuka-01',
+        native_sha='660f68cf6ffba607b3bd01008ccf20210c37e53b0e74c63abd7087efb0c45f57',
+        fallback_version='9eb0701771b3',
+        master_sha='46a612aba4d2bcf98fc05eaba58ff4f2c6f52a41c85458165380e537dce2d75b',
+        crop_sha='50bf0a8fc473cec33960dca0e777410ad44b721705ecbceb8f648a3c66b6f630',
+        master_size=(1839, 1028), fallback_height=805, native_width=960,
+        ratio='128.80156vw, 1305.9047px',
+        quality=38,
+    ),
+    'troyanda-zhytomyr': _project_frame(
+        'troyanda-zhytomyr', 'troyanda-zhytomyr-01',
+        native_sha='cee4e9e25680db6726a1a2edd9bb2e181321d91ee3f94c88d4ef6bdce4ee7809',
+        fallback_version='699a51aaf072',
+        master_sha='cba705b4c6e393e9b41c27a18902e92181954b1993fc7bd1fe0941491d734fe9',
+        crop_sha='6ffa75a59b4148a647c981f62146cdcf4e4f449b7e4e5f3fb3b77c47754b84dc',
+        quality=26,
+    ),
+    'troyanda': _project_frame(
+        'troyanda', 'troyanda-01',
+        native_sha='5df74a164d5fe42065be6175b78ce2279d5b2c7e9136c5b801c231075593ce0a',
+        fallback_version='f310274bbe12',
+        master_sha='7d67ae8a4fd791dbc32fd47cf58a9626ee62d444b076f442e01fd3f143810e24',
+        crop_sha='d512fa6314336f845a4a8a7e5b886815b974c6aac7533decdd703d91e6caa8ae',
+        quality=34,
+    ),
+    'two-storey-house-briukhovychi': _project_frame(
+        'two-storey-house-briukhovychi', 'two-storey-house-briukhovychi-01',
+        native_sha='b14e94c2bfc900cc44c5a2ec8a55109eb2341522186d5d4eb33dbe2bcfa557ee',
+        fallback_version='a07651caeb74',
+        master_sha='f7576dbb6af4517f88437c38ebfd5afafa934a6bd1d4b38b0dd7d001ec3c9628',
+        crop_sha='a72671faec1f531ab7d2d487675b88769219c28f069c64fd358a5db107d6f7c2',
+        quality=38,
+    ),
+    'zamartynivska-40-apartment': _project_frame(
+        'zamartynivska-40-apartment', 'zamartynivska-40-apartment-02',
+        native_sha='52210a7b3992dc84513f42b1df0647fa05ec775fc34f1388847a9c4ecc9149b3',
+        fallback_version='2d0c4244444f',
+        master_sha='66389d25f11b8f5bfa26d8d31728a006dff6d6f593cb11220ff9fe9c0ab59b0a',
+        crop_sha='0d3fc757cb921a3a3d763fd218db53cb886ee9c850b6a5a6d633e6d79718ca09',
+        quality=36,
+    ),
+}
 
 
 FRAMES_2024 = (
@@ -312,6 +390,9 @@ FRAMES_2025 = (
     ),
 )
 VISIBLE_FRAMES = {
+    # The public Briukhovychi slug differs from its original media directory.
+    **{Path(prefix, 'portfolio', '2023', slug, 'index.html'): frame
+       for slug, frame in FRAMES_2023.items() for prefix in ('', 'en')},
     **{Path(prefix, 'portfolio', year, Path(frame.master).parent.name, 'index.html'): frame
        for year, frames in (('2024', FRAMES_2024), ('2025', FRAMES_2025))
        for frame in frames for prefix in ('', 'en')},
@@ -325,51 +406,6 @@ VISIBLE_FRAMES = {
     Path('portfolio/2026/gloss-nail-bar-lviv/index.html'): replace(
         GLOSS_FRAME, marker='data-gloss-uk-inline-cover', min_width=380, quality=40, subsampling='4:2:0',
         crop_sha='3ea3297b399cf3ea12559e91334b16724a9e936df6fc24d51dcaff185bc16bd0'),
-    Path('en/portfolio/2023/private-house-briukhovychi/index.html'): VisibleFrame(
-        marker='data-briukhovychi-private-inline-cover',
-        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(128.80156vw, 1305.9047px))',
-        native_avif='assets/responsive/case-cover/portfolio/nevelychuka/nevelychuka-01-960.avif',
-        native_sha='660f68cf6ffba607b3bd01008ccf20210c37e53b0e74c63abd7087efb0c45f57',
-        native_width=960,
-        fallback_url='/assets/portfolio/nevelychuka/nevelychuka-01-1440.webp?v=9eb0701771b3',
-        fallback_size=(1440, 805),
-        master='assets/portfolio/nevelychuka/nevelychuka-01-2200.webp',
-        master_sha='46a612aba4d2bcf98fc05eaba58ff4f2c6f52a41c85458165380e537dce2d75b',
-        master_size=(1839, 1028),
-        crop_size=(650, 528),
-        crop_sha='d6f546626074066b53946ca9318da52dac65458b4f4b92ca2d4c403077b4f44d',
-    ),
-    Path('en/portfolio/2023/two-storey-house-briukhovychi/index.html'): VisibleFrame(
-        marker='data-two-storey-briukhovychi-inline-cover',
-        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))',
-        native_avif='assets/responsive/case-cover/portfolio/two-storey-house-briukhovychi/two-storey-house-briukhovychi-01-768.avif',
-        native_sha='b14e94c2bfc900cc44c5a2ec8a55109eb2341522186d5d4eb33dbe2bcfa557ee',
-        native_width=768,
-        fallback_url='/assets/portfolio/two-storey-house-briukhovychi/two-storey-house-briukhovychi-01-1440.webp?v=a07651caeb74',
-        fallback_size=(1440, 1080),
-        master='assets/portfolio/two-storey-house-briukhovychi/two-storey-house-briukhovychi-01-2200.webp',
-        master_sha='f7576dbb6af4517f88437c38ebfd5afafa934a6bd1d4b38b0dd7d001ec3c9628',
-        master_size=(2200, 1650),
-        crop_size=(650, 528),
-        crop_sha='02dca90273854584c0fe02aec638c80fffb015dfe266b6fe878b9bfb35ab26c5',
-        quality=54,
-    ),
-    Path('en/portfolio/2023/avalon-flex-apartment/index.html'): VisibleFrame(
-        marker='data-avalon-flex-inline-cover',
-        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(96vw, 973.33333px))',
-        native_avif='assets/responsive/case-cover/portfolio/avalon-flex-apartment/avalon-flex-apartment-01-768.avif',
-        native_sha='dacffee46d6d4cd62fa17f4ef52247f349d8d6ff41fa309331810525ae0fc205',
-        native_width=768,
-        fallback_url='/assets/portfolio/avalon-flex-apartment/avalon-flex-apartment-01-1440.webp?v=b549ad83050a',
-        fallback_size=(1440, 1080),
-        master='assets/portfolio/avalon-flex-apartment/avalon-flex-apartment-01-2200.webp',
-        master_sha='4cf7589b16d590267d60fb35b7ba697398c478eb3329d874a737ac9eb1a0ec2c',
-        master_size=(2200, 1650),
-        crop_size=(650, 528),
-        crop_sha='398141ccac65066853f16cf4590eb68feeb2d148e34c885d8bd91d00feb646da',
-        quality=54,
-        subsampling='4:2:0',
-    ),
 }
 BERLOHA_PAGE = Path('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
 BERLOHA_GEOMETRY = '.berloha-lounge-bar-lviv-page .project-cover img{aspect-ratio:1400/796;height:auto;object-position:center}'

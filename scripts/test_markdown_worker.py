@@ -209,6 +209,10 @@ class MarkdownWorkerBuild(unittest.TestCase):
         self.assertFalse((self.root / 'out').exists())
 
     def test_budget_fails_before_output(self):
+        with patch.object(worker, 'MAX_GZIP_BYTES', 1):
+            with self.assertRaisesRegex(ValueError, 'gzip budget'):
+                worker.build(self.site, self.root / 'gzip-out', REVISION)
+        self.assertFalse((self.root / 'gzip-out').exists())
         with patch.object(worker, 'MAX_BUNDLE_BYTES', 1):
             with self.assertRaisesRegex(ValueError, 'budget'):
                 worker.build(self.site, self.root / 'out', REVISION)

@@ -30,7 +30,7 @@ from landing_minification import minify_landing_pages
 from private_house_first_paint import inline_private_house_assets
 from portfolio_first_paint import optimize_annual_catalogs, optimize_portfolio_catalogs
 from case_cover_first_paint import optimize_case_cover_first_paint
-from avalon_first_paint import optimize_avalon_first_paint
+from avalon_first_paint import retain_avalon_assets
 from sholts_first_paint import optimize_sholts_first_paint
 from dolce_first_paint import optimize_dolce_first_paint
 from shenc_first_paint import optimize_shenc_first_paint
@@ -91,8 +91,8 @@ print(f'Ukrainian engineering inline Roboto (bytes): {inline_engineering_first_p
 print(f'English engineering inline Roboto (bytes): {inline_engineering_first_paint_assets(out, route=EN_ROUTE)}')
 print(f'Portfolio compact covers (bytes): {optimize_portfolio_catalogs(out)}')
 print(f'Annual catalog compact covers (bytes): {optimize_annual_catalogs(out)}')
+print(f'Retained Avalon EN assets: {retain_avalon_assets(out)}')
 print(f'Reviewed case compact covers (bytes): {optimize_case_cover_first_paint(out)}')
-print(f'Avalon EN first-screen delivery: {optimize_avalon_first_paint(out)}')
 print(f'Sholts EN first-screen delivery: {optimize_sholts_first_paint(out)}')
 print(f'Dolce Flower EN first-screen delivery: {optimize_dolce_first_paint(out)}')
 print(f'Shenc Park UA first-screen delivery: {optimize_shenc_first_paint(out)}')

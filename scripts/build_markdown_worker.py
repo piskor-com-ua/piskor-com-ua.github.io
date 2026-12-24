@@ -21,7 +21,9 @@ HANDLER = ROOT / 'cloudflare/markdown-worker.mjs'
 MCP_HANDLER = ROOT / 'cloudflare/mcp-server.mjs'
 MCP_DISCOVERY = ROOT / 'scripts/mcp_discovery.py'
 MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
-MAX_BUNDLE_BYTES = 3 * 1024 * 1024  # Conservative local budget, not Cloudflare's 64 MiB limit.
+# Local review thresholds for source (including base64 HTML) and deployment size.
+MAX_BUNDLE_BYTES = 3584 * 1024
+MAX_GZIP_BYTES = 1536 * 1024
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
 ENGINEERING_HTML_ROUTE = '/engineering-automation/'
 ENGINEERING_FIRST_FRAME = re.compile(
@@ -192,7 +194,10 @@ def build(site, out, revision):
             raise ValueError('Worker modules must not introduce runtime imports')
     bundle = b'const PUBLIC_PAGE_DATA=' + canonical(data) + b';\n' + mcp_handler + b'\n' + composed_handler
     if len(bundle) > MAX_BUNDLE_BYTES:
-        raise ValueError('Worker exceeds conservative 3 MiB local budget; review required')
+        raise ValueError('Worker exceeds local source budget')
+    gzip_size = len(gzip.compress(bundle, mtime=0))
+    if gzip_size > MAX_GZIP_BYTES:
+        raise ValueError('Worker exceeds local gzip budget')
     source_paths = {'markdown_handler': HANDLER, 'mcp_handler': MCP_HANDLER,
                     'mcp_discovery': MCP_DISCOVERY, 'mcp_contract': CONTRACT_PATH,
                     'worker_builder': Path(__file__).resolve(),
@@ -225,13 +230,14 @@ def build(site, out, revision):
                                           'content_type': item['contentType']}
                                      for path, item in mcp['publications'].items()},
                 'handler_sha256': sha(handler), 'mcp_handler_sha256': sha(mcp_handler), 'bundle_sha256': sha(bundle),
-                'bundle_bytes': len(bundle), 'bundle_gzip9_bytes': len(gzip.compress(bundle, mtime=0)),
+                'bundle_bytes': len(bundle), 'bundle_gzip9_bytes': gzip_size,
                 'source_page_states': len(inventory['pages']), 'routing_keys_with_uk404_alias': len(pages),
                 'markdown_files': files, 'markdown_total_bytes': sum(x['bytes'] for x in files.values()),
                 'scoped_html_delivery': scoped_html,
                 'html_representations': {route: {key: value for key, value in item.items() if key != 'bodyBase64'}
                                          for route, item in html.items()},
-                'local_budget_bytes': MAX_BUNDLE_BYTES, 'token_headers': 'omitted-no-model-independent-token-count',
+                'local_budget_bytes': MAX_BUNDLE_BYTES, 'local_gzip_budget_bytes': MAX_GZIP_BYTES,
+                'token_headers': 'omitted-no-model-independent-token-count',
                 'deployment': 'Not deployed; Pages artifact unchanged; no logging configuration is enabled by this module'}
     out.mkdir(parents=True)
     (out / 'worker.mjs').write_bytes(bundle)

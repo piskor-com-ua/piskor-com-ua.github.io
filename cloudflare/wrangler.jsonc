@@ -5,7 +5,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [],
-  "version_metadata": { "binding": "PISKOR_WORKER_VERSION" },
+  "version_metadata": {
+    "binding": "PISKOR_WORKER_VERSION"
+  },
   "vars": {
     "HTML_PRECOMPRESSED_DISABLED": "true",
     "MARKOSOLI_HTML_PRECOMPRESSED_ENABLED": "false",
@@ -26,14 +28,28 @@
     "FITME_FITNESS_CLUB_UK_HTML_PRECOMPRESSED_ENABLED": "false",
     "MARKOSOLI_STORE_UK_HTML_PRECOMPRESSED_ENABLED": "false",
     "ROSA_STORE_UK_HTML_PRECOMPRESSED_ENABLED": "false",
-    "PUBLIC_EDGE_CACHE_ENABLED": "true"
+    "PUBLIC_EDGE_CACHE_ENABLED": "true",
+    "APARTMENT_SHEVCHENKA_LVIV_UK_HTML_PRECOMPRESSED_ENABLED": "false",
+    "AVALON_FLEX_APARTMENT_UK_HTML_PRECOMPRESSED_ENABLED": "false",
+    "AVALON_HOLIDAY_APARTMENT_UK_HTML_PRECOMPRESSED_ENABLED": "false",
+    "COFFEE_POWER_LVIV_UK_HTML_PRECOMPRESSED_ENABLED": "false",
+    "TROYANDA_ZHYTOMYR_UK_HTML_PRECOMPRESSED_ENABLED": "false",
+    "TWO_STOREY_HOUSE_BRIUKHOVYCHI_UK_HTML_PRECOMPRESSED_ENABLED": "false",
+    "ZAMARTYNIVSKA_40_APARTMENT_UK_HTML_PRECOMPRESSED_ENABLED": "false"
   },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 0.05,
     "redact_query_string": true,
-    "logs": { "enabled": true, "head_sampling_rate": 0.05, "invocation_logs": false, "persist": true },
-    "traces": { "enabled": false }
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 0.05,
+      "invocation_logs": false,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false
+    }
   },
   "ai_search": [
     {
@@ -45,7 +61,10 @@
     {
       "name": "MCP_EARLY_RATE_LIMITER",
       "namespace_id": "1782407602",
-      "simple": { "limit": 120, "period": 60 }
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
     },
     {
       "name": "MCP_RATE_LIMITER",

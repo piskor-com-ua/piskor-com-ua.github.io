@@ -14,8 +14,8 @@ ZABAVA_UK = Path('portfolio/2022/zabava-restaurant-sambir/index.html')
 class CaseFrameTests(unittest.TestCase):
     def test_both_languages_share_only_the_reviewed_photos(self):
         pages = {Path(name) for name in REVIEWED_CASES}
-        self.assertEqual(len(pages), 49)
-        self.assertEqual({key for key in VISIBLE_FRAMES if key.parts[-3] in ('2022', '2023', '2024', '2025')},
+        self.assertEqual(len(pages), 67)
+        self.assertEqual({key for key in VISIBLE_FRAMES if key.parts[-3] in ('2021', '2022', '2023', '2024', '2025')},
                          pages - SHINGLE)
         self.assertEqual(pages.intersection(CASES), SHINGLE)
         self.assertEqual(len({CASES[key].marker for key in SHINGLE}), 2)
@@ -28,7 +28,8 @@ class CaseFrameTests(unittest.TestCase):
                     continue
                 frame = VISIBLE_FRAMES[path]
                 slug = path.parent.name
-                directory = 'nevelychuka' if slug == 'private-house-briukhovychi' else slug
+                directory = {'private-house-briukhovychi': 'nevelychuka',
+                             'two-level-loft-lviv': 'bedroom-lighting-automation'}.get(slug, slug)
                 self.assertEqual(directory, Path(frame.master).parent.name)
                 if path == ZABAVA_UK:
                     self.assertNotIn(Path('en', path), VISIBLE_FRAMES)
@@ -44,6 +45,18 @@ class CaseFrameTests(unittest.TestCase):
                 # Width/height of the CSS box increases monotonically with viewport width.
                 visible_width = frame.max_width - 48
                 visible_height = frame.max_width * 0.72
+                if Path(page).parts[-3] == '2021':
+                    slug = Path(page).parent.name
+                    self.assertEqual(frame.timer, slug in ('berloha-lounge-bar-lviv', 'two-level-loft-lviv'))
+                    if slug in ('aurum-blue-apartment-lviv', 'two-level-loft-lviv', 'berloha-lounge-bar-lviv'):
+                        aspect = '1400/796' if slug == 'berloha-lounge-bar-lviv' else '3/2'
+                        self.assertIn('aspect-ratio:' + aspect, frame.frame_css)
+                        self.assertIn('object-position:center}', frame.frame_css)
+                        w, h = map(int, aspect.split('/'))
+                        self.assertGreaterEqual(width, visible_width * 1.75)
+                        self.assertGreaterEqual(height, visible_width * h / w * 1.75)
+                        self.assertAlmostEqual(width * h / w, height, delta=0.5)
+                        continue
                 self.assertGreaterEqual(height, visible_height * 1.75)
                 self.assertGreaterEqual(width / height, visible_width / visible_height)
                 self.assertLessEqual(width / height, frame.master_size[0] / frame.master_size[1])

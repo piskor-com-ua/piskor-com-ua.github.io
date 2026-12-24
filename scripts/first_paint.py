@@ -64,9 +64,7 @@ PAGE_STYLE_SCOPES = REVIEWED_CASES | frozenset({
     'en/portfolio/2020/dolce-flower-lviv/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
-    'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2020/family-house-solonka/index.html',
-    'portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'engineering-automation/index.html',
@@ -527,6 +525,8 @@ PAGE_CRITICAL_PROFILES = {
 # The two 98 m² case pages retain legacy deep links. Register their existing
 # load/hashchange listeners at DOM ready, before load, without another request.
 INLINE_CASE_ALIASES = frozenset({
+    'portfolio/2021/two-level-loft-lviv/index.html',
+    'en/portfolio/2021/two-level-loft-lviv/index.html',
     'portfolio/2025/lviv-apartment/index.html',
     'en/portfolio/2025/lviv-apartment/index.html',
 })

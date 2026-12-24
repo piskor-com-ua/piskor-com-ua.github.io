@@ -115,6 +115,7 @@ class CompatibilityPagesTests(unittest.TestCase):
                 b'name="robots" content="noindex,nofollow"', 1)
             self.assertEqual(self.path(alias).read_bytes(), expected_alias)
             self.assertIn('data-inline-page-critical="agent-tools.js"', self.path(alias).read_text())
+            self.assertEqual(self.path(alias).read_text().count('data-inline-page-critical="url-compat.js"'), 1)
 
     def test_per_route_markdown_is_the_only_allowed_final_html_difference(self):
         prepare_compatibility_pages(self.root)

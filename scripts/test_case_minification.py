@@ -10,6 +10,13 @@ from first_paint import (inline_consent, inline_page_critical_scripts, validate_
                          _critical_payload, PAGE_CRITICAL_PROFILES, PAGE_INLINE_MARKER)
 
 
+REVIEWED_2021 = {
+    f'portfolio/2021/{slug}/index.html' for slug in (
+        'aurum-blue-apartment-lviv', 'berloha-lounge-bar-lviv', 'davydiv-house',
+        'light-classic-apartment-briukhovychi', 'marko-luxe-restaurant-lviv', 'pine-house-soluky',
+        'turquoise-home-briukhovychi', 'two-level-loft-lviv', 'vasha-terasa-showroom',
+    )
+}
 REVIEWED_2023 = {
     f'portfolio/2023/{slug}/index.html' for slug in (
         'apartment-shevchenka-lviv', 'avalon-flex-apartment', 'avalon-holiday-apartment',
@@ -45,7 +52,6 @@ class CaseMinificationTests(unittest.TestCase):
         expected.update(f'{prefix}portfolio/2022/{slug}/index.html'
                         for prefix in ('', 'en/')
                         for slug in ('childcare-centre-lviv', 'shingle-house-pidriasne', 'zabava-restaurant-sambir'))
-        expected.add('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
         expected.add('en/portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2026/roksoliany-apartment/index.html')
@@ -55,8 +61,8 @@ class CaseMinificationTests(unittest.TestCase):
             'en/portfolio/2026/roksoliany-apartment/index.html',
             'en/portfolio/2026/vienna-classic-apartment/index.html',
         })
-        expected.update(REVIEWED_2023 | REVIEWED_2024 | REVIEWED_2025)
-        expected.update('en/' + route for route in REVIEWED_2023 | REVIEWED_2024 | REVIEWED_2025)
+        expected.update(REVIEWED_2021 | REVIEWED_2023 | REVIEWED_2024 | REVIEWED_2025)
+        expected.update('en/' + route for route in REVIEWED_2021 | REVIEWED_2023 | REVIEWED_2024 | REVIEWED_2025)
         self.assertEqual(MINIFIED_CASES, expected)
         self.assertNotIn('en/portfolio/index.html', MINIFIED_CASES)
         self.assertNotIn('en/portfolio/2026/bedroom-lighting-automation/index.html', MINIFIED_CASES)
@@ -162,8 +168,7 @@ class CaseMinificationTests(unittest.TestCase):
             'en/portfolio/2026/vienna-classic-apartment/index.html',
             'en/portfolio/2020/dolce-flower-lviv/index.html',
             'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
-            'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
-            *('en/' + page for page in REVIEWED_2023 | REVIEWED_2024 | REVIEWED_2025),
+            *('en/' + page for page in REVIEWED_2021 | REVIEWED_2023 | REVIEWED_2024 | REVIEWED_2025),
             'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
         })
         consent_source = self.root / 'analytics-consent.js'
@@ -242,7 +247,7 @@ class CaseMinificationTests(unittest.TestCase):
             'portfolio/2026/vienna-classic-apartment/index.html',
             route,
             'portfolio/2020/shenc-park-yavoriv/index.html',
-            *REVIEWED_2023, *REVIEWED_2024, *REVIEWED_2025,
+            *REVIEWED_2021, *REVIEWED_2023, *REVIEWED_2024, *REVIEWED_2025,
         })
         data = _lazy_tools(self.root)
         module = self.root / data['filename']

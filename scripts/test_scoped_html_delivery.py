@@ -20,7 +20,25 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
 
     def test_production_profiles_are_distinct_and_valid(self):
         profiles = self.load(self.config)
-        self.assertEqual(len(profiles), 30)
+        self.assertEqual(len(profiles), 46)
+        self.assertEqual({p for p in profiles if '/2021/' in p}, {
+            '/portfolio/2021/aurum-blue-apartment-lviv/',
+            '/portfolio/2021/berloha-lounge-bar-lviv/',
+            '/portfolio/2021/davydiv-house/',
+            '/portfolio/2021/light-classic-apartment-briukhovychi/',
+            '/portfolio/2021/marko-luxe-restaurant-lviv/',
+            '/portfolio/2021/pine-house-soluky/',
+            '/portfolio/2021/turquoise-home-briukhovychi/',
+            '/portfolio/2021/two-level-loft-lviv/',
+            '/portfolio/2021/vasha-terasa-showroom/',
+            '/en/portfolio/2021/davydiv-house/',
+            '/en/portfolio/2021/light-classic-apartment-briukhovychi/',
+            '/en/portfolio/2021/marko-luxe-restaurant-lviv/',
+            '/en/portfolio/2021/pine-house-soluky/',
+            '/en/portfolio/2021/turquoise-home-briukhovychi/',
+            '/en/portfolio/2021/two-level-loft-lviv/',
+            '/en/portfolio/2021/vasha-terasa-showroom/',
+        })
         self.assertEqual({p for p in profiles if '/2022/' in p}, {
             '/portfolio/2022/childcare-centre-lviv/',
             '/portfolio/2022/shingle-house-pidriasne/',

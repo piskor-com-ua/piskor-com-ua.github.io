@@ -3,7 +3,7 @@ from base64 import b64decode
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from hashlib import sha256
-from html import escape, unescape
+from html import unescape
 from io import BytesIO
 from pathlib import Path
 import re
@@ -63,12 +63,6 @@ SHINGLE_COVER = CaseCover(
 )
 
 CASES = {
-    Path('en/portfolio/2021/vasha-terasa-showroom/index.html'): CaseCover(
-        '/assets/portfolio/vasha-terasa-showroom/vasha-terasa-hall-01-1440.webp',
-        'data-vasha-compact-cover',
-        quality=34,
-        max_bytes=12_000,
-    ),
     Path('portfolio/2022/shingle-house-pidriasne/index.html'): replace(
         SHINGLE_COVER, marker='data-shingle-uk-inline-cover', inline_header_logo=False),
     Path('en/portfolio/2022/shingle-house-pidriasne/index.html'): SHINGLE_COVER,
@@ -127,6 +121,8 @@ class VisibleFrame:
     # devices with fractional DPR. Larger screens keep the full source set.
     min_width: int | None = None
     decoding: str | None = None
+    frame_css: str = GEOMETRY
+    timer: bool = False
 
     @property
     def media(self):
@@ -136,7 +132,10 @@ class VisibleFrame:
                 f'(width <= 700px) and ((width < {self.min_width}px) or (width > {self.max_width}px) or (resolution > 1.75dppx))')
 
 
-MARKOSOLI_VAULT_UK_PAGE = Path('portfolio/2024/markosoli-vault-store/index.html')
+INDEXED_ICON_PAGES = {
+    Path('portfolio/2021/two-level-loft-lviv/index.html'),
+    Path('portfolio/2024/markosoli-vault-store/index.html'),
+}
 
 GLOSS_FRAME = VisibleFrame(
     marker='data-gloss-inline-cover',
@@ -222,6 +221,112 @@ ZABAVA_UK_FRAME = _project_frame(
     crop_sha='ada7e6dbdcc925431330e5c641d5233889c53788cc0fb74b494d575004112068',
     quality=24,
 )
+
+FRAMES_2021 = {
+    'aurum-blue-apartment-lviv': VisibleFrame(
+        marker='data-aurum-blue-apartment-lviv-inline-cover',
+        native_sizes='(max-width: 700px) calc(100vw - 48px)',
+        native_avif='assets/responsive/case-cover/portfolio/aurum-blue-apartment-lviv/kitchen-overview-768.avif',
+        native_sha='b096a6a140a7e5f9228caa36c1eb3f0716faa5818ce89579a1e164411f608312', native_width=768,
+        fallback_url='/assets/portfolio/aurum-blue-apartment-lviv/kitchen-overview-1440.webp?v=41e0c2be9def',
+        fallback_size=(1440, 1080),
+        master='assets/portfolio/aurum-blue-apartment-lviv/kitchen-overview-2200.webp',
+        master_sha='81cf0c0e2bc5c637fbde349b5d0ef5b75ec1567c9130fa4aca1e41e68cff5bd3',
+        master_size=(1500, 1125), crop_size=(657, 438),
+        crop_sha='9041c19dbe73f3bf140ab77b6568c9a06beacd497f491419303bbe31674a8f30',
+        quality=28, subsampling='4:2:0', min_width=320, max_width=420, decoding='async',
+        frame_css='.aurum-blue-apartment-lviv-page .project-cover img{aspect-ratio:3/2;height:auto;object-position:center}',
+    ),
+    'berloha-lounge-bar-lviv': VisibleFrame(
+        marker='data-berloha-lounge-bar-lviv-inline-cover',
+        native_sizes='(max-width: 700px) calc(100vw - 48px)',
+        native_avif='assets/responsive/case-cover/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-640.avif',
+        native_sha='b44f79aa8e83eec5ae79e010ce9a927c014ba6eaaa7e00547fd5d694ffcb8cbd', native_width=640,
+        fallback_url='/assets/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-1440.webp?v=d65c6e45716f',
+        fallback_size=(1400, 796),
+        master='assets/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-1440.webp',
+        master_sha='d65c6e45716ff0c04dbb180cddb75a0d0f4f8f6a585a2d2ecb30c94a1f7fe920',
+        master_size=(1400, 796), crop_size=(653, 371),
+        crop_sha='680a01b56b31d996efac1cf18cd3fd02f42427a375e09ba2cd3473cc41766206',
+        quality=34, subsampling='4:2:0', min_width=320, max_width=420, decoding='async',
+        frame_css='.berloha-lounge-bar-lviv-page .project-cover img{aspect-ratio:1400/796;height:auto;object-position:center}',
+        timer=True,
+    ),
+    'davydiv-house': _project_frame(
+        'davydiv-house', 'davydiv-house-01',
+        native_sha='d7ef86fc6d0c2c83a5624cce08d80434f541fbe7ccd0a8494ea878928be11b6c',
+        fallback_version='fa3c1b17a82e',
+        master_sha='b4bdf65e6419afd2d11d53332d794a6f650d8e0143aa2d4c6e12f6bb74b10ede',
+        crop_sha='c4123a3801fe280a5f88c475a780b202e7aa80be8636f337bfd38216a91470b7',
+        master_size=(2200, 1650), fallback_height=1080, native_width=768,
+        ratio='96vw, 973.33333px', quality=42,
+    ),
+    'light-classic-apartment-briukhovychi': _project_frame(
+        'light-classic-apartment-briukhovychi', 'living-01',
+        native_sha='bee19483eae2bcbff03c9af942d599abb7433509891b54abcbd33f1219b64c81',
+        fallback_version='a21e7aa92b78',
+        master_sha='bcd321e085f70ecad8bf93125afc6080b6b214eb2d0452018e83436b0264fd7e',
+        crop_sha='2ee329e080980772dd7c365e5516a1b4db4a8159aae793dfca6a1955acaf6ad1',
+        master_size=(1600, 1222), fallback_height=1100, native_width=768,
+        ratio='94.271686vw, 955.81015px', quality=23,
+    ),
+    'marko-luxe-restaurant-lviv': _project_frame(
+        'marko-luxe-restaurant-lviv', 'hall-012',
+        native_sha='1a26d118671d6f79407f0e6851889f52553db8a6013edb809655747ef8beb382',
+        fallback_version='fd9b532f7c01',
+        master_sha='033bf2efdd0feb51f9f00503e2a658f0008232f183d3c6d7bac901e734b36ce4',
+        crop_sha='62a1357534632526c7ac8b42703f23f601b29652a6faac0b6fc54909deb4c20f',
+        master_size=(2042, 1205), fallback_height=850, native_width=960,
+        ratio='122.01162vw, 1237.0622px', quality=22,
+    ),
+    'pine-house-soluky': _project_frame(
+        'pine-house-soluky', 'arrival-facade',
+        native_sha='21662e3f763cd8855a15f259f95596d0ac124831f89b7f43766721c89824adc6',
+        fallback_version='2cc4040352d0',
+        master_sha='7f59a3bf529aee6d6d6eba6429c3ddb4fad5ee893ea5aba3c8cdb927d0aad2ac',
+        crop_sha='caba460ebb454b2f7a66a44c9ab0efd4613cfcb1275b6a073e62f8c4dbf5c4c7',
+        master_size=(1536, 1024), fallback_height=960, native_width=960,
+        ratio='108vw, 1095px', quality=24,
+    ),
+    'turquoise-home-briukhovychi': _project_frame(
+        'turquoise-home-briukhovychi', 'living-01',
+        native_sha='82e778fab830798c094ad47818145f64b62b2bb3baf0f50ed9ec7764990d2145',
+        fallback_version='5ae06d8d760f',
+        master_sha='9bc3649f82b0cfc27df8329d637d7e9d3ce9142b7218363193dbc769b6d5459e',
+        crop_sha='4fb3a8539cef4df30a9476e62466bca94b89db51fc91cb1d5dadeb146c9b913d',
+        master_size=(1900, 1080), fallback_height=819, native_width=960,
+        ratio='126.66667vw, 1284.2593px', quality=26,
+    ),
+    'two-level-loft-lviv': VisibleFrame(
+        marker='data-two-level-loft-lviv-inline-cover',
+        native_sizes='(max-width: 700px) calc(110.07598vw - 52.836472px)',
+        native_avif='assets/responsive/case-cover/portfolio/bedroom-lighting-automation/dining-table-768.avif',
+        native_sha='6a324fb2f548dbf44e549fcba86a35879c7297f4edd3703e69216afb8b9017a9', native_width=768,
+        fallback_url='/assets/portfolio/bedroom-lighting-automation/dining-table-1440.webp?v=2255f66d5f88',
+        fallback_size=(1440, 873),
+        master='assets/portfolio/bedroom-lighting-automation/dining-table-2200.webp',
+        master_sha='785ff40a94d43ed30fe1b39e8dd34ee43abb8988e67e1dc957675837cec20edb',
+        master_size=(1666, 1009), crop_size=(657, 438),
+        crop_sha='c5226dbd948b20600137136cda4f87cfc0067bcb1bfdb0913bc3e17629916e23',
+        quality=17, subsampling='4:2:0', min_width=320, max_width=420, decoding='async',
+        frame_css='.bedroom-lighting-automation-page .project-cover img{aspect-ratio:3/2;height:auto;object-position:center}',
+        timer=True,
+    ),
+    'vasha-terasa-showroom': VisibleFrame(
+        marker='data-vasha-terasa-showroom-inline-cover',
+        native_sizes='(max-width: 700px) max(calc(100vw - 48px), min(127.98vw, 1297.575px))',
+        native_avif='assets/responsive/case-cover/catalog/portfolio/vasha-terasa-showroom/vasha-terasa-hall-01-960.avif',
+        native_sha='629db12ff640fdedc5b971bc14bff9dc77657b8f921eb5567675c1e97aac5a87', native_width=960,
+        fallback_url='/assets/portfolio/vasha-terasa-showroom/vasha-terasa-hall-01-1440.webp?v=3e934ca942d4',
+        fallback_size=(1422, 800),
+        master='assets/portfolio/vasha-terasa-showroom/vasha-terasa-hall-01-1440.webp',
+        master_sha='3e934ca942d407a92eb08cfb52817d4a8cb80de6404ba96d34dd7e58aeb47a62',
+        master_size=(1422, 800), crop_size=(656, 530),
+        crop_sha='b03cd06263ef24665824779f6878b01551e5d02a3bb55adfbb05cc897ef4e2c8',
+        quality=30, subsampling='4:2:0', min_width=320, max_width=420, decoding='async',
+    ),
+}
+
 
 FRAMES_2023 = {
     'apartment-shevchenka-lviv': _project_frame(
@@ -412,6 +517,8 @@ FRAMES_2025 = (
     ),
 )
 VISIBLE_FRAMES = {
+    **{Path(prefix, 'portfolio', '2021', slug, 'index.html'): frame
+       for slug, frame in FRAMES_2021.items() for prefix in ('', 'en')},
     Path('portfolio/2022/childcare-centre-lviv/index.html'): CHILDCARE_FRAME,
     Path('en/portfolio/2022/childcare-centre-lviv/index.html'): CHILDCARE_FRAME,
     Path('portfolio/2022/zabava-restaurant-sambir/index.html'): ZABAVA_UK_FRAME,
@@ -433,32 +540,11 @@ VISIBLE_FRAMES = {
         crop_sha='3ea3297b399cf3ea12559e91334b16724a9e936df6fc24d51dcaff185bc16bd0'),
 }
 BERLOHA_PAGE = Path('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
-BERLOHA_GEOMETRY = '.berloha-lounge-bar-lviv-page .project-cover img{aspect-ratio:1400/796;height:auto;object-position:center}'
-BERLOHA_MEDIA = '(390px <= width <= 413px) and (resolution: 1.75dppx)'
-BERLOHA_NATIVE_MEDIA = (
-    '(width <= 700px) and ((width < 390px) or (width > 413px) or '
-    '(resolution < 1.75dppx) or (resolution > 1.75dppx))'
-)
-BERLOHA_DESKTOP_ICONS = '(width > 700px)'
-BERLOHA_TIMER_GLYPHS = '0123456789:'
+VIDEO_TIMER_GLYPHS = '0123456789:'
 BERLOHA_TIMER_FONT_SHA = '8888de7f3f2ee6052bdc873081663eba8d457e18291b119d687b34f62c12506c'
 BERLOHA_PACKED_FONT_SHA = '51f4e2e6c185745f11d5283d14c6077acf9393be84cd316c5d7ff7020d4fb3fc'
 INDEXED_MOBILE_ICON_SHA = '7a031e2dab9ceccaf19a0c0817c8ba79a9d75f3b59e3fef9e68265f0057b7bbe'
 BERLOHA_JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
-BERLOHA_FRAME = VisibleFrame(
-    marker='data-berloha-inline-cover',
-    native_sizes='(max-width: 700px) calc(100vw - 48px)',
-    native_avif='assets/responsive/case-cover/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-640.avif',
-    native_sha='b44f79aa8e83eec5ae79e010ce9a927c014ba6eaaa7e00547fd5d694ffcb8cbd',
-    native_width=640,
-    fallback_url='/assets/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-1440.webp?v=d65c6e45716f',
-    fallback_size=(1400, 796),
-    master='assets/portfolio/berloha-lounge-bar-lviv/lounge-bar-overview-1440.webp',
-    master_sha='d65c6e45716ff0c04dbb180cddb75a0d0f4f8f6a585a2d2ecb30c94a1f7fe920',
-    master_size=(1400, 796),
-    crop_size=(640, 364),
-    crop_sha='08bec5632d1c826b0825e6d44590e839835d6e81b2c8c310974594f4c9f67828',
-)
 EXACT_FAVICON = 'assets/favicon.ico'
 def _compact_cover(output, image, profile):
     attrs = _attributes(image)
@@ -514,8 +600,7 @@ def _scoped_case_roboto(output, html, controller, *, regular_extra=''):
     return inline_critical_roboto(output, html, characters, regular_characters=regular)
 
 
-def _visible_frame_inputs(output, page, html, source, image, profile, *,
-                          frame_css=GEOMETRY, native_media='(max-width: 700px)'):
+def _visible_frame_inputs(output, page, html, source, image, profile):
     avif = _attributes(source)
     webp = _attributes(image)
     viewports = VIEWPORT.findall(html)
@@ -525,8 +610,8 @@ def _visible_frame_inputs(output, page, html, source, image, profile, *,
     expected_original = f'/{profile.native_avif}?v={profile.native_sha[:12]} {profile.native_width}w'
     expected_master = f'/{profile.master}?v={profile.master_sha[:12]} {profile.master_size[0]}w'
     fallback_width, fallback_height = map(str, profile.fallback_size)
-    if (frame_css not in html or not avif.get('sizes', '').startswith(profile.native_sizes + ', ') or
-            unescape(avif.get('media', '')) != native_media or
+    if (profile.frame_css not in html or not avif.get('sizes', '').startswith(profile.native_sizes + ', ') or
+            unescape(avif.get('media', '')) != '(max-width: 700px)' or
             expected_original not in avif.get('srcset', '').split(', ') or
             webp.get('sizes') != avif.get('sizes') or
             webp.get('srcset', '').split(', ')[-1] != expected_master or
@@ -541,8 +626,8 @@ def _visible_frame_inputs(output, page, html, source, image, profile, *,
 
 
 def _encode_visible_frame(master, profile):
-    # Keep exactly the field shown at width minus 48 px, height 72vw and
-    # object-position center 58%. Only crop the axis with excess image area.
+    # The standard 72vw box uses center 58%. Fixed-ratio covers use center.
+    # Crop only the axis with excess image area.
     width, height = profile.crop_size
     with Image.open(BytesIO(master)) as original:
         if (original.format != 'WEBP' or original.size != profile.master_size or original.n_frames != 1 or
@@ -551,7 +636,8 @@ def _encode_visible_frame(master, profile):
         scale = min(Fraction(original.width, width), Fraction(original.height, height))
         crop_width, crop_height = width * scale, height * scale
         left = (original.width - crop_width) / 2
-        top = (original.height - crop_height) * Fraction(58, 100)
+        focus = Fraction(58, 100) if profile.frame_css == GEOMETRY else Fraction(1, 2)
+        top = (original.height - crop_height) * focus
         box = tuple(map(float, (left, top, left + crop_width, top + crop_height)))
         cropped = original.convert('RGB').resize(profile.crop_size, Image.Resampling.LANCZOS, box=box)
     encoded = BytesIO()
@@ -623,8 +709,12 @@ def _optimize_visible_frame(output, page, profile):
     html = html.replace(source, _visible_frame_source(payload, profile) + source, 1)
     _, preload_media = profile.media
     html = html.replace(preload, _replace_attribute(preload, 'media', preload_media), 1)
-    mobile_png = _indexed_mobile_icon(output) if page.relative_to(output) == MARKOSOLI_VAULT_UK_PAGE else None
-    html = _inline_visible_frame_dependencies(output, page, html, mobile_png=mobile_png)
+    mobile_png = _indexed_mobile_icon(output) if page.relative_to(output) in INDEXED_ICON_PAGES else None
+    # Native video controls can display a time label in Roboto 400 on first paint.
+    timer = VIDEO_TIMER_GLYPHS if profile.timer else ''
+    html = _inline_visible_frame_dependencies(output, page, html, mobile_png=mobile_png, regular_extra=timer)
+    if page.relative_to(output) == BERLOHA_PAGE:
+        html = _optimize_berloha_transport(output, html)
     _validate_visible_frame(output, page, html, profile)
     page.write_text(html)
     return len(payload)
@@ -648,8 +738,11 @@ def _validate_visible_frame(output, page, html, profile):
     if (prefix != 'data:image/avif;base64' or html.count(uri) != 1 or
             sha256(encoded).hexdigest() != profile.crop_sha or compact[0] != _visible_frame_source(encoded, profile)):
         raise ValueError(f'First frame differs from the reviewed single AVIF candidate: {page}')
-    mobile_png = _indexed_mobile_icon(output) if page.relative_to(output) == MARKOSOLI_VAULT_UK_PAGE else None
-    _validate_visible_frame_dependencies(output, page, html, mobile_png=mobile_png)
+    mobile_png = _indexed_mobile_icon(output) if page.relative_to(output) in INDEXED_ICON_PAGES else None
+    if page.relative_to(output) == BERLOHA_PAGE:
+        _validate_berloha_transport(output, page, html)
+    else:
+        _validate_visible_frame_dependencies(output, page, html, mobile_png=mobile_png)
 
 
 def _validate_visible_frame_dependencies(output, page, html, desktop_media=DESKTOP_ICON_MEDIA, *, mobile_png=None):
@@ -664,25 +757,6 @@ def _validate_visible_frame_dependencies(output, page, html, desktop_media=DESKT
             html.count(f'srcset="{versioned_logo}"') != 2):
         raise ValueError(f'Case must retain both original shared logos at low priority: {page}')
     _validate_font_preload(document, html, page)
-
-
-def _reviewed_berloha_frame():
-    # Retain the reviewed 640×364 full-frame encode. AV1 encoder builds can
-    # change these bytes even when the archived master and settings match.
-    path = Path(__file__).with_name('case_cover_assets') / 'berloha-lounge-bar-lviv-640.avif'
-    payload = path.read_bytes()
-    if sha256(payload).hexdigest() != BERLOHA_FRAME.crop_sha:
-        raise ValueError('Berloha build input differs from the reviewed full-frame AVIF')
-    with Image.open(BytesIO(payload)) as image:
-        if image.format != 'AVIF' or image.size != BERLOHA_FRAME.crop_size or image.n_frames != 1:
-            raise ValueError('Berloha build input changed its reviewed AVIF geometry')
-    return payload
-
-
-def _berloha_frame_source(payload, sizes):
-    uri = asset_data_uri('image/avif', payload)
-    return (f'<source type="image/avif" media="{escape(BERLOHA_MEDIA)}" srcset="{uri} 640w" '
-            f'sizes="{sizes}" {BERLOHA_FRAME.marker}>')
 
 
 def _indexed_mobile_icon(output):
@@ -722,8 +796,8 @@ def _optimize_berloha_transport(output, html):
         raise ValueError('Berloha requires one shared font for the preload and both weights')
     font = b64decode(font_uri.split(',', 1)[1], validate=True)
     html = html.replace(font_uri, asset_data_uri('font/woff2', _repack_berloha_font(font)))
-    *_, original_icon = _visible_frame_icons(output, BERLOHA_DESKTOP_ICONS)
-    *_, indexed_icon = _visible_frame_icons(output, BERLOHA_DESKTOP_ICONS, mobile_png=_indexed_mobile_icon(output))
+    *_, original_icon = _visible_frame_icons(output, DESKTOP_ICON_MEDIA)
+    *_, indexed_icon = _visible_frame_icons(output, DESKTOP_ICON_MEDIA, mobile_png=_indexed_mobile_icon(output))
     if html.count(original_icon) != 1:
         raise ValueError('Berloha requires the reviewed inline mobile icon')
     html = html.replace(original_icon, indexed_icon, 1)
@@ -734,44 +808,8 @@ def _optimize_berloha_transport(output, html):
     return html.replace('</body>', schema[0] + '</body>', 1)
 
 
-def _optimize_berloha_cover(output, page):
-    html = page.read_text()
-    _, source, image, preload, _ = _cover_tags(html)
-    _visible_frame_inputs(output, page, html, source, image, BERLOHA_FRAME, frame_css=BERLOHA_GEOMETRY)
-    if BERLOHA_FRAME.marker in html or _attributes(preload).get('media') != '(max-width: 700px)':
-        raise ValueError('Berloha preload no longer matches the reviewed native cover')
-    payload = _reviewed_berloha_frame()
-    compact = _berloha_frame_source(payload, _attributes(source)['sizes'])
-    native = _replace_attribute(source, 'media', BERLOHA_NATIVE_MEDIA)
-    html = html.replace(source, native + compact, 1)
-    html = html.replace(preload, _replace_attribute(preload, 'media', BERLOHA_NATIVE_MEDIA), 1)
-    # Chromium can paint its native video's time label in weight 400 while
-    # laying out the first frame. Keep the original digits and colon inline.
-    html = _inline_visible_frame_dependencies(output, page, html, regular_extra=BERLOHA_TIMER_GLYPHS,
-                                              desktop_media=BERLOHA_DESKTOP_ICONS)
-    html = _optimize_berloha_transport(output, html)
-    _validate_berloha_cover(output, page, html)
-    page.write_text(html)
-    return len(payload)
-
-
-def _validate_berloha_cover(output, page, html):
-    picture, source, image, preload, _ = _cover_tags(html)
-    profile = BERLOHA_FRAME
-    _visible_frame_inputs(output, page, html, source, image, profile, frame_css=BERLOHA_GEOMETRY,
-                          native_media=BERLOHA_NATIVE_MEDIA)
-    compact = re.findall(r'<source\b[^>]*\b' + profile.marker + r'\b[^>]*>', picture)
-    if (len(compact) != 1 or html.count(profile.marker) != 1 or source + compact[0] not in picture or
-            unescape(_attributes(preload).get('media', '')) != BERLOHA_NATIVE_MEDIA):
-        raise ValueError('Berloha cover does not match its reviewed native preload and frame')
-    uri, _ = _attributes(compact[0]).get('srcset', '').split()
-    prefix, payload = uri.split(',', 1)
-    encoded = b64decode(payload, validate=True)
-    if (prefix != 'data:image/avif;base64' or html.count(uri) != 1 or
-            sha256(encoded).hexdigest() != profile.crop_sha or
-            compact[0] != _berloha_frame_source(encoded, _attributes(source)['sizes'])):
-        raise ValueError('Berloha inline AVIF differs from the reviewed original frame')
-    _validate_visible_frame_dependencies(output, page, html, BERLOHA_DESKTOP_ICONS,
+def _validate_berloha_transport(output, page, html):
+    _validate_visible_frame_dependencies(output, page, html, DESKTOP_ICON_MEDIA,
                                          mobile_png=_indexed_mobile_icon(output))
     font_uri, = set(FONT_URI.findall(html))
     if (html.count(font_uri) != 3 or
@@ -788,7 +826,6 @@ def optimize_case_cover_first_paint(output):
              for route, profile in CASES.items()}
     sizes.update({str(route.parent): _optimize_visible_frame(output, output / route, profile)
                   for route, profile in VISIBLE_FRAMES.items()})
-    sizes[str(BERLOHA_PAGE.parent)] = _optimize_berloha_cover(output, output / BERLOHA_PAGE)
     return sizes
 
 
@@ -839,13 +876,8 @@ def validate_case_cover_first_paint(output, page, html):
     frame = VISIBLE_FRAMES.get(relative)
     if any(profile.marker in html and profile != frame for profile in VISIBLE_FRAMES.values()):
         raise ValueError(f'Compact cover was applied outside its reviewed case: {page}')
-    if BERLOHA_FRAME.marker in html and relative != BERLOHA_PAGE:
-        raise ValueError(f'Berloha compact cover was applied outside its reviewed case: {page}')
     if frame is not None:
         _validate_visible_frame(output, page, html, frame)
-        return
-    if relative == BERLOHA_PAGE:
-        _validate_berloha_cover(output, page, html)
         return
     profile = CASES.get(relative)
     markers = [case.marker for case in CASES.values() if case.marker in html]

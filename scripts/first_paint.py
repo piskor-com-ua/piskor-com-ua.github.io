@@ -11,7 +11,7 @@ from fontTools.ttLib import TTFont
 from interior_consent import (COMMERCIAL_INTERIOR_PAGES, HERO_CONSENT_SLOT, HERO_CONSENT_SELECTORS,
                               INTERIOR_LANDING_PAGES, interior_consent)
 from private_house_first_paint import ROUTES as HOUSE_LANDING_PAGES
-from case_minification import CASES_2025_EN, CASES_2025_UK
+from case_minification import REVIEWED_CASES
 from catalog_css import catalog_classes, prune_catalog_css
 
 
@@ -55,7 +55,7 @@ TARGET_CASE_SCOPES = frozenset(
 )
 # Preserve the earlier reviewed follow-up routes and extend the same fail-closed
 # controller checks to canonical case pages in the approved target cohort.
-PAGE_STYLE_SCOPES = CASES_2025_UK | CASES_2025_EN | frozenset({
+PAGE_STYLE_SCOPES = REVIEWED_CASES | frozenset({
     'portfolio/2026/briukhovychi-house/index.html',
     'portfolio/2026/vienna-classic-apartment/index.html',
     'en/portfolio/2026/roksoliany-apartment/index.html',
@@ -73,13 +73,7 @@ PAGE_STYLE_SCOPES = CASES_2025_UK | CASES_2025_EN | frozenset({
     'en/portfolio/2023/troyanda/index.html',
     'en/portfolio/2023/avalon-holiday-apartment/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
-    'en/portfolio/2024/markosoli-store/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
-    'portfolio/2024/stavova-apartment/index.html',
-    'portfolio/2024/markosoli-vault-store/index.html',
-    # Current production PSI still measures this approved case outside the
-    # historical 39-route cohort. Keep its CSS inventory route-scoped too.
-    'portfolio/2024/domazhyr-house/index.html',
     'engineering-automation/index.html',
     'en/engineering-automation/index.html',
 }) | TARGET_CASE_SCOPES

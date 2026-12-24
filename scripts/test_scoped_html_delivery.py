@@ -20,7 +20,12 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
 
     def test_production_profiles_are_distinct_and_valid(self):
         profiles = self.load(self.config)
-        self.assertEqual(len(profiles), 14)
+        self.assertEqual(len(profiles), 18)
+        self.assertEqual({p for p in profiles if '/2024/' in p}, {
+            '/portfolio/2024/domazhyr-house/', '/portfolio/2024/fitme-fitness-club/',
+            '/portfolio/2024/markosoli-store/', '/portfolio/2024/markosoli-vault-store/',
+            '/portfolio/2024/rosa-store/',
+        })
         self.assertEqual({p for p in profiles if '/2025/' in p}, {
             '/portfolio/2025/lviv-apartment/', '/portfolio/2025/vesteros-house/',
             '/portfolio/2025/neoclassic-apartment/', '/portfolio/2025/zamartynivska-apartment/',

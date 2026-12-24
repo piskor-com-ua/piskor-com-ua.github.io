@@ -6,7 +6,14 @@ import re
 import subprocess
 
 
-# Only the seven reviewed projects. New cases require separate approval.
+# Only the reviewed projects. New cases require separate approval.
+PROJECTS_2024 = (
+    'domazhyr-house', 'fitme-fitness-club', 'markosoli-store',
+    'markosoli-vault-store', 'rosa-store', 'stavova-apartment',
+)
+CASES_2024_UK = frozenset(f'portfolio/2024/{slug}/index.html' for slug in PROJECTS_2024)
+CASES_2024_EN = frozenset('en/' + page for page in CASES_2024_UK)
+
 PROJECTS_2025 = (
     'continental-apartment', 'franka-apartment', 'gogolya-apartment', 'lviv-apartment',
     'neoclassic-apartment', 'vesteros-house', 'zamartynivska-apartment',
@@ -14,7 +21,8 @@ PROJECTS_2025 = (
 CASES_2025_UK = frozenset(f'portfolio/2025/{slug}/index.html' for slug in PROJECTS_2025)
 CASES_2025_EN = frozenset('en/' + page for page in CASES_2025_UK)
 TARGET_COHORT = json.loads((Path(__file__).with_name('mobile-si-target-routes.json')).read_text())
-MINIFIED_CASES = CASES_2025_UK | CASES_2025_EN | frozenset(
+REVIEWED_CASES = CASES_2024_UK | CASES_2024_EN | CASES_2025_UK | CASES_2025_EN
+MINIFIED_CASES = REVIEWED_CASES | frozenset(
     str(Path(route.lstrip('/')) / 'index.html')
     for route in TARGET_COHORT['routes']
     if route not in TARGET_COHORT.get('redirect_aliases', {})
@@ -31,20 +39,15 @@ MINIFIED_CASES = CASES_2025_UK | CASES_2025_EN | frozenset(
     'en/portfolio/2023/avalon-holiday-apartment/index.html',
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
-    'en/portfolio/2024/markosoli-store/index.html',
     'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2023/private-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
-    # Current mobile PSI cohort: this case is outside the historical 39 routes.
-    'portfolio/2024/domazhyr-house/index.html',
-    'portfolio/2024/stavova-apartment/index.html',
-    'portfolio/2024/markosoli-vault-store/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
 
 
-CASE_LOCALE_TOOL_PAGES = CASES_2025_EN | frozenset({
+CASE_LOCALE_TOOL_PAGES = CASES_2024_EN | CASES_2025_EN | frozenset({
     'en/portfolio/2026/briukhovychi-house/index.html',
     'en/portfolio/2026/roksoliany-apartment/index.html',
     'en/portfolio/2026/vienna-classic-apartment/index.html',
@@ -58,13 +61,12 @@ CASE_LOCALE_TOOL_PAGES = CASES_2025_EN | frozenset({
     'en/portfolio/2023/two-storey-house-briukhovychi/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
-CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | CASES_2025_UK | {
+CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | CASES_2024_UK | CASES_2025_UK | {
     'portfolio/2026/briukhovychi-house/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
     'portfolio/2026/vienna-classic-apartment/index.html',
     'portfolio/2020/shenc-park-yavoriv/index.html',
     'portfolio/2023/troyanda/index.html',
-    'portfolio/2024/markosoli-vault-store/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
 }
 CASE_LOCALE_TOOLS_MARKER = 'data-case-executor-tools'

@@ -67,7 +67,6 @@ PAGE_STYLE_SCOPES = REVIEWED_CASES | frozenset({
     'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2020/family-house-solonka/index.html',
     'portfolio/2021/berloha-lounge-bar-lviv/index.html',
-    'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'engineering-automation/index.html',

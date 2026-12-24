@@ -122,7 +122,8 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         self.assertEqual(candidates[0], candidates[1])
         self.assertEqual(Image.open(BytesIO(base64.b64decode(candidates[0]))).size, (704, 528))
         self.assertEqual(report['cover_recipe'], '704x528:AVIF:q23:speed0:threads1:LANCZOS')
-        for width in (640, 768, 960, 1440, 2200):
+        self.assertNotIn('/cover-640.avif 640w', result)
+        for width in (768, 960, 1440, 2200):
             self.assertEqual(result.count(f'/cover-{width}.avif {width}w'), 2)
         self.assertEqual(result.count('media="(max-width: 700px)"'), 2)
         self.assertIn('imagesizes="96vw"', result)
@@ -130,9 +131,13 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         logo_hash = hashlib.sha256((self.root / LOGO).read_bytes()).hexdigest()[:12]
         logo_ref = '/' + LOGO + '?v=' + logo_hash
         png_fallback = '<img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"'
-        self.assertEqual(result.count('srcset="' + logo_ref + '"'), 2)
-        self.assertEqual(result.count(png_fallback + ' fetchpriority="low">'), 2)
-        self.assertNotIn('data:image/webp;base64,', result)
+        header, footer = result.split('</header>')
+        self.assertIn('srcset="data:image/webp;base64,' +
+                      base64.b64encode((self.root / LOGO).read_bytes()).decode() + '"', header)
+        self.assertIn('srcset="' + logo_ref + '"', footer)
+        self.assertIn(png_fallback + ' fetchpriority="low">', header)
+        self.assertIn(png_fallback + ' fetchpriority="low" loading="lazy">', footer)
+        self.assertEqual(result.count('data:image/webp;base64,'), 1)
         # Recreate the same clean artifact rather than reprocessing transformed HTML.
         twin = Path(self.temp.name) / 'twin'
         shutil.copytree(self.fixture, twin)

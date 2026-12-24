@@ -167,15 +167,18 @@ const checkInteriorLandings = require('./check-interior-landings.cjs');
         await probe.goto(origin + route);
         const image = probe.locator('.project-cover img,.portfolio-card-cover').first();
         await image.evaluate(image => image.decode());
-        const result = await image.evaluate(image => ({
-          source: image.currentSrc,
-          candidates: image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-compact-cover])')?.srcset
-            .split(',').map(candidate => new URL(candidate.trim().split(/\s+/)[0], location.href).href) || [],
-          matchingPreload: [...document.querySelectorAll('link[rel="preload"][imagesrcset]')]
-            .some(link => link.getAttribute('imagesrcset') ===
-              image.closest('picture')?.querySelector('source[type="image/avif"]:not([data-portfolio-compact-cover])')?.getAttribute('srcset')),
-          initiators: performance.getEntriesByName(image.currentSrc).map(entry => entry.initiatorType)
-        }));
+        const result = await image.evaluate(image => {
+          const matches = element => !element.media || matchMedia(element.media).matches;
+          const active = [...image.closest('picture').querySelectorAll('source[type="image/avif"]')].find(matches);
+          return {
+            source: image.currentSrc,
+            candidates: active?.srcset.split(',').map(candidate =>
+              new URL(candidate.trim().split(/\s+/)[0], location.href).href) || [],
+            matchingPreload: [...document.querySelectorAll('link[rel="preload"][imagesrcset]')]
+              .some(link => matches(link) && link.getAttribute('imagesrcset') === active?.getAttribute('srcset')),
+            initiators: performance.getEntriesByName(image.currentSrc).map(entry => entry.initiatorType)
+          };
+        });
         const selectedPath = new URL(result.source).pathname;
         assert.ok(selectedPath.endsWith('.avif') && result.candidates.includes(result.source),
           route + ': selected AVIF must belong to the responsive candidate set');

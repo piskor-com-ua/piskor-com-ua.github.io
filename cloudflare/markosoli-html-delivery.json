@@ -180,12 +180,108 @@
       "cachePath": "/.well-known/piskor-cache/zabava-restaurant-sambir-en.br",
       "enableVar": "ZABAVA_RESTAURANT_SAMBIR_EN_HTML_PRECOMPRESSED_ENABLED",
       "maxBytes": 40000
+    },
+    "/portfolio/2021/aurum-blue-apartment-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/aurum-blue-apartment-lviv-uk.br",
+      "enableVar": "AURUM_BLUE_APARTMENT_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41600
+    },
+    "/portfolio/2021/berloha-lounge-bar-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/berloha-lounge-bar-lviv-uk.br",
+      "enableVar": "BERLOHA_LOUNGE_BAR_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41000
+    },
+    "/portfolio/2021/davydiv-house/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/davydiv-house-uk.br",
+      "enableVar": "DAVYDIV_HOUSE_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41000
+    },
+    "/portfolio/2021/light-classic-apartment-briukhovychi/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/light-classic-apartment-briukhovychi-uk.br",
+      "enableVar": "LIGHT_CLASSIC_APARTMENT_BRIUKHOVYCHI_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41800
+    },
+    "/portfolio/2021/marko-luxe-restaurant-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/marko-luxe-restaurant-lviv-uk.br",
+      "enableVar": "MARKO_LUXE_RESTAURANT_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41800
+    },
+    "/portfolio/2021/pine-house-soluky/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/pine-house-soluky-uk.br",
+      "enableVar": "PINE_HOUSE_SOLUKY_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 42000
+    },
+    "/portfolio/2021/turquoise-home-briukhovychi/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/turquoise-home-briukhovychi-uk.br",
+      "enableVar": "TURQUOISE_HOME_BRIUKHOVYCHI_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41600
+    },
+    "/portfolio/2021/two-level-loft-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/two-level-loft-lviv-uk.br",
+      "enableVar": "TWO_LEVEL_LOFT_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41700
+    },
+    "/portfolio/2021/vasha-terasa-showroom/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/vasha-terasa-showroom-uk.br",
+      "enableVar": "VASHA_TERASA_SHOWROOM_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41200
+    },
+    "/en/portfolio/2021/davydiv-house/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/davydiv-house-en.br",
+      "enableVar": "DAVYDIV_HOUSE_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 37100
+    },
+    "/en/portfolio/2021/light-classic-apartment-briukhovychi/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/light-classic-apartment-briukhovychi-en.br",
+      "enableVar": "LIGHT_CLASSIC_APARTMENT_BRIUKHOVYCHI_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 37600
+    },
+    "/en/portfolio/2021/marko-luxe-restaurant-lviv/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/marko-luxe-restaurant-lviv-en.br",
+      "enableVar": "MARKO_LUXE_RESTAURANT_LVIV_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 36000
+    },
+    "/en/portfolio/2021/pine-house-soluky/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/pine-house-soluky-en.br",
+      "enableVar": "PINE_HOUSE_SOLUKY_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 37500
+    },
+    "/en/portfolio/2021/turquoise-home-briukhovychi/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/turquoise-home-briukhovychi-en.br",
+      "enableVar": "TURQUOISE_HOME_BRIUKHOVYCHI_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 37000
+    },
+    "/en/portfolio/2021/two-level-loft-lviv/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/two-level-loft-lviv-en.br",
+      "enableVar": "TWO_LEVEL_LOFT_LVIV_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 36300
+    },
+    "/en/portfolio/2021/vasha-terasa-showroom/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/vasha-terasa-showroom-en.br",
+      "enableVar": "VASHA_TERASA_SHOWROOM_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 36700
     }
   },
   "rules": [
     {
       "description": "Set the original Markosoli HTML encoding",
-      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\" \"/portfolio/2024/domazhyr-house/\" \"/portfolio/2024/fitme-fitness-club/\" \"/portfolio/2024/markosoli-store/\" \"/portfolio/2024/rosa-store/\" \"/portfolio/2023/apartment-shevchenka-lviv/\" \"/portfolio/2023/avalon-flex-apartment/\" \"/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2023/coffee-power-lviv/\" \"/portfolio/2023/troyanda-zhytomyr/\" \"/portfolio/2023/two-storey-house-briukhovychi/\" \"/portfolio/2023/zamartynivska-40-apartment/\" \"/portfolio/2022/childcare-centre-lviv/\" \"/portfolio/2022/shingle-house-pidriasne/\" \"/portfolio/2022/zabava-restaurant-sambir/\" \"/en/portfolio/2022/shingle-house-pidriasne/\" \"/en/portfolio/2022/zabava-restaurant-sambir/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\" \"/portfolio/2024/domazhyr-house/\" \"/portfolio/2024/fitme-fitness-club/\" \"/portfolio/2024/markosoli-store/\" \"/portfolio/2024/rosa-store/\" \"/portfolio/2023/apartment-shevchenka-lviv/\" \"/portfolio/2023/avalon-flex-apartment/\" \"/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2023/coffee-power-lviv/\" \"/portfolio/2023/troyanda-zhytomyr/\" \"/portfolio/2023/two-storey-house-briukhovychi/\" \"/portfolio/2023/zamartynivska-40-apartment/\" \"/portfolio/2022/childcare-centre-lviv/\" \"/portfolio/2022/shingle-house-pidriasne/\" \"/portfolio/2022/zabava-restaurant-sambir/\" \"/en/portfolio/2022/shingle-house-pidriasne/\" \"/en/portfolio/2022/zabava-restaurant-sambir/\" \"/portfolio/2021/aurum-blue-apartment-lviv/\" \"/portfolio/2021/berloha-lounge-bar-lviv/\" \"/portfolio/2021/davydiv-house/\" \"/portfolio/2021/light-classic-apartment-briukhovychi/\" \"/portfolio/2021/marko-luxe-restaurant-lviv/\" \"/portfolio/2021/pine-house-soluky/\" \"/portfolio/2021/turquoise-home-briukhovychi/\" \"/portfolio/2021/two-level-loft-lviv/\" \"/portfolio/2021/vasha-terasa-showroom/\" \"/en/portfolio/2021/davydiv-house/\" \"/en/portfolio/2021/light-classic-apartment-briukhovychi/\" \"/en/portfolio/2021/marko-luxe-restaurant-lviv/\" \"/en/portfolio/2021/pine-house-soluky/\" \"/en/portfolio/2021/turquoise-home-briukhovychi/\" \"/en/portfolio/2021/two-level-loft-lviv/\" \"/en/portfolio/2021/vasha-terasa-showroom/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {

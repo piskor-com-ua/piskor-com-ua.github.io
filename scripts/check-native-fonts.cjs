@@ -25,7 +25,23 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/engineering-automation/smart-home-cost/',
     '/engineering-automation/before-renovation/',
     '/en/engineering-automation/before-renovation/',
+    '/portfolio/2021/aurum-blue-apartment-lviv/',
+    '/portfolio/2021/berloha-lounge-bar-lviv/',
+    '/portfolio/2021/davydiv-house/',
+    '/portfolio/2021/light-classic-apartment-briukhovychi/',
+    '/portfolio/2021/marko-luxe-restaurant-lviv/',
+    '/portfolio/2021/pine-house-soluky/',
+    '/portfolio/2021/turquoise-home-briukhovychi/',
+    '/portfolio/2021/two-level-loft-lviv/',
+    '/portfolio/2021/vasha-terasa-showroom/',
+    '/en/portfolio/2021/aurum-blue-apartment-lviv/',
     '/en/portfolio/2021/berloha-lounge-bar-lviv/',
+    '/en/portfolio/2021/davydiv-house/',
+    '/en/portfolio/2021/light-classic-apartment-briukhovychi/',
+    '/en/portfolio/2021/marko-luxe-restaurant-lviv/',
+    '/en/portfolio/2021/pine-house-soluky/',
+    '/en/portfolio/2021/turquoise-home-briukhovychi/',
+    '/en/portfolio/2021/two-level-loft-lviv/',
     '/en/portfolio/2021/vasha-terasa-showroom/',
     '/portfolio/2022/childcare-centre-lviv/',
     '/portfolio/2022/shingle-house-pidriasne/',
@@ -174,7 +190,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
             assert.deepEqual([...a, ...b].sort((x, y) => x - y), originalCoverage,
               route + ': original full character coverage changed');
           }
-          if (route === '/en/portfolio/2021/berloha-lounge-bar-lviv/') {
+          if (/^\/(?:en\/)?portfolio\/2021\/(berloha-lounge-bar-lviv|two-level-loft-lviv)\/$/.test(route)) {
             const timerCodes = Array.from('0123456789:', character => character.codePointAt(0));
             const regular = expand(critical.find(face => face.weight === '400').range);
             assert.ok(timerCodes.every(code => regular.includes(code)),

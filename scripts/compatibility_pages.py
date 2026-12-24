@@ -58,9 +58,13 @@ def _target(output, route):
     if not controller.is_file():
         raise ValueError('Compatibility target needs its prepared shared controller: ' + route)
     controller_url = '/url-compat.js?v=' + hashlib.sha256(controller.read_bytes()).hexdigest()[:12]
+    # validate_page_inline_scripts above verifies the complete controller payload.
+    inline_compat = [node for node in inline if node.attrs[PAGE_INLINE_MARKER] == 'url-compat.js']
+    valid_compat = ((len(inline_compat) == 1 and not compatibility) or
+                    (not inline_compat and len(compatibility) == 1
+                     and compatibility[0].attrs.get('src') == controller_url and 'defer' in compatibility[0].attrs))
     if (len(html) != 1 or html[0].attrs.get('lang') != language or len(canonical) != 1
-            or canonical[0].attrs.get('href') != ORIGIN + route or refresh or not valid_agents or len(compatibility) != 1
-            or compatibility[0].attrs.get('src') != controller_url or 'defer' not in compatibility[0].attrs
+            or canonical[0].attrs.get('href') != ORIGIN + route or refresh or not valid_agents or not valid_compat
             or not root.find(lambda node: node.tag == 'main' and node.attrs.get('id') == 'main')
             or not root.find(lambda node: node.attrs.get('id') == 'contact')):
         raise ValueError('Compatibility target must be the complete canonical page in its own language: ' + route)

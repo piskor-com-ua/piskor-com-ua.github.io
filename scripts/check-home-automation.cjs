@@ -53,6 +53,7 @@ module.exports = async function checkAutomation(browser, origin) {
       }
       assert.equal(await el('.home-fold').isVisible(), !mobile);
       assert.equal(await el('[data-system-group]').count(), 9);
+      await el('[data-system-section]:visible').first().waitFor({state: 'visible', timeout: 5000});
       assert.equal(await el('[data-system-section]:visible').count(), 1);
       await checkPanel();
       if (!mobile) {

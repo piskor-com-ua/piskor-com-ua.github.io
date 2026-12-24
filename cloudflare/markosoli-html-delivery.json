@@ -5,7 +5,7 @@
       "language": "uk",
       "cachePath": "/.well-known/piskor-cache/markosoli-vault-store-uk.br",
       "enableVar": "MARKOSOLI_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 42000
+      "maxBytes": 38000
     },
     "/en/portfolio/2020/sholts-restaurant-drohobych/": {
       "language": "en",
@@ -84,12 +84,36 @@
       "cachePath": "/.well-known/piskor-cache/vesteros-house-uk.br",
       "enableVar": "VESTEROS_HOUSE_UK_HTML_PRECOMPRESSED_ENABLED",
       "maxBytes": 39500
+    },
+    "/portfolio/2024/domazhyr-house/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/domazhyr-house-uk.br",
+      "enableVar": "DOMAZHYR_HOUSE_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 40500
+    },
+    "/portfolio/2024/fitme-fitness-club/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/fitme-fitness-club-uk.br",
+      "enableVar": "FITME_FITNESS_CLUB_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 39000
+    },
+    "/portfolio/2024/markosoli-store/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/markosoli-store-uk.br",
+      "enableVar": "MARKOSOLI_STORE_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 39000
+    },
+    "/portfolio/2024/rosa-store/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/rosa-store-uk.br",
+      "enableVar": "ROSA_STORE_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 40000
     }
   },
   "rules": [
     {
       "description": "Set the original Markosoli HTML encoding",
-      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\" \"/portfolio/2024/domazhyr-house/\" \"/portfolio/2024/fitme-fitness-club/\" \"/portfolio/2024/markosoli-store/\" \"/portfolio/2024/rosa-store/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {

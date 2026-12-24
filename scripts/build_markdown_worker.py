@@ -22,8 +22,8 @@ MCP_HANDLER = ROOT / 'cloudflare/mcp-server.mjs'
 MCP_DISCOVERY = ROOT / 'scripts/mcp_discovery.py'
 MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
 # Local review thresholds for source (including base64 HTML) and deployment size.
-MAX_BUNDLE_BYTES = 3584 * 1024
-MAX_GZIP_BYTES = 1536 * 1024
+MAX_BUNDLE_BYTES = 3712 * 1024
+MAX_GZIP_BYTES = 1632 * 1024
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
 ENGINEERING_HTML_ROUTE = '/engineering-automation/'
 ENGINEERING_FIRST_FRAME = re.compile(

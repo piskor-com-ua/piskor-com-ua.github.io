@@ -42,8 +42,9 @@ class CaseMinificationTests(unittest.TestCase):
         }
         expected.add('en/portfolio/2020/dolce-flower-lviv/index.html')
         expected.add('portfolio/2020/shenc-park-yavoriv/index.html')
-        expected.add('en/portfolio/2022/zabava-restaurant-sambir/index.html')
-        expected.add('en/portfolio/2022/shingle-house-pidriasne/index.html')
+        expected.update(f'{prefix}portfolio/2022/{slug}/index.html'
+                        for prefix in ('', 'en/')
+                        for slug in ('childcare-centre-lviv', 'shingle-house-pidriasne', 'zabava-restaurant-sambir'))
         expected.add('en/portfolio/2021/berloha-lounge-bar-lviv/index.html')
         expected.add('en/portfolio/2026/gloss-nail-bar-lviv/index.html')
         expected.add('portfolio/2026/gloss-nail-bar-lviv/index.html')
@@ -83,7 +84,7 @@ class CaseMinificationTests(unittest.TestCase):
         inline_page_critical_scripts(self.root)
 
     def test_only_reviewed_case_is_compiled_and_sources_links_schema_are_preserved(self):
-        other = self.root / 'portfolio/2022/zabava-restaurant-sambir/index.html'
+        other = self.root / 'portfolio/2022/other/index.html'
         other.parent.mkdir(parents=True)
         other.write_bytes(self.page.read_bytes())
         before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file() and p != self.page}
@@ -139,7 +140,7 @@ class CaseMinificationTests(unittest.TestCase):
         validate_page_inline_scripts(self.root, self.page, html)
         self.assertEqual(minify_reviewed_cases(self.root), 0)
         self.assertEqual(self.page.read_text(), html)
-        other = self.root / 'portfolio/2022/zabava-restaurant-sambir/index.html'
+        other = self.root / 'portfolio/2022/other/index.html'
         with self.assertRaisesRegex(ValueError, 'restricted'):
             validate_page_inline_scripts(self.root, other, html)
         with self.assertRaises(ValueError):
@@ -154,6 +155,8 @@ class CaseMinificationTests(unittest.TestCase):
 
         route = 'en/portfolio/2025/zamartynivska-apartment/index.html'
         self.assertEqual(CASE_LOCALE_TOOL_PAGES, {
+            'en/portfolio/2022/childcare-centre-lviv/index.html',
+            'en/portfolio/2022/shingle-house-pidriasne/index.html',
             'en/portfolio/2026/briukhovychi-house/index.html',
             'en/portfolio/2026/roksoliany-apartment/index.html',
             'en/portfolio/2026/vienna-classic-apartment/index.html',
@@ -231,6 +234,9 @@ class CaseMinificationTests(unittest.TestCase):
 
         route = 'portfolio/2026/gloss-nail-bar-lviv/index.html'
         self.assertEqual(CASE_EXECUTOR_TOOL_PAGES - CASE_LOCALE_TOOL_PAGES, {
+            'portfolio/2022/childcare-centre-lviv/index.html',
+            'portfolio/2022/shingle-house-pidriasne/index.html',
+            'portfolio/2022/zabava-restaurant-sambir/index.html',
             'portfolio/2026/briukhovychi-house/index.html',
             'portfolio/2026/roksoliany-apartment/index.html',
             'portfolio/2026/vienna-classic-apartment/index.html',

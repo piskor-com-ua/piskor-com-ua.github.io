@@ -1,6 +1,6 @@
 """Reviewed, generated-artifact delivery profile for the English Zabava case.
 
-This route keeps its original logos external at low fetch priority and embeds
+This route embeds the original header logo, defers the footer logo and includes
 an endpoint-exact Roboto variable subset and a real 704px AVIF candidate.
 The 704w encode prioritizes mobile delivery. Fine textures may be softer;
 the larger candidates and full gallery retain their original bytes.
@@ -170,13 +170,15 @@ def _data_uri(kind, data):
     return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
 
 
-def _insert_candidate(tag, attribute, candidate):
+def _inline_smallest_candidate(tag, attribute, candidate):
     match = re.search(r'\b' + attribute + r'="([^"]+)"', tag)
     if not match or len(re.findall(r'\s640w(?:,|$)', match[1])) != 1 or re.search(r'\s704w(?:,|$)', match[1]):
         raise ValueError('Unrecognized Zabava cover candidates')
-    value = re.sub(r'(\s640w),', lambda item: item[1] + ', ' + candidate + ',', match[1], count=1)
+    # The embedded image is already available when Chromium selects a source.
+    # Keeping the 640w URL in the hint triggers a second, unused fetch on narrow screens.
+    value = re.sub(r'^\S+\s640w,', lambda _: candidate + ',', match[1], count=1)
     if value == match[1]:
-        raise ValueError('Missing cover candidate insertion point')
+        raise ValueError('Expected the 640w candidate first')
     return tag[:match.start(1)] + value + tag[match.end(1):]
 
 
@@ -217,7 +219,7 @@ def transform_critical_payload(output, payload, marker="data-zabava-agent-tools"
     transformed = transformed.replace(source, data['script'], 1)
     return payload.replace(canonical, transformed, 1)
 
-def _prioritize_external_logos(html, logo):
+def _optimize_logos(html, logo):
     reference = '/' + LOGO + '?v=' + hashlib.sha256(logo).hexdigest()[:12]
     picture = re.compile(
         r'(<picture\b[^>]*>\s*<source\b[^>]*\bsrcset="' + re.escape(reference) +
@@ -225,7 +227,12 @@ def _prioritize_external_logos(html, logo):
     matches = tuple(picture.finditer(html))
     if len(matches) != 2 or any('fetchpriority' in _attributes(match[2] + match[3]) for match in matches):
         raise ValueError('Expected both original Zabava logo pictures without priority hints')
-    return picture.sub(r'\1\2 fetchpriority="low"\3', html)
+    header, separator, rest = html.partition('</header>')
+    if not separator or len(picture.findall(header)) != 1:
+        raise ValueError('Expected one logo in the Zabava header')
+    header = picture.sub(r'\1\2 fetchpriority="low"\3', header).replace(
+        'srcset="' + reference + '"', 'srcset="' + _data_uri('image/webp', logo) + '"', 1)
+    return header + separator + picture.sub(r'\1\2 fetchpriority="low" loading="lazy"\3', rest)
 
 
 def optimize_zabava_en(output):
@@ -279,15 +286,15 @@ def optimize_zabava_en(output):
     cover_match = re.search(r'(<figure\b[^>]*class="project-cover"[^>]*>\s*<picture>\s*)(<source\b[^>]*>)', html)
     if not cover_match or 'type="image/avif"' not in cover_match[2]:
         raise ValueError('Missing mobile Zabava cover source')
-    amended = _insert_candidate(cover_match[2], 'srcset', candidate)
+    amended = _inline_smallest_candidate(cover_match[2], 'srcset', candidate)
     html = html[:cover_match.start(2)] + amended + html[cover_match.end(2):]
     preloads = list(re.finditer(r'<link\b[^>]*data-case-cover-preload[^>]*>', html))
     if len(preloads) != 1 or 'type="image/avif"' not in preloads[0][0]:
         raise ValueError('Expected one mobile AVIF cover preload')
     preload = preloads[0]
-    html = html[:preload.start()] + _insert_candidate(preload[0], 'imagesrcset', candidate) + html[preload.end():]
+    html = html[:preload.start()] + _inline_smallest_candidate(preload[0], 'imagesrcset', candidate) + html[preload.end():]
     logo = (output / LOGO).read_bytes()
-    html = _prioritize_external_logos(html, logo)
+    html = _optimize_logos(html, logo)
     tools = None
     if 'data-inline-page-critical="agent-tools.js"' in html:
         html = transform_critical_payload(output, html)

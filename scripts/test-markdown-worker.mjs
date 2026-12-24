@@ -622,8 +622,14 @@ test('actual generated artifact: every generated route/mode and direct MD matche
   assert.equal(metadata.sha256, digest(expectedHtml));
   assert.equal(metadata.bytes, expectedHtml.length);
   assert.equal(metadata.revision, manifest.revision);
+  const zabavaProfile = manifest.scoped_html_delivery[htmlRoute];
+  assert.equal(zabavaProfile.language, 'en');
+  const zabavaEnv = {...edgeEnv, [zabavaProfile.enableVar]: 'true', HTML_PRECOMPRESSED_DISABLED: 'true'};
   for (const method of ['GET', 'HEAD']) {
-    const response = await module.default.fetch(new Request(origin + htmlRoute, {method, headers: {'Accept-Encoding': 'br'}}), {}, {});
+    const headers = {'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br'};
+    const request = new Request(origin + htmlRoute, {method, headers});
+    Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: 'br'}});
+    const response = await module.default.fetch(request, zabavaEnv, {});
     assert.equal(response.headers.get('X-Piskor-HTML-Version'), manifest.revision);
     assert.equal(response.headers.get('X-Piskor-HTML-SHA256'), metadata.sha256);
     const encoded = Buffer.from(await response.arrayBuffer());

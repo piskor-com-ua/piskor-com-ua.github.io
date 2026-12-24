@@ -7,6 +7,16 @@ import subprocess
 
 
 # Only the reviewed projects. New cases require separate approval.
+# Zabava EN retains its dedicated inline cover, font and executor.
+CASES_2022_UK = frozenset({
+    'portfolio/2022/childcare-centre-lviv/index.html',
+    'portfolio/2022/shingle-house-pidriasne/index.html',
+    'portfolio/2022/zabava-restaurant-sambir/index.html',
+})
+CASES_2022_EN = frozenset({
+    'en/portfolio/2022/childcare-centre-lviv/index.html',
+    'en/portfolio/2022/shingle-house-pidriasne/index.html',
+})
 PROJECTS_2023 = (
     'apartment-shevchenka-lviv', 'avalon-flex-apartment', 'avalon-holiday-apartment',
     'coffee-power-lviv', 'private-house-briukhovychi', 'troyanda-zhytomyr', 'troyanda',
@@ -28,8 +38,8 @@ PROJECTS_2025 = (
 CASES_2025_UK = frozenset(f'portfolio/2025/{slug}/index.html' for slug in PROJECTS_2025)
 CASES_2025_EN = frozenset('en/' + page for page in CASES_2025_UK)
 TARGET_COHORT = json.loads((Path(__file__).with_name('mobile-si-target-routes.json')).read_text())
-REVIEWED_UK = CASES_2023_UK | CASES_2024_UK | CASES_2025_UK
-REVIEWED_EN = CASES_2023_EN | CASES_2024_EN | CASES_2025_EN
+REVIEWED_UK = CASES_2022_UK | CASES_2023_UK | CASES_2024_UK | CASES_2025_UK
+REVIEWED_EN = CASES_2022_EN | CASES_2023_EN | CASES_2024_EN | CASES_2025_EN
 REVIEWED_CASES = REVIEWED_UK | REVIEWED_EN
 MINIFIED_CASES = REVIEWED_CASES | frozenset(
     str(Path(route.lstrip('/')) / 'index.html')
@@ -43,7 +53,6 @@ MINIFIED_CASES = REVIEWED_CASES | frozenset(
     'en/portfolio/2026/vienna-classic-apartment/index.html',
     'portfolio/2020/shenc-park-yavoriv/index.html',
     'en/portfolio/2020/dolce-flower-lviv/index.html',
-    'en/portfolio/2022/shingle-house-pidriasne/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     'en/portfolio/2021/berloha-lounge-bar-lviv/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',

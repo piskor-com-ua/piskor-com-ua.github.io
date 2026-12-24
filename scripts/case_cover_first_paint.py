@@ -47,6 +47,21 @@ class CaseCover:
         return f'(width <= 700px) and ((width > {self.mobile_width}px) or (resolution > 1.75dppx))'
 
 
+SHINGLE_COVER = CaseCover(
+    '/assets/portfolio/shingle-house-pidriasne/house-garden-day-1440.webp',
+    'data-shingle-inline-cover',
+    quality=32,
+    max_bytes=8_600,
+    inline_header_logo=True,
+    image_decoding='async',
+    size=(640, 320),
+    # The original 640w candidate covers (413 - 48) CSS px at 1.75 DPR.
+    mobile_width=413,
+    sizes='calc(100vw - 48px)',
+    frame_css='.project-cover img{object-position:center;aspect-ratio:2/1;height:auto}',
+    native_source='/assets/portfolio/shingle-house-pidriasne/house-garden-day-2200.webp',
+)
+
 CASES = {
     Path('en/portfolio/2021/vasha-terasa-showroom/index.html'): CaseCover(
         '/assets/portfolio/vasha-terasa-showroom/vasha-terasa-hall-01-1440.webp',
@@ -54,20 +69,9 @@ CASES = {
         quality=34,
         max_bytes=12_000,
     ),
-    Path('en/portfolio/2022/shingle-house-pidriasne/index.html'): CaseCover(
-        '/assets/portfolio/shingle-house-pidriasne/house-garden-day-1440.webp',
-        'data-shingle-inline-cover',
-        quality=36,
-        max_bytes=10_000,
-        inline_header_logo=True,
-        image_decoding='async',
-        size=(640, 320),
-        # The original 640w candidate covers (413 - 48) CSS px at 1.75 DPR.
-        mobile_width=413,
-        sizes='calc(100vw - 48px)',
-        frame_css='.project-cover img{object-position:center;aspect-ratio:2/1;height:auto}',
-        native_source='/assets/portfolio/shingle-house-pidriasne/house-garden-day-2200.webp',
-    ),
+    Path('portfolio/2022/shingle-house-pidriasne/index.html'): replace(
+        SHINGLE_COVER, marker='data-shingle-uk-inline-cover', inline_header_logo=False),
+    Path('en/portfolio/2022/shingle-house-pidriasne/index.html'): SHINGLE_COVER,
     Path('portfolio/2026/briukhovychi-house/index.html'): CaseCover(
         '/assets/portfolio/briukhovychi-house/living-1440.webp',
         'data-briukhovychi-uk-inline-cover',
@@ -200,6 +204,24 @@ def _project_frame(slug, image, *, native_sha, fallback_version, master_sha, cro
         min_width=320, max_width=420, decoding='async',
     )
 
+
+CHILDCARE_FRAME = _project_frame(
+    'childcare-centre-lviv', 'childcare-centre-lviv-01',
+    native_sha='0549062c1b0201b902adb97e232a7b124f7fa1d43050c2775b6e6aa8f90baaca',
+    fallback_version='b378cde7aef7',
+    master_sha='1c807141fe4b5456274617bdbcf686adfd9d86ac1983b14226c3b347f3f092f4',
+    crop_sha='1a48667f72f0f049ccf613e244c86f602366b9ad7eecaea7be93bfeb1b081758',
+    master_size=(2188, 1641),
+    quality=32,
+)
+ZABAVA_UK_FRAME = _project_frame(
+    'zabava-restaurant-sambir', 'zabava-restaurant-sambir-01',
+    native_sha='310eaa49f9fec00e2df5dc3e1a634255866dfc53b35bd1ad57f4fed5e3d32bc8',
+    fallback_version='25f39667bafd',
+    master_sha='cfc8aa1a8430f2569a688045dd317a939f958c062f1c0496f236753700105c19',
+    crop_sha='ada7e6dbdcc925431330e5c641d5233889c53788cc0fb74b494d575004112068',
+    quality=24,
+)
 
 FRAMES_2023 = {
     'apartment-shevchenka-lviv': _project_frame(
@@ -390,6 +412,9 @@ FRAMES_2025 = (
     ),
 )
 VISIBLE_FRAMES = {
+    Path('portfolio/2022/childcare-centre-lviv/index.html'): CHILDCARE_FRAME,
+    Path('en/portfolio/2022/childcare-centre-lviv/index.html'): CHILDCARE_FRAME,
+    Path('portfolio/2022/zabava-restaurant-sambir/index.html'): ZABAVA_UK_FRAME,
     # The public Briukhovychi slug differs from its original media directory.
     **{Path(prefix, 'portfolio', '2023', slug, 'index.html'): frame
        for slug, frame in FRAMES_2023.items() for prefix in ('', 'en')},

@@ -150,12 +150,42 @@
       "cachePath": "/.well-known/piskor-cache/zamartynivska-40-apartment-uk.br",
       "enableVar": "ZAMARTYNIVSKA_40_APARTMENT_UK_HTML_PRECOMPRESSED_ENABLED",
       "maxBytes": 38500
+    },
+    "/portfolio/2022/childcare-centre-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/childcare-centre-lviv-uk.br",
+      "enableVar": "CHILDCARE_CENTRE_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 37000
+    },
+    "/portfolio/2022/shingle-house-pidriasne/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/shingle-house-pidriasne-uk.br",
+      "enableVar": "SHINGLE_HOUSE_PIDRIASNE_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 39700
+    },
+    "/portfolio/2022/zabava-restaurant-sambir/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/zabava-restaurant-sambir-uk.br",
+      "enableVar": "ZABAVA_RESTAURANT_SAMBIR_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 39000
+    },
+    "/en/portfolio/2022/shingle-house-pidriasne/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/shingle-house-pidriasne-en.br",
+      "enableVar": "SHINGLE_HOUSE_PIDRIASNE_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 37500
+    },
+    "/en/portfolio/2022/zabava-restaurant-sambir/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/zabava-restaurant-sambir-en.br",
+      "enableVar": "ZABAVA_RESTAURANT_SAMBIR_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 40000
     }
   },
   "rules": [
     {
       "description": "Set the original Markosoli HTML encoding",
-      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\" \"/portfolio/2024/domazhyr-house/\" \"/portfolio/2024/fitme-fitness-club/\" \"/portfolio/2024/markosoli-store/\" \"/portfolio/2024/rosa-store/\" \"/portfolio/2023/apartment-shevchenka-lviv/\" \"/portfolio/2023/avalon-flex-apartment/\" \"/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2023/coffee-power-lviv/\" \"/portfolio/2023/troyanda-zhytomyr/\" \"/portfolio/2023/two-storey-house-briukhovychi/\" \"/portfolio/2023/zamartynivska-40-apartment/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\" \"/portfolio/2024/domazhyr-house/\" \"/portfolio/2024/fitme-fitness-club/\" \"/portfolio/2024/markosoli-store/\" \"/portfolio/2024/rosa-store/\" \"/portfolio/2023/apartment-shevchenka-lviv/\" \"/portfolio/2023/avalon-flex-apartment/\" \"/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2023/coffee-power-lviv/\" \"/portfolio/2023/troyanda-zhytomyr/\" \"/portfolio/2023/two-storey-house-briukhovychi/\" \"/portfolio/2023/zamartynivska-40-apartment/\" \"/portfolio/2022/childcare-centre-lviv/\" \"/portfolio/2022/shingle-house-pidriasne/\" \"/portfolio/2022/zabava-restaurant-sambir/\" \"/en/portfolio/2022/shingle-house-pidriasne/\" \"/en/portfolio/2022/zabava-restaurant-sambir/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {

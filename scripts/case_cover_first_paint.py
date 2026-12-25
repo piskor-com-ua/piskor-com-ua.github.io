@@ -136,6 +136,8 @@ INDEXED_ICON_PAGES = {
     Path('portfolio/2020/bortnianskoho-apartment/index.html'),
     Path('portfolio/2020/dolce-flower-lviv/index.html'),
     Path('portfolio/2020/family-house-solonka/index.html'),
+    Path('portfolio/2020/green-accent-loft-apartment/index.html'),
+    Path('portfolio/2020/sholts-restaurant-drohobych/index.html'),
     Path('portfolio/2021/two-level-loft-lviv/index.html'),
     Path('portfolio/2024/markosoli-vault-store/index.html'),
 }
@@ -713,10 +715,36 @@ FRAMES_2025 = (
         quality=46,
     ),
 )
+# Cyrillic subsets leave less room for the cover in the first mobile response.
+# Keep the English encodings and both languages' original crop geometry.
+FRAMES_2020_UK = {
+    'bortnianskoho-apartment': replace(
+        FRAMES_2020['bortnianskoho-apartment'], marker='data-bortnianskoho-apartment-uk-inline-cover',
+        quality=22,
+        crop_sha='d5753a5fc81d552862ecafa40b7777a510e479d66ce52596b8da4133d7d488ef',
+    ),
+    'dolce-flower-lviv': replace(
+        FRAMES_2020['dolce-flower-lviv'], marker='data-dolce-flower-lviv-uk-inline-cover',
+        quality=18,
+        crop_sha='78c664da0978c1241457c26d625c034d3f560f7dea1b49a0ed956018d35b438b',
+    ),
+    'green-accent-loft-apartment': replace(
+        FRAMES_2020['green-accent-loft-apartment'], marker='data-green-accent-loft-apartment-uk-inline-cover',
+        quality=28,
+        crop_sha='12bdcad17f3e13f1740dddbabe9ae3cc5c78ed329e95f39909da50c43befbb62',
+    ),
+    'sholts-restaurant-drohobych': replace(
+        FRAMES_2020['sholts-restaurant-drohobych'], marker='data-sholts-restaurant-drohobych-uk-inline-cover',
+        quality=22,
+        crop_sha='73f4b844c4b1440306018c865c0753cba6407d8c882ade84a1b9a981b8532da8',
+    ),
+}
+
 VISIBLE_FRAMES = {
     **{Path(prefix, 'portfolio', '2020', slug, 'index.html'): frame
        for slug, frame in FRAMES_2020.items() for prefix in ('', 'en')
        if prefix or slug != 'shenc-park-yavoriv'},
+    **{Path('portfolio', '2020', slug, 'index.html'): frame for slug, frame in FRAMES_2020_UK.items()},
     **{Path(prefix, 'portfolio', '2021', slug, 'index.html'): frame
        for slug, frame in FRAMES_2021.items() for prefix in ('', 'en')},
     Path('portfolio/2022/childcare-centre-lviv/index.html'): CHILDCARE_FRAME,

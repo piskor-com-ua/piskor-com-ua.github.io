@@ -1,4 +1,5 @@
 """Guard the approved bilingual case scope and the actual CSS cover bounds."""
+from dataclasses import replace
 from pathlib import Path
 import unittest
 
@@ -34,7 +35,18 @@ class CaseFrameTests(unittest.TestCase):
                 if path == ZABAVA_UK:
                     self.assertNotIn(Path('en', path), VISIBLE_FRAMES)
                     continue
-                self.assertEqual(frame, VISIBLE_FRAMES[Path('en', 'portfolio', path.parts[-3], path.parent.name, 'index.html')])
+                english = VISIBLE_FRAMES[Path('en', 'portfolio', path.parts[-3], slug, 'index.html')]
+                if path.parts[:2] == ('portfolio', '2020') and slug in {
+                    'bortnianskoho-apartment', 'dolce-flower-lviv',
+                    'green-accent-loft-apartment', 'sholts-restaurant-drohobych',
+                }:
+                    self.assertLess(frame.quality, english.quality)
+                    self.assertNotEqual(frame.crop_sha, english.crop_sha)
+                    self.assertEqual(frame.marker, f'data-{slug}-uk-inline-cover')
+                    self.assertEqual(frame, replace(english, marker=frame.marker, quality=frame.quality,
+                                                    crop_sha=frame.crop_sha))
+                else:
+                    self.assertEqual(frame, english)
 
     def test_mobile_frame_covers_css_box_without_vertical_crop_or_upscaling(self):
         for page in REVIEWED_CASES - {str(path) for path in SHINGLE}:

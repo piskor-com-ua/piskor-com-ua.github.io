@@ -3,7 +3,8 @@ import hashlib
 import re
 from urllib.parse import urlsplit
 
-from critical_roboto import asset_data_uri, critical_characters, inline_critical_roboto
+from agent_catalog import Document
+from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from first_paint import generated_root
 from interior_consent import INTERIOR_LANDING_PAGES, interior_consent
 from landing_cover import compact_inline_cover
@@ -19,13 +20,13 @@ def embed_critical_asset(html, tag, attribute, path, mime, output, expected_coun
     return amended
 
 
-def preload_header_logo(output, html, marker):
+def preload_header_logo(output, html, marker, *, sources=2):
     """Let the scanner discover the existing WebP before the inline font."""
     path = 'assets/responsive/piskor-logo.webp'
     version = hashlib.sha256((output / path).read_bytes()).hexdigest()[:12]
     url = f'/{path}?v={version}'
-    if html.count(f'srcset="{url}"') != 2 or marker in html:
-        raise ValueError('Expected two matching versioned logo sources')
+    if html.count(f'srcset="{url}"') != sources or marker in html:
+        raise ValueError('Unexpected versioned logo sources or duplicate preload')
     link = (f'<link rel="preload" as="image" href="{url}" type="image/webp" '
             f'fetchpriority="low" {marker}>')
     html, count = re.subn(r'<meta name="viewport"[^>]*>', lambda m: m[0] + link, html)
@@ -75,20 +76,24 @@ def optimize_interior_landings(output):
             continue
         html = page.read_text()
         lang = 'en' if relative.startswith('en/') else 'uk'
-        html, _, _, _ = inline_critical_roboto(output, html, critical_characters(html, controller, lang))
-        if lang == 'en':
-            # Share one cacheable WebP between header and footer. Keep the
-            # mobile cover inline and at high priority.
-            html = preload_header_logo(output, html, 'data-interior-logo-preload')
-        else:
-            html = embed_critical_asset(html, 'source', 'srcset', 'assets/responsive/piskor-logo.webp',
-                                        'image/webp', output, 2)
+        regular = None
+        if lang == 'uk':
+            # Body copy uses Light. Keep the exact Regular outlines for links,
+            # uppercased project labels and both variants of the consent title.
+            root = Document(html).root
+            labels = [node.text().upper() for node in root.find(lambda n: n.has_class('eyebrow'))]
+            links = [node.text() for node in root.find(lambda n: n.has_class('text-link'))]
+            if not labels or not links:
+                raise ValueError('Missing interior labels or links for Roboto')
+            title = consent_copy(controller, lang)['title']
+            regular = set(map(ord, ' '.join([title, *labels, *links])))
+        html, _, _, _ = inline_critical_roboto(output, html, critical_characters(html, controller, lang),
+                                               regular_characters=regular)
+        html = preload_header_logo(output, html, 'data-interior-logo-preload')
         html = embed_critical_asset(html, 'link', 'href', 'assets/favicon.ico',
                           'image/x-icon', output, 1)
-        # Keep the reviewed crop and large candidates. Only EN sends a smaller
-        # embedded rendition with the HTML on the standard mobile profile.
-        inline_quality = 21 if lang == 'en' else 24
-        pages.append((page, _embed_mobile_hero(output, html, inline_quality=inline_quality)))
+        # Both languages use the same reviewed 656px rendition and crop.
+        pages.append((page, _embed_mobile_hero(output, html, inline_quality=21)))
     for page, html in pages:
         page.write_text(html)
     return len(pages)

@@ -6,7 +6,7 @@ from case_minification import minify_fragment
 from critical_roboto import asset_data_uri
 from interior_consent import COMMERCIAL_INTERIOR_PAGES, INTERIOR_LANDING_PAGES
 from interior_first_paint import preload_header_logo
-from private_house_first_paint import ROUTES as PRIVATE_HOUSE_PAGES, UK_ROUTE as UK_HOUSE
+from private_house_first_paint import ROUTES as PRIVATE_HOUSE_PAGES
 
 LANDING_PAGES = INTERIOR_LANDING_PAGES | PRIVATE_HOUSE_PAGES | COMMERCIAL_INTERIOR_PAGES
 LANDING_TOOLS_MARKER = 'data-service-lazy-agent-tools'
@@ -29,8 +29,11 @@ def minify_landing_pages(output):
     from zabava_first_paint import transform_critical_payload
 
     output = generated_root(output)
-    icon = asset_data_uri('image/png', (output / 'assets/favicon-32.png').read_bytes())
+    png = (output / 'assets/favicon-32.png').read_bytes()
+    icon = asset_data_uri('image/png', png)
     icon_tag = f'<link rel="icon" type="image/png" sizes="32x32" href="{icon}">'
+    version = sha256(png).hexdigest()[:12]
+    shared_icon = icon_tag.replace(icon, f'/assets/favicon-32.png?v={version}')
     plans = []
     for relative in sorted(LANDING_PAGES):
         page = output / relative
@@ -52,13 +55,9 @@ def minify_landing_pages(output):
             raise ValueError('Unknown consent locale logic on ' + relative)
         html = html[:consent.start(2)] + controller + html[consent.end(2):]
 
-        if relative == UK_HOUSE:
+        if relative in PRIVATE_HOUSE_PAGES:
             html = preload_header_logo(output, html, 'data-house-logo-preload', sources=1)
-        replacement = icon_tag
-        if relative in {'interior-design/index.html', UK_HOUSE}:
-            # The shared icon is cacheable and does not participate in layout.
-            version = sha256((output / 'assets/favicon-32.png').read_bytes()).hexdigest()[:12]
-            replacement = icon_tag.replace(icon, f'/assets/favicon-32.png?v={version}')
+        replacement = icon_tag if relative in COMMERCIAL_INTERIOR_PAGES else shared_icon
         html, additional = PNG_ICON.subn('', html)
         html, count = ICON.subn(replacement, html)
         if count != 1 or additional != int(relative in INTERIOR_LANDING_PAGES):

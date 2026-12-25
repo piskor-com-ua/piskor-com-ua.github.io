@@ -76,17 +76,15 @@ def optimize_interior_landings(output):
             continue
         html = page.read_text()
         lang = 'en' if relative.startswith('en/') else 'uk'
-        regular = None
-        if lang == 'uk':
-            # Body copy uses Light. Keep the exact Regular outlines for links,
-            # uppercased project labels and both variants of the consent title.
-            root = Document(html).root
-            labels = [node.text().upper() for node in root.find(lambda n: n.has_class('eyebrow'))]
-            links = [node.text() for node in root.find(lambda n: n.has_class('text-link'))]
-            if not labels or not links:
-                raise ValueError('Missing interior labels or links for Roboto')
-            title = consent_copy(controller, lang)['title']
-            regular = set(map(ord, ' '.join([title, *labels, *links])))
+        # Body copy uses Light. Keep the exact Regular outlines for links,
+        # uppercased project labels and both variants of the consent title.
+        root = Document(html).root
+        labels = [node.text().upper() for node in root.find(lambda n: n.has_class('eyebrow'))]
+        links = [node.text() for node in root.find(lambda n: n.has_class('text-link'))]
+        if not labels or not links:
+            raise ValueError('Missing interior labels or links for Roboto')
+        title = consent_copy(controller, lang)['title']
+        regular = set(map(ord, ' '.join([title, *labels, *links])))
         html, _, _, _ = inline_critical_roboto(output, html, critical_characters(html, controller, lang),
                                                regular_characters=regular)
         html = preload_header_logo(output, html, 'data-interior-logo-preload')

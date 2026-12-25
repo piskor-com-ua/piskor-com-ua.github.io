@@ -14,8 +14,8 @@ ZABAVA_UK = Path('portfolio/2022/zabava-restaurant-sambir/index.html')
 class CaseFrameTests(unittest.TestCase):
     def test_both_languages_share_only_the_reviewed_photos(self):
         pages = {Path(name) for name in REVIEWED_CASES}
-        self.assertEqual(len(pages), 67)
-        self.assertEqual({key for key in VISIBLE_FRAMES if key.parts[-3] in ('2021', '2022', '2023', '2024', '2025')},
+        self.assertEqual(len(pages), 86)
+        self.assertEqual({key for key in VISIBLE_FRAMES if key.parts[-3] in ('2020', '2021', '2022', '2023', '2024', '2025')},
                          pages - SHINGLE)
         self.assertEqual(pages.intersection(CASES), SHINGLE)
         self.assertEqual(len({CASES[key].marker for key in SHINGLE}), 2)
@@ -45,6 +45,18 @@ class CaseFrameTests(unittest.TestCase):
                 # Width/height of the CSS box increases monotonically with viewport width.
                 visible_width = frame.max_width - 48
                 visible_height = frame.max_width * 0.72
+                if Path(page).parts[-3] == '2020':
+                    if Path(page).parent.name == 'bartativ-house-reconstruction':
+                        self.assertIn('aspect-ratio:16/9', frame.frame_css)
+                        self.assertEqual(width * 9, height * 16)
+                        self.assertGreaterEqual(width, visible_width * 1.75)
+                        continue
+                    if Path(page).parent.name in ('urban-loft-odesa', 'zhyvyi-khlib-bakery-lviv', 'shenc-park-yavoriv'):
+                        # Preserve the full portrait, including its vertical focal point at every width.
+                        self.assertAlmostEqual(height, width * frame.master_size[1] / frame.master_size[0], delta=0.5)
+                        self.assertGreaterEqual(width, visible_width * 1.75)
+                        self.assertGreaterEqual(height, visible_height * 1.75)
+                        continue
                 if Path(page).parts[-3] == '2021':
                     slug = Path(page).parent.name
                     self.assertEqual(frame.timer, slug in ('berloha-lounge-bar-lviv', 'two-level-loft-lviv'))

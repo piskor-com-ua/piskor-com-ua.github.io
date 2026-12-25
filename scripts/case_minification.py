@@ -7,6 +7,16 @@ import subprocess
 
 
 # Only the reviewed projects. New cases require separate approval.
+PROJECTS_2020 = (
+    'bartativ-house-reconstruction', 'bortnianskoho-apartment', 'dolce-flower-lviv',
+    'family-house-solonka', 'green-accent-loft-apartment', 'meduza-lounge-lviv',
+    'shenc-park-yavoriv', 'sholts-restaurant-drohobych', 'urban-loft-odesa',
+    'zhyvyi-khlib-bakery-lviv',
+)
+CASES_2020_EN = frozenset(f'en/portfolio/2020/{slug}/index.html' for slug in PROJECTS_2020)
+# The Ukrainian Shenc Park page retains its dedicated first-paint policy.
+CASES_2020_UK = frozenset(f'portfolio/2020/{slug}/index.html' for slug in PROJECTS_2020
+                          if slug != 'shenc-park-yavoriv')
 PROJECTS_2021 = (
     'aurum-blue-apartment-lviv', 'berloha-lounge-bar-lviv', 'davydiv-house',
     'light-classic-apartment-briukhovychi', 'marko-luxe-restaurant-lviv', 'pine-house-soluky',
@@ -45,8 +55,8 @@ PROJECTS_2025 = (
 CASES_2025_UK = frozenset(f'portfolio/2025/{slug}/index.html' for slug in PROJECTS_2025)
 CASES_2025_EN = frozenset('en/' + page for page in CASES_2025_UK)
 TARGET_COHORT = json.loads((Path(__file__).with_name('mobile-si-target-routes.json')).read_text())
-REVIEWED_UK = CASES_2021_UK | CASES_2022_UK | CASES_2023_UK | CASES_2024_UK | CASES_2025_UK
-REVIEWED_EN = CASES_2021_EN | CASES_2022_EN | CASES_2023_EN | CASES_2024_EN | CASES_2025_EN
+REVIEWED_UK = CASES_2020_UK | CASES_2021_UK | CASES_2022_UK | CASES_2023_UK | CASES_2024_UK | CASES_2025_UK
+REVIEWED_EN = CASES_2020_EN | CASES_2021_EN | CASES_2022_EN | CASES_2023_EN | CASES_2024_EN | CASES_2025_EN
 REVIEWED_CASES = REVIEWED_UK | REVIEWED_EN
 MINIFIED_CASES = REVIEWED_CASES | frozenset(
     str(Path(route.lstrip('/')) / 'index.html')
@@ -59,7 +69,6 @@ MINIFIED_CASES = REVIEWED_CASES | frozenset(
     'en/portfolio/2026/roksoliany-apartment/index.html',
     'en/portfolio/2026/vienna-classic-apartment/index.html',
     'portfolio/2020/shenc-park-yavoriv/index.html',
-    'en/portfolio/2020/dolce-flower-lviv/index.html',
     'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
@@ -71,8 +80,6 @@ CASE_LOCALE_TOOL_PAGES = REVIEWED_EN | frozenset({
     'en/portfolio/2026/briukhovychi-house/index.html',
     'en/portfolio/2026/roksoliany-apartment/index.html',
     'en/portfolio/2026/vienna-classic-apartment/index.html',
-    'en/portfolio/2020/dolce-flower-lviv/index.html',
-    'en/portfolio/2020/sholts-restaurant-drohobych/index.html',
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
 })
 CASE_EXECUTOR_TOOL_PAGES = CASE_LOCALE_TOOL_PAGES | REVIEWED_UK | {

@@ -131,6 +131,10 @@ for page in output.rglob('*.html'):
             assert f'/assets/fonts/roboto-{weight}-subset.woff2?v=' in html
     elif relative_page in top10_font_preload_routes:
         if relative_page in {
+            'en/portfolio/2020/bartativ-house-reconstruction/index.html',
+            'en/portfolio/2020/family-house-solonka/index.html',
+            'en/portfolio/2020/meduza-lounge-lviv/index.html',
+            'portfolio/2020/sholts-restaurant-drohobych/index.html',
             'en/portfolio/2021/davydiv-house/index.html',
             'portfolio/2023/avalon-holiday-apartment/index.html',
             'portfolio/2025/zamartynivska-apartment/index.html',

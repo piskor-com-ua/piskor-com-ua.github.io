@@ -1,4 +1,4 @@
-"""Scoped first-screen delivery experiment for Dolce Flower EN."""
+"""Retain the responsive AVIF and archived font for Dolce Flower EN."""
 import hashlib
 import re
 from io import BytesIO
@@ -7,7 +7,6 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from case_cover_first_paint import _scoped_case_roboto
-from critical_roboto import asset_data_uri
 
 ROUTE = Path('en/portfolio/2020/dolce-flower-lviv/index.html')
 
@@ -32,25 +31,10 @@ def optimize_dolce_first_paint(output):
         raise ValueError('Dolce Flower preload and cover must both have the reviewed responsive candidate')
 
     controller = (output / 'analytics-consent.js').read_text()
-    html, font, _, _ = _scoped_case_roboto(output, html, controller)
-    data_url = asset_data_uri('font/woff2', font)
+    _, font, _, _ = _scoped_case_roboto(output, html, controller)
     font_hash = hashlib.sha256(font).hexdigest()[:12]
     font_asset = output / 'assets/fonts' / f'dolce-en-critical-{font_hash}.woff2'
     font_asset.write_bytes(font)
-    if html.count(data_url) != 2:
-        raise ValueError('Expected the same verified Roboto font in both faces')
-    font_url = '/' + font_asset.relative_to(output).as_posix() + '?v=' + font_hash
-    html = html.replace(data_url, font_url)
-    html = html.replace('</head>', f'<link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="{font_url}"></head>', 1)
-
-    icon = re.compile(r'(<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0-9]+" sizes="any")>')
-    html, count = icon.subn(r'\1 media="(min-width: 701px)">', html)
-    if count != 1:
-        raise ValueError('Expected the standard favicon')
-    if len(re.findall(r'/assets/favicon-32\.png\?v=[a-f0-9]+', html)) != 1:
-        raise ValueError('Expected one 32-pixel favicon')
-    html, count = re.subn(r'(<img src="/assets/piskor-logo\.png\?v=[a-f0-9]+")', r'\1 fetchpriority="low"', html, count=1)
-    if count != 1:
-        raise ValueError('Expected one studio logo')
+    # Older cached documents still reference the file. New pages share the inline font policy.
     page.write_text(html)
     return {'cover': len(data), 'font': len(font)}

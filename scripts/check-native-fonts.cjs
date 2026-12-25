@@ -93,6 +93,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/en/portfolio/2026/vienna-classic-apartment/',
     '/portfolio/2026/vienna-classic-apartment/',
     '/private-house-architecture/',
+    '/en/private-house-architecture/',
     '/portfolio/2023/apartment-shevchenka-lviv/',
     '/portfolio/2023/avalon-flex-apartment/',
     '/portfolio/2023/avalon-holiday-apartment/',
@@ -128,7 +129,6 @@ module.exports = async function checkNativeFonts(browser, origin) {
     ...sharedInlinePreloadRoutes,
     '/interior-design/',
     '/en/interior-design/',
-    '/en/private-house-architecture/',
     '/commercial-interiors/',
     '/en/commercial-interiors/',
   ]);

@@ -11,7 +11,7 @@
       "language": "en",
       "cachePath": "/.well-known/piskor-cache/sholts-restaurant-drohobych-en.br",
       "enableVar": "SHOLTS_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 15000
+      "maxBytes": 38000
     },
     "/portfolio/2025/zamartynivska-apartment/": {
       "language": "uk",
@@ -47,7 +47,7 @@
       "language": "en",
       "cachePath": "/.well-known/piskor-cache/dolce-flower-lviv-en.br",
       "enableVar": "DOLCE_FLOWER_HTML_PRECOMPRESSED_ENABLED",
-      "maxBytes": 14750
+      "maxBytes": 37500
     },
     "/portfolio/2020/shenc-park-yavoriv/": {
       "language": "uk",
@@ -276,12 +276,84 @@
       "cachePath": "/.well-known/piskor-cache/vasha-terasa-showroom-en.br",
       "enableVar": "VASHA_TERASA_SHOWROOM_EN_HTML_PRECOMPRESSED_ENABLED",
       "maxBytes": 36700
+    },
+    "/portfolio/2020/bartativ-house-reconstruction/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/bartativ-house-reconstruction-uk.br",
+      "enableVar": "BARTATIV_HOUSE_RECONSTRUCTION_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 39500
+    },
+    "/portfolio/2020/bortnianskoho-apartment/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/bortnianskoho-apartment-uk.br",
+      "enableVar": "BORTNIANSKOHO_APARTMENT_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 43000
+    },
+    "/portfolio/2020/dolce-flower-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/dolce-flower-lviv-uk.br",
+      "enableVar": "DOLCE_FLOWER_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 44000
+    },
+    "/portfolio/2020/family-house-solonka/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/family-house-solonka-uk.br",
+      "enableVar": "FAMILY_HOUSE_SOLONKA_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 42500
+    },
+    "/portfolio/2020/green-accent-loft-apartment/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/green-accent-loft-apartment-uk.br",
+      "enableVar": "GREEN_ACCENT_LOFT_APARTMENT_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41500
+    },
+    "/portfolio/2020/meduza-lounge-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/meduza-lounge-lviv-uk.br",
+      "enableVar": "MEDUZA_LOUNGE_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 42000
+    },
+    "/portfolio/2020/sholts-restaurant-drohobych/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/sholts-restaurant-drohobych-uk.br",
+      "enableVar": "SHOLTS_RESTAURANT_DROHOBYCH_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 43500
+    },
+    "/portfolio/2020/urban-loft-odesa/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/urban-loft-odesa-uk.br",
+      "enableVar": "URBAN_LOFT_ODESA_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 42000
+    },
+    "/portfolio/2020/zhyvyi-khlib-bakery-lviv/": {
+      "language": "uk",
+      "cachePath": "/.well-known/piskor-cache/zhyvyi-khlib-bakery-lviv-uk.br",
+      "enableVar": "ZHYVYI_KHLIB_BAKERY_LVIV_UK_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 41500
+    },
+    "/en/portfolio/2020/bortnianskoho-apartment/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/bortnianskoho-apartment-en.br",
+      "enableVar": "BORTNIANSKOHO_APARTMENT_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 38500
+    },
+    "/en/portfolio/2020/family-house-solonka/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/family-house-solonka-en.br",
+      "enableVar": "FAMILY_HOUSE_SOLONKA_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 37500
+    },
+    "/en/portfolio/2020/shenc-park-yavoriv/": {
+      "language": "en",
+      "cachePath": "/.well-known/piskor-cache/shenc-park-yavoriv-en.br",
+      "enableVar": "SHENC_PARK_YAVORIV_EN_HTML_PRECOMPRESSED_ENABLED",
+      "maxBytes": 40000
     }
   },
   "rules": [
     {
       "description": "Set the original Markosoli HTML encoding",
-      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\" \"/portfolio/2024/domazhyr-house/\" \"/portfolio/2024/fitme-fitness-club/\" \"/portfolio/2024/markosoli-store/\" \"/portfolio/2024/rosa-store/\" \"/portfolio/2023/apartment-shevchenka-lviv/\" \"/portfolio/2023/avalon-flex-apartment/\" \"/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2023/coffee-power-lviv/\" \"/portfolio/2023/troyanda-zhytomyr/\" \"/portfolio/2023/two-storey-house-briukhovychi/\" \"/portfolio/2023/zamartynivska-40-apartment/\" \"/portfolio/2022/childcare-centre-lviv/\" \"/portfolio/2022/shingle-house-pidriasne/\" \"/portfolio/2022/zabava-restaurant-sambir/\" \"/en/portfolio/2022/shingle-house-pidriasne/\" \"/en/portfolio/2022/zabava-restaurant-sambir/\" \"/portfolio/2021/aurum-blue-apartment-lviv/\" \"/portfolio/2021/berloha-lounge-bar-lviv/\" \"/portfolio/2021/davydiv-house/\" \"/portfolio/2021/light-classic-apartment-briukhovychi/\" \"/portfolio/2021/marko-luxe-restaurant-lviv/\" \"/portfolio/2021/pine-house-soluky/\" \"/portfolio/2021/turquoise-home-briukhovychi/\" \"/portfolio/2021/two-level-loft-lviv/\" \"/portfolio/2021/vasha-terasa-showroom/\" \"/en/portfolio/2021/davydiv-house/\" \"/en/portfolio/2021/light-classic-apartment-briukhovychi/\" \"/en/portfolio/2021/marko-luxe-restaurant-lviv/\" \"/en/portfolio/2021/pine-house-soluky/\" \"/en/portfolio/2021/turquoise-home-briukhovychi/\" \"/en/portfolio/2021/two-level-loft-lviv/\" \"/en/portfolio/2021/vasha-terasa-showroom/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
+      "expression": "(ssl and http.host eq \"piskor.com.ua\" and http.request.uri.path in {\"/portfolio/2024/markosoli-vault-store/\" \"/en/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2025/zamartynivska-apartment/\" \"/en/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2025/neoclassic-apartment/\" \"/en/portfolio/2023/troyanda/\" \"/portfolio/2023/troyanda/\" \"/en/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/shenc-park-yavoriv/\" \"/en/portfolio/\" \"/portfolio/2026/briukhovychi-house/\" \"/portfolio/2026/vienna-classic-apartment/\" \"/portfolio/2025/lviv-apartment/\" \"/portfolio/2025/vesteros-house/\" \"/portfolio/2024/domazhyr-house/\" \"/portfolio/2024/fitme-fitness-club/\" \"/portfolio/2024/markosoli-store/\" \"/portfolio/2024/rosa-store/\" \"/portfolio/2023/apartment-shevchenka-lviv/\" \"/portfolio/2023/avalon-flex-apartment/\" \"/portfolio/2023/avalon-holiday-apartment/\" \"/portfolio/2023/coffee-power-lviv/\" \"/portfolio/2023/troyanda-zhytomyr/\" \"/portfolio/2023/two-storey-house-briukhovychi/\" \"/portfolio/2023/zamartynivska-40-apartment/\" \"/portfolio/2022/childcare-centre-lviv/\" \"/portfolio/2022/shingle-house-pidriasne/\" \"/portfolio/2022/zabava-restaurant-sambir/\" \"/en/portfolio/2022/shingle-house-pidriasne/\" \"/en/portfolio/2022/zabava-restaurant-sambir/\" \"/portfolio/2021/aurum-blue-apartment-lviv/\" \"/portfolio/2021/berloha-lounge-bar-lviv/\" \"/portfolio/2021/davydiv-house/\" \"/portfolio/2021/light-classic-apartment-briukhovychi/\" \"/portfolio/2021/marko-luxe-restaurant-lviv/\" \"/portfolio/2021/pine-house-soluky/\" \"/portfolio/2021/turquoise-home-briukhovychi/\" \"/portfolio/2021/two-level-loft-lviv/\" \"/portfolio/2021/vasha-terasa-showroom/\" \"/en/portfolio/2021/davydiv-house/\" \"/en/portfolio/2021/light-classic-apartment-briukhovychi/\" \"/en/portfolio/2021/marko-luxe-restaurant-lviv/\" \"/en/portfolio/2021/pine-house-soluky/\" \"/en/portfolio/2021/turquoise-home-briukhovychi/\" \"/en/portfolio/2021/two-level-loft-lviv/\" \"/en/portfolio/2021/vasha-terasa-showroom/\" \"/portfolio/2020/bartativ-house-reconstruction/\" \"/portfolio/2020/bortnianskoho-apartment/\" \"/portfolio/2020/dolce-flower-lviv/\" \"/portfolio/2020/family-house-solonka/\" \"/portfolio/2020/green-accent-loft-apartment/\" \"/portfolio/2020/meduza-lounge-lviv/\" \"/portfolio/2020/sholts-restaurant-drohobych/\" \"/portfolio/2020/urban-loft-odesa/\" \"/portfolio/2020/zhyvyi-khlib-bakery-lviv/\" \"/en/portfolio/2020/bortnianskoho-apartment/\" \"/en/portfolio/2020/family-house-solonka/\" \"/en/portfolio/2020/shenc-park-yavoriv/\"} and http.request.uri.query eq \"\" and http.request.method in {\"GET\" \"HEAD\"})",
       "action": "rewrite",
       "action_parameters": {
         "headers": {

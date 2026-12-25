@@ -123,7 +123,7 @@ class CachePolicyTest(unittest.TestCase):
         page.parent.mkdir(parents=True)
         page.write_text('<html lang="en"><body>Sholts</body></html>')
         before = inventory(self.site, 'before')
-        before['scoped_html_delivery'] = {}
+        del before['scoped_html_delivery'][route]
         after = inventory(self.site, 'after')
         plan = purge_plan(after, before)
         urls = {url for batch in plan['url_batches'] for url in batch}
@@ -135,6 +135,24 @@ class CachePolicyTest(unittest.TestCase):
                       plan['html_encoding_prefixes'])
         self.assertNotIn('piskor.com.ua/.well-known/piskor-cache/markosoli-vault-store-uk.br',
                          plan['html_encoding_prefixes'])
+
+    def test_uk_entry_profiles_invalidate_only_their_own_html_and_encoded_keys(self):
+        catalog = self.site / 'portfolio/index.html'
+        catalog.parent.mkdir(exist_ok=True)
+        catalog.write_text('<html lang="uk"><body>Портфоліо</body></html>')
+        before = inventory(self.site, 'before')
+        for route in ('/', '/portfolio/'):
+            del before['scoped_html_delivery'][route]
+        after = inventory(self.site, 'after')
+        for current, previous in [(after, before), (before, after)]:
+            plan = purge_plan(current, previous)
+            self.assertEqual(plan['changed_files'], [])
+            self.assertEqual(plan['affected_files'], ['index.html', 'portfolio/index.html'])
+            self.assertEqual(set(plan['html_encoding_prefixes']), {
+                'piskor.com.ua/.well-known/piskor-cache/home-uk.br',
+                'piskor.com.ua/.well-known/piskor-cache/portfolio-uk.br',
+            })
+            self.assertFalse(plan['purge_everything'])
 
     def test_policy_minimum_and_rpc_exclusion_cannot_drift(self):
         policy = json.loads(POLICY.read_text())

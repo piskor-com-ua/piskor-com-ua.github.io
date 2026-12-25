@@ -3,9 +3,6 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 
 module.exports = async function checkNativeFonts(browser, origin) {
-  const externalCriticalRoutes = new Map([
-    ['/portfolio/', 'catalog-uk-critical-'],
-  ]);
   const { routes, annualInlineRoutes } = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c', [
     'import json, sys',
     "sys.path.insert(0, 'scripts')",
@@ -16,6 +13,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     "                  'annualInlineRoutes': ['/' + page.removesuffix('index.html') for page in ANNUAL_CATALOG_PROFILES]}))",
   ].join('\n')], { encoding: 'utf8' }));
   const sharedInlinePreloadRoutes = new Set([
+    '/portfolio/',
     '/',
     '/engineering-automation/',
     '/en/engineering-automation/',
@@ -146,7 +144,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     try {
       let currentRoute;
       await context.route('**/*', route => ['image', 'media'].includes(route.request().resourceType())
-        || (route.request().resourceType() === 'font' && !inlineRoutes.has(currentRoute) && !externalCriticalRoutes.has(currentRoute))
+        || (route.request().resourceType() === 'font' && !inlineRoutes.has(currentRoute))
         || new URL(route.request().url()).origin !== origin ? route.abort() : route.continue());
       const page = await context.newPage();
       let fonts = [];
@@ -170,20 +168,14 @@ module.exports = async function checkNativeFonts(browser, origin) {
               crossOrigin: link.crossOrigin })),
         }));
         assert.ok(result.family.includes('Roboto'), route + ': original font family changed');
-        if (inlineRoutes.has(route) || externalCriticalRoutes.has(route)) {
+        if (inlineRoutes.has(route)) {
           const faces = result.faces.filter(face => face.family.replace(/["']/g, '') === 'Roboto');
           assert.equal(faces.length, 4, route + ': original complementary faces missing');
-          if (externalCriticalRoutes.has(route)) {
-            for (const face of faces) {
-              const match = face.src.match(new RegExp('/?assets/fonts/' + externalCriticalRoutes.get(route) + '[a-f0-9]{12}\\.woff2\\?v=[a-f0-9]{12}'));
-              if (match) face.inline = '/' + match[0].replace(/^\//, '');
-            }
-          }
           const critical = faces.filter(face => face.inline);
           assert.equal(critical.length, 2);
           assert.deepEqual(critical.map(face => face.weight).sort(), ['300', '400']);
           assert.ok(faces.every(face => face.display === 'swap'));
-          if (sharedInlinePreloadRoutes.has(route) || externalCriticalRoutes.has(route)) {
+          if (sharedInlinePreloadRoutes.has(route)) {
             assert.equal(result.preloads.length, 1, route + ': exactly one shared inline Roboto preload is required');
             const [preload] = result.preloads;
             assert.equal(preload.type, 'font/woff2');
@@ -193,8 +185,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
             assert.deepEqual(result.preloads, [], route + ': inline font must not retain an unused preload');
           }
           if (route === '/portfolio/') {
-            const file = new URL(result.preloads[0].href, origin).pathname;
-            assert.deepEqual(fonts.filter(path => path === file), [file], 'Fetch the shared catalog font once');
+            assert.ok(!fonts.some(path => path.includes('catalog-uk-critical-')), 'No separate catalog font request');
           }
           for (const weight of ['300', '400']) {
             const fallback = faces.filter(face => face.weight === weight && !face.inline);
@@ -226,7 +217,6 @@ module.exports = async function checkNativeFonts(browser, origin) {
           }, 'ҐґЄєІіЇїЙйКиїв м² !? ' + String.fromCodePoint(glyph));
           assert.ok(fonts.some(url => url.includes('roboto-light-subset.woff2')));
           assert.ok(fonts.some(url => url.includes('roboto-regular-subset.woff2')));
-          if (externalCriticalRoutes.has(route)) assert.ok(fonts.some(url => url.includes(externalCriticalRoutes.get(route))));
         } else {
           assert.ok(result.preloads.some(link => link.href.includes('roboto-light')), route + ': original light-font preload missing');
         }

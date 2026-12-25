@@ -91,7 +91,7 @@ def _mobile_cover(output, html, image, *, quality, max_bytes):
 
 
 def _preload_uk_catalog_font(output, html, font, cover_preload):
-    """Reuse the same font for both weights without embedding two copies in the catalog."""
+    """Decode both weights from one data URL. Keep the file for cached catalog HTML."""
     inline = asset_data_uri('font/woff2', font)
     if html.count(inline) != 2 or not cover_preload or html.count(cover_preload) != 1:
         raise ValueError('Expected the Ukrainian catalog cover preload and two Roboto faces')
@@ -101,9 +101,8 @@ def _preload_uk_catalog_font(output, html, font, cover_preload):
     if target.exists() and target.read_bytes() != font:
         raise ValueError('Ukrainian catalog font hash collision')
     target.write_bytes(font)
-    url = f'/{path}?v={digest}'
-    hint = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{url}">'
-    return html.replace(inline, url).replace(cover_preload, cover_preload + hint, 1)
+    hint = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{inline}">'
+    return html.replace(cover_preload, cover_preload + hint, 1)
 
 
 def _optimize_catalog(output, page, language, *, annual=False):

@@ -82,7 +82,7 @@ for page in output.rglob('*.html'):
     inline_controllers = root.find(lambda n: n.tag == 'script' and (HOME_INLINE_MARKER in n.attrs or PAGE_INLINE_MARKER in n.attrs))
     inline_agents = [node for node in inline_controllers if node.attrs.get(HOME_INLINE_MARKER, node.attrs.get(PAGE_INLINE_MARKER)) == 'agent-tools.js']
     if page.relative_to(output).as_posix() in HOME_INLINE_PAGES:
-        validate_home_inline_scripts(output, page.read_text())
+        validate_home_inline_scripts(output, page.read_text(), compact=page == output / 'index.html')
         assert all(HOME_INLINE_MARKER in node.attrs for node in inline_controllers), str(page) + ': wrong home inline marker'
         assert not external_agents and len(inline_agents) == 1, str(page) + ': home agent execution coverage'
     elif page_critical_profile(output, page, page.read_text()):
@@ -233,10 +233,11 @@ for page in output.rglob('*.html'):
             hint, = (node.attrs for node in fonts)
             url = hint['href']
             assert hint['type'] == 'font/woff2' and 'crossorigin' in hint
-            assert re.fullmatch(r'/assets/fonts/catalog-uk-critical-([a-f0-9]{12})\.woff2\?v=\1', url)
-            font = (output / urlsplit(url).path.lstrip('/')).read_bytes()
-            assert font.startswith(b'wOF2') and url.endswith(hashlib.sha256(font).hexdigest()[:12])
-            assert html.count(url) == 3 and 'data:font/woff2' not in html
+            assert url.startswith('data:font/woff2;base64,') and html.count(url) == 3
+            font = b64decode(url.split(',', 1)[1], validate=True)
+            digest = hashlib.sha256(font).hexdigest()[:12]
+            assert font.startswith(b'wOF2')
+            assert (output / f'assets/fonts/catalog-uk-critical-{digest}.woff2').read_bytes() == font
             assert html.index('data-portfolio-compact-preload') < html.index(url) < html.index('@font-face')
         else:
             assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {

@@ -6,7 +6,7 @@ import re
 import subprocess
 import unittest
 
-from first_paint import (HOME_CRITICAL_SCRIPTS, inline_home_critical_scripts,
+from first_paint import (HOME_CRITICAL_SCRIPTS, compact_uk_home_controllers, inline_home_critical_scripts,
                          validate_home_inline_scripts)
 
 
@@ -35,6 +35,18 @@ class HomeCriticalInlineTests(unittest.TestCase):
                 '</div><noscript>Visible native content</noscript></body></html>')
         (self.root / '404.html').write_text('<script src="/agent-tools.js" defer></script>Unchanged 404')
         (self.root / 'alias.html').write_text('Unchanged alias')
+
+    def test_uk_compilation_requires_exact_sources_and_preserves_template(self):
+        inline_home_critical_scripts(self.root)
+        original = (self.root / 'index.html').read_text()
+        html = compact_uk_home_controllers(self.root, original)
+        self.assertLess(len(html), len(original))
+        self.assertEqual(html.split('</head>')[0], original.split('</head>')[0])
+        validate_home_inline_scripts(self.root, html, compact=True)
+        with self.assertRaises(ValueError):
+            validate_home_inline_scripts(self.root, html.replace('DOMContentLoaded', 'load', 1), compact=True)
+        with self.assertRaises(ValueError):
+            compact_uk_home_controllers(self.root, (self.root / 'en/index.html').read_text())
 
     def test_home_only_exact_sources_order_and_no_duplicate_execution(self):
         preserved = {name: (self.root / name).read_bytes() for name in ['404.html', 'alias.html', *HOME_CRITICAL_SCRIPTS]}

@@ -9,7 +9,8 @@ from agent_catalog import Document
 from case_minification import minify_fragment
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
-from first_paint import HOME_INLINE_PAGES, generated_root, validate_home_inline_scripts
+from first_paint import (HOME_INLINE_PAGES, compact_uk_home_controllers, generated_root,
+                         validate_home_inline_scripts)
 
 
 def _compact_mobile_hero(output):
@@ -65,6 +66,21 @@ def _uk_heading_first(html):
             not 0 < html.rfind('data-home-hero-preload') < html.find('</head>') < start):
         raise ValueError('Unexpected Ukrainian hero structure or preload order')
     return html[:start] + heading + media + html[end:]
+
+
+def _preload_uk_logo(html):
+    # Discover the exact WebP before the large inline styles without competing
+    # with the hero. The header and footer reuse the same cache entry.
+    sources = re.findall(r'srcset="(/assets/responsive/piskor-logo\.webp\?v=[a-f0-9]{12})"', html)
+    image = r'(<img src="/assets/piskor-logo\.png\?v=[a-f0-9]{12}"[^>]*)(>)'
+    boundary = '<meta name="theme-color"'
+    if len(sources) != 2 or len(set(sources)) != 1 or html.count(boundary) != 1:
+        raise ValueError('Expected two matching Ukrainian home logos')
+    html, count = re.subn(image, r'\1 fetchpriority="low"\2', html)
+    if count != 2:
+        raise ValueError('Unexpected Ukrainian home logo fallback')
+    hint = f'<link rel="preload" as="image" type="image/webp" fetchpriority="low" href="{sources[0]}">'
+    return html.replace(boundary, hint + boundary, 1)
 
 
 def _prepare_uk_home(html, font, controller):
@@ -126,8 +142,9 @@ def optimize_home_first_paint(output):
             html = html.replace(before, after, 1)
         if route == 'index.html':
             html = _prepare_uk_home(html, font, controller)
-            html = _uk_heading_first(html)
-        validate_home_inline_scripts(output, html)
+            html = _preload_uk_logo(_uk_heading_first(html))
+            html = compact_uk_home_controllers(output, html)
+        validate_home_inline_scripts(output, html, compact=route == 'index.html')
         page.write_text(html)
         sizes[language] = len(font)
     return sizes

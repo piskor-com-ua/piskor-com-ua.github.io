@@ -24,11 +24,10 @@ class RetainedCatalogFonts(TestCase):
 
 
 class UkrainianCatalogFont(TestCase):
-    def test_both_weights_share_one_versioned_preload_after_cover(self):
+    def test_both_weights_share_one_inline_preload_and_keep_legacy_file(self):
         font = b'wOF2-uk'
         digest = sha256(font).hexdigest()[:12]
         path = f'assets/fonts/catalog-uk-critical-{digest}.woff2'
-        url = f'/{path}?v={digest}'
         cover = '<link data-portfolio-compact-preload>'
         uri = asset_data_uri('font/woff2', font)
         source = cover + f'<style>url("{uri}") url("{uri}")</style>'
@@ -38,9 +37,9 @@ class UkrainianCatalogFont(TestCase):
             result = _preload_uk_catalog_font(root, source, font, cover)
             self.assertEqual((root / path).read_bytes(), font)
             self.assertTrue(result.startswith(cover + '<link rel="preload" as="font"'))
-            self.assertIn(f'crossorigin href="{url}">', result)
-            self.assertEqual(result.count(url), 3)
-            self.assertNotIn(uri, result)
+            self.assertIn(f'crossorigin href="{uri}">', result)
+            self.assertEqual(result.count(uri), 3)
+            self.assertNotIn(path, result)
             for invalid in (source.replace(cover, ''), source.replace(uri, '', 1)):
                 with self.assertRaises(ValueError):
                     _preload_uk_catalog_font(root, invalid, font, cover)

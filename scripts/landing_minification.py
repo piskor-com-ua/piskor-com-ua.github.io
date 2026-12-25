@@ -1,10 +1,12 @@
 """Compile the approved bilingual service landing pages."""
+from hashlib import sha256
 import re
 
 from case_minification import minify_fragment
 from critical_roboto import asset_data_uri
 from interior_consent import COMMERCIAL_INTERIOR_PAGES, INTERIOR_LANDING_PAGES
-from private_house_first_paint import ROUTES as PRIVATE_HOUSE_PAGES
+from interior_first_paint import preload_header_logo
+from private_house_first_paint import ROUTES as PRIVATE_HOUSE_PAGES, UK_ROUTE as UK_HOUSE
 
 LANDING_PAGES = INTERIOR_LANDING_PAGES | PRIVATE_HOUSE_PAGES | COMMERCIAL_INTERIOR_PAGES
 LANDING_TOOLS_MARKER = 'data-service-lazy-agent-tools'
@@ -50,8 +52,15 @@ def minify_landing_pages(output):
             raise ValueError('Unknown consent locale logic on ' + relative)
         html = html[:consent.start(2)] + controller + html[consent.end(2):]
 
-        html, count = ICON.subn(icon_tag, html)
+        if relative == UK_HOUSE:
+            html = preload_header_logo(output, html, 'data-house-logo-preload', sources=1)
+        replacement = icon_tag
+        if relative in {'interior-design/index.html', UK_HOUSE}:
+            # The shared icon is cacheable and does not participate in layout.
+            version = sha256((output / 'assets/favicon-32.png').read_bytes()).hexdigest()[:12]
+            replacement = icon_tag.replace(icon, f'/assets/favicon-32.png?v={version}')
         html, additional = PNG_ICON.subn('', html)
+        html, count = ICON.subn(replacement, html)
         if count != 1 or additional != int(relative in INTERIOR_LANDING_PAGES):
             raise ValueError('Unexpected landing favicon links on ' + relative)
         html = transform_critical_payload(output, html, marker=LANDING_TOOLS_MARKER)

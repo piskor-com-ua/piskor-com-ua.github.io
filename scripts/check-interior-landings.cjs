@@ -9,18 +9,16 @@ module.exports = async function checkInteriorLandings(browser, origin) {
         const page = await context.newPage();
         const label = `${route} ${width}×${height}`;
         assert.equal((await page.goto(origin + route)).status(), 200, label);
-        if (route === '/en/interior-design/') {
-          const logo = await page.evaluate(() => {
-            const preload = document.querySelector('link[data-interior-logo-preload]');
-            const images = [...document.querySelectorAll('img[alt="PISKOR Architect"]')];
-            return preload?.rel === 'preload' && preload.as === 'image' && preload.type === 'image/webp' &&
-              preload.fetchPriority === 'low' && images.length === 2 &&
-              images[0].currentSrc === preload.href && images.every(image =>
-                image.closest('picture').querySelector('source[type="image/webp"]').srcset === preload.getAttribute('href')) &&
-              performance.getEntriesByName(preload.href).length === 1;
-          });
-          assert.ok(logo, label + ': both logos must reuse one low-priority WebP preload');
-        }
+        const logo = await page.evaluate(() => {
+          const preload = document.querySelector('link[data-interior-logo-preload]');
+          const images = [...document.querySelectorAll('img[alt="PISKOR Architect"]')];
+          return preload?.rel === 'preload' && preload.as === 'image' && preload.type === 'image/webp' &&
+            preload.fetchPriority === 'low' && images.length === 2 &&
+            images[0].currentSrc === preload.href && images.every(image =>
+              image.closest('picture').querySelector('source[type="image/webp"]').srcset === preload.getAttribute('href')) &&
+            performance.getEntriesByName(preload.href).length === 1;
+        });
+        assert.ok(logo, label + ': both logos must reuse one low-priority WebP preload');
         const banner = page.locator('.analytics-consent');
         await banner.waitFor({ state: 'visible' });
         const earlyBanner = await banner.evaluate(section => {
@@ -31,6 +29,10 @@ module.exports = async function checkInteriorLandings(browser, origin) {
         });
         assert.ok(earlyBanner, label + ': consent must be initialized before loading the hero');
         await page.evaluate(() => document.fonts.ready);
+        if (route === '/interior-design/' && width === 412) {
+          assert.deepEqual(await page.evaluate(() => performance.getEntriesByType('resource')
+            .filter(r => r.name.includes('/assets/fonts/')).map(r => r.name)), [], label + ': extra Roboto request');
+        }
         if (deviceScaleFactor) {
           const hero = await page.locator('[data-interior-hero]').evaluate(async image => {
             await image.decode();
@@ -87,6 +89,34 @@ module.exports = async function checkInteriorLandings(browser, origin) {
       } finally {
         await context.close();
       }
+    }
+  }
+  // Test both sides of the embedded candidate's pixel-density boundary.
+  for (const [width, deviceScaleFactor, expectedWidth] of [[412, 1.75, 656], [390, 2, 768]]) {
+    const context = await browser.newContext({viewport: {width, height: 823}, deviceScaleFactor});
+    try {
+      const page = await context.newPage();
+      const route = '/private-house-architecture/';
+      assert.equal((await page.goto(origin + route)).status(), 200);
+      await page.locator('.analytics-consent').waitFor({state: 'visible'});
+      const result = await page.locator('.house-hero figure img').evaluate(async image => {
+        await image.decode();
+        await document.fonts.ready;
+        const logo = document.querySelector('link[data-house-logo-preload]');
+        const resources = performance.getEntriesByType('resource');
+        return {
+          inline: image.currentSrc.startsWith('data:image/avif;base64,'),
+          eager: image.loading === 'eager' && image.fetchPriority === 'high',
+          selected768: /house-garden-day-768\.avif\?v=/.test(image.currentSrc),
+          extraFonts: resources.filter(r => r.name.includes('/assets/fonts/')).length,
+          smallCoverRequests: resources.filter(r => r.name.includes('house-garden-day-640.avif')).length,
+          logoOnce: logo?.fetchPriority === 'low' && performance.getEntriesByName(logo.href).length === 1,
+        };
+      });
+      assert.deepEqual(result, {inline: expectedWidth === 656, eager: true, selected768: expectedWidth === 768,
+        extraFonts: 0, smallCoverRequests: 0, logoOnce: true}, route + ' width ' + width);
+    } finally {
+      await context.close();
     }
   }
   return results;

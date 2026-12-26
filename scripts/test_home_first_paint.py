@@ -3,11 +3,19 @@ import unittest
 
 from agent_catalog import Document
 from critical_roboto import asset_data_uri, consent_copy
-from home_first_paint import _prepare_uk_home, _uk_heading_first, _uk_home_characters
+from home_first_paint import UK_MOBILE_ARROW, _prepare_uk_home, _uk_heading_first, _uk_home_characters
 
 
 class UkrainianHomeTests(unittest.TestCase):
     controller = (Path(__file__).resolve().parents[1] / 'concept/analytics-consent.js').read_text()
+
+    def test_mobile_arrow_uses_local_sources_only_and_keeps_text_fallbacks(self):
+        self.assertTrue(UK_MOBILE_ARROW.startswith('@media screen and (max-width:700px){'))
+        self.assertNotIn('url(', UK_MOBILE_ARROW)
+        self.assertIn('src:local(', UK_MOBILE_ARROW)
+        self.assertIn('unicode-range:U+2197}', UK_MOBILE_ARROW)
+        self.assertIn('body{font-family:Roboto,Arial,PiskorArrow,sans-serif}', UK_MOBILE_ARROW)
+        self.assertIn('.contact-other a{font-family:Roboto,PiskorArrow,sans-serif}', UK_MOBILE_ARROW)
 
     def test_uk_heading_precedes_responsive_markup_without_changing_media_or_links(self):
         start = '<head><link data-home-hero-preload></head><body><section class="hero">'

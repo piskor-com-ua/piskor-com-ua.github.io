@@ -13,6 +13,18 @@ from first_paint import (HOME_INLINE_PAGES, compact_uk_home_controllers, generat
                          validate_home_inline_scripts)
 
 
+# Roboto lacks U+2197. Avoid a system-wide glyph search during the first
+# layout without changing any other character or fetching a symbol font.
+UK_MOBILE_ARROW = (
+    '@media screen and (max-width:700px){'
+    '@font-face{font-family:PiskorArrow;'
+    'src:local("HiraginoSans-W2"),local("DejaVu Sans"),local("Noto Sans Symbols 2"),'
+    'local("Segoe UI Symbol");font-weight:300;font-display:swap;unicode-range:U+2197}'
+    'body{font-family:Roboto,Arial,PiskorArrow,sans-serif}'
+    '.contact-other a{font-family:Roboto,PiskorArrow,sans-serif}}'
+)
+
+
 def _compact_mobile_hero(output):
     # Re-encode from the original, using exactly the same mobile crop as the
     # existing source. Keep the old hashed URL available to cached documents.
@@ -136,7 +148,11 @@ def optimize_home_first_paint(output):
         styles = re.findall(r'<style data-page-styles="[^"]+">.*?</style>', html, re.S)
         if not styles or not any('data:font/woff2' in tag for tag in styles):
             raise ValueError('Missing inline home styles or Roboto subset')
-        compact = minify_fragment(''.join(styles))
+        source = ''.join(styles)
+        if route == 'index.html':
+            # Include the mobile fallback in the existing style digest.
+            source = source.removesuffix('</style>') + UK_MOBILE_ARROW + '</style>'
+        compact = minify_fragment(source)
         replacements = re.findall(r'<style data-page-styles="[^"]+">.*?</style>', compact, re.S)
         for before, after in zip(styles, replacements, strict=True):
             html = html.replace(before, after, 1)

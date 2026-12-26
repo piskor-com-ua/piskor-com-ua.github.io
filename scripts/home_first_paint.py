@@ -13,15 +13,30 @@ from first_paint import (HOME_INLINE_PAGES, compact_uk_home_controllers, generat
                          validate_home_inline_scripts)
 
 
-# Roboto lacks U+2197. Avoid a system-wide glyph search during the first
-# layout without changing any other character or fetching a symbol font.
+# Roboto lacks U+2197. Prefer a direct family match when DejaVu Sans is
+# installed, retaining the local-only symbol fallback on other devices.
 UK_MOBILE_ARROW = (
     '@media screen and (max-width:700px){'
     '@font-face{font-family:PiskorArrow;'
     'src:local("HiraginoSans-W2"),local("DejaVu Sans"),local("Noto Sans Symbols 2"),'
     'local("Segoe UI Symbol");font-weight:300;font-display:swap;unicode-range:U+2197}'
-    'body{font-family:Roboto,Arial,PiskorArrow,sans-serif}'
-    '.contact-other a{font-family:Roboto,PiskorArrow,sans-serif}}'
+    'body{font-family:Roboto,Arial,"DejaVu Sans",PiskorArrow,sans-serif}'
+    '.contact-other a{font-family:Roboto,"DejaVu Sans",PiskorArrow,sans-serif}}'
+)
+
+
+# The full-motion story occupies multiple viewports. Only skip work beyond
+# it until the story initializes. Hash targets need exact geometry up front.
+# Reserve the content boxes (padding is separate), remembering real sizes
+# once rendered. The approach includes a responsive image above the text.
+UK_MOBILE_AFTER_STORY = (
+    '@media screen and (max-width:700px) and (scripting:enabled) and (prefers-reduced-motion:no-preference){'
+    'body:not([data-home-enhanced]):not(:has(:target)) :is(.services,.approach,.contact,.footer)'
+    '{content-visibility:auto}'
+    '.services{contain-intrinsic-block-size:auto 790px}'
+    '.approach{contain-intrinsic-block-size:auto calc(408px + 89vw)}'
+    '.contact{contain-intrinsic-block-size:auto 400px}'
+    '.footer{contain-intrinsic-block-size:auto 216px}}'
 )
 
 
@@ -150,8 +165,8 @@ def optimize_home_first_paint(output):
             raise ValueError('Missing inline home styles or Roboto subset')
         source = ''.join(styles)
         if route == 'index.html':
-            # Include the mobile fallback in the existing style digest.
-            source = source.removesuffix('</style>') + UK_MOBILE_ARROW + '</style>'
+            # Include both mobile rules in the existing style digest.
+            source = source.removesuffix('</style>') + UK_MOBILE_ARROW + UK_MOBILE_AFTER_STORY + '</style>'
         compact = minify_fragment(source)
         replacements = re.findall(r'<style data-page-styles="[^"]+">.*?</style>', compact, re.S)
         for before, after in zip(styles, replacements, strict=True):

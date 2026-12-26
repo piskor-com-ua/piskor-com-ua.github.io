@@ -131,8 +131,14 @@ def inline_engineering_mobile_frame(output, *, route=UK_ROUTE):
     return len(image)
 
 
-def _mobile_icon(output, html):
-    html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
+def _mobile_icon(output, html, *, inline=True):
+    if inline:
+        html = embed_critical_asset(html, 'link', 'href', 'assets/favicon-32.png', 'image/png', output, 1)
+    else:
+        # Keep the original, versioned PNG available outside the critical HTML.
+        version = hashlib.sha256((output / 'assets/favicon-32.png').read_bytes()).hexdigest()[:12]
+        if html.count(f'href="/assets/favicon-32.png?v={version}"') != 1:
+            raise ValueError('Expected the versioned engineering PNG icon')
     html, icons = DESKTOP_ICON.subn(r'\1 media="(min-width: 701px)"\2', html)
     if icons != 1:
         raise ValueError('Expected one desktop engineering favicon')
@@ -180,8 +186,8 @@ def _uk_initial_characters(document, controller):
     consent = consent_copy(controller, 'uk', has_notice=False)
     # Chromium can shape the native 0:00 timer before the video is on screen.
     regular = [consent['title'], '0:']
-    # The brightness range can immediately produce any digit.
-    light = [*consent.values(), 'UAEN 0123456789%']
+    # Other brightness values and the desktop phone use the complementary face.
+    light = [*consent.values(), 'UAEN 100%']
     active = set()
     for group in ('engineering-system', 'engineering-scene'):
         selected, = document.find(lambda n: n.attrs.get('name') == group and 'checked' in n.attrs)
@@ -191,7 +197,8 @@ def _uk_initial_characters(document, controller):
         if ((node.has_class('engineering-mode-controls') or node.has_class('engineering-scene-panel'))
                 and node.attrs.get('id') not in active):
             return
-        if (node.tag in {'script', 'style', 'template', 'video'} or node.has_class('engineering-scene-copy')
+        if (node.tag in {'script', 'style', 'template', 'video'} or node.has_class('header-call')
+                or node.has_class('engineering-scene-copy')
                 or node.has_class('engineering-thermostat-screen') or node.has_class('engineering-demo-loading')):
             return
         if node.has_class('eyebrow'):
@@ -223,6 +230,29 @@ def _engineering_characters(document, html, controller, language):
     return characters, regular
 
 
+def _uk_phone(html):
+    # A zero-size text node still requests the full phone font on mobile.
+    # Hide only the digits beside the icon and keep the link's accessible name.
+    call = re.compile(r'(<a class="header-call" href="tel:\+[0-9]+")'
+                      r'(><svg\b[^>]*>.*?</svg>)(\+[0-9 ]+)(?= <span aria-hidden="true">)')
+    mobile = 'header.header .header-call span{display:none}'
+    html, count = call.subn(r'\1 aria-label="\3"\2<bdi>\3</bdi>', html)
+    if count != 1 or html.count(mobile) != 1:
+        raise ValueError('Review the engineering phone label and mobile icon styles')
+    return html.replace(mobile, 'header.header .header-call bdi,' + mobile)
+
+
+def _uk_kerning_text(document, controller):
+    # Include all copy, even if initially hidden, plus the CSS uppercase labels.
+    pieces = list(consent_copy(controller, 'uk', has_notice=False).values())
+    for node in document.find(lambda n: n.tag not in {'style', 'script'}):
+        pieces.extend(c for c in node.children if isinstance(c, str))
+        pieces.extend(node.attrs.get(attr) or '' for attr in ('alt', 'data-error-label'))
+        if node.has_class('eyebrow') or node.tag == 'figcaption':
+            pieces.append(node.text().upper())
+    return ' '.join(' '.join(pieces).split())
+
+
 def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
     """Keep the initial typography and icon available with the service page."""
     output = generated_root(output)
@@ -237,7 +267,10 @@ def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
     if language != ('uk' if route == UK_ROUTE else 'en'):
         raise ValueError('Unexpected engineering language for ' + route)
     characters, regular = _engineering_characters(document, html, controller, language)
+    kerning_text = None
     if route == UK_ROUTE:
+        html = _uk_phone(html)
+        kerning_text = _uk_kerning_text(document, controller)
         # Create the highlight with its measured position. Otherwise a transition
         # from (0, 0) is visible before the user has selected anything.
         highlight = '.is-enhanced .engineering-system-picker:before'
@@ -246,7 +279,7 @@ def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
         html = html.replace(highlight, '.is-enhanced .engineering-system-picker[style]:before')
         html = html.replace('</style>', UK_STORY_STYLE + '</style>', 1)
     html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular,
-                                            omit_fractions=route == UK_ROUTE)
+                                            omit_fractions=route == UK_ROUTE, kerning_text=kerning_text)
     if len(font) > 13_200:
         raise ValueError('The exact engineering Roboto subset exceeds the first-paint byte budget')
     # Give the same inline bytes to the preload scanner so Chromium can start
@@ -255,7 +288,7 @@ def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
                f'href="{asset_data_uri("font/woff2", font)}">')
     html, viewports = VIEWPORT.subn(lambda match: match[0] + preload, html)
 
-    html = _mobile_icon(output, html)
+    html = _mobile_icon(output, html, inline=route != UK_ROUTE)
     html, logos = LOGO.subn(r'\1 fetchpriority="low"\2', html)
     if viewports != 1 or logos != 2:
         raise ValueError('Expected the engineering viewport, favicon and two logos')

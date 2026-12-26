@@ -35,9 +35,9 @@ ENGINEERING_FIRST_FRAME = re.compile(
 MAX_HTML_BROTLI_BYTES = 43_200
 HTML_PROFILES = {
     HTML_ROUTE: ('en', MAX_HTML_BROTLI_BYTES),
-    # Brotli 11 including the initial frame flush. Leave 200 bytes for the
-    # measured local H2 headers under 43,800. Verify actual wire sizes separately.
-    ENGINEERING_HTML_ROUTE: ('uk', 43_600),
+    # Reserve 1,800 bytes for production response headers under 43,800.
+    # Includes the first frame flush. Check transfer size separately in PSI.
+    ENGINEERING_HTML_ROUTE: ('uk', 42_000),
 }
 
 

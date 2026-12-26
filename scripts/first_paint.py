@@ -432,14 +432,14 @@ def _home_critical_payload(output):
     return _critical_payload(output, HOME_CRITICAL_SCRIPTS, HOME_INLINE_MARKER)
 
 
-def compact_uk_home_controllers(output, html):
+def compact_home_controllers(output, html):
     """Compile only the source-verified DOM-ready scripts, never the inert template."""
     from case_minification import minify_fragment
 
     validate_home_inline_scripts(output, html)
     _, payload = _home_critical_payload(output)
-    if 'data-home-render="uk"' not in html or html.count(payload) != 1:
-        raise ValueError('Expected one Ukrainian home controller set')
+    if html.count(payload) != 1:
+        raise ValueError('Expected one home controller set')
     return html.replace(payload, minify_fragment(payload), 1)
 
 
@@ -450,8 +450,9 @@ def validate_home_inline_scripts(output, html, *, compact=False):
     if compact:
         from case_minification import minify_fragment
 
-        if 'data-home-render="uk"' not in html:
-            raise ValueError('Compiled controllers require the Ukrainian home')
+        if not any(f'data-home-render="{locale}"' in html and f'<html lang="{locale}">' in html
+                   for locale in HOME_INLINE_PAGES.values()):
+            raise ValueError('Compiled controllers require a matching prerendered home locale')
         expected = minify_fragment(expected)
     names = re.findall(r'<script\b[^>]*\b' + HOME_INLINE_MARKER
                        + r'=["\']([^"\']+)["\']', html, re.I)

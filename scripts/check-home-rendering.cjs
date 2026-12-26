@@ -288,7 +288,7 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
             locale + ' ' + width + ' ' + classes + ': unexpected content visibility');
         }
       };
-      await checkVisibility(locale === 'uk' && width <= 700);
+      await checkVisibility(width <= 700);
       assert.deepEqual(controllers, [], 'No story bundle on the initial screen');
       const selected = page.locator('.chapter-dock [aria-pressed=true]');
       assert.equal(await selected.getAttribute('data-chapter'), '0');
@@ -332,6 +332,24 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
       await context.close();
     }
   }
+  // A quick jump to the preferences button must not shift it between touch and click.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference',
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(origin + '/en/');
+      await page.locator('[data-choice="rejected"]').tap();
+      await page.reload();
+      assert.equal(await page.locator('.footer').evaluate(el => getComputedStyle(el).contentVisibility), 'visible');
+      await page.locator('.analytics-preferences').tap();
+      await page.locator('[data-choice="accepted"]').waitFor({ state: 'visible', timeout: 5000 });
+    } finally {
+      await context.close();
+    }
+  }
+
   for (const locale of ['uk', 'en']) {
     for (const reducedMotion of ['reduce', 'no-preference']) {
       const context = await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion });

@@ -9,13 +9,13 @@ from agent_catalog import Document
 from case_minification import minify_fragment
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
-from first_paint import (HOME_INLINE_PAGES, compact_uk_home_controllers, generated_root,
+from first_paint import (HOME_INLINE_PAGES, compact_home_controllers, generated_root,
                          validate_home_inline_scripts)
 
 
 # Roboto lacks U+2197. Prefer a direct family match when DejaVu Sans is
 # installed, retaining the local-only symbol fallback on other devices.
-UK_MOBILE_ARROW = (
+MOBILE_ARROW = (
     '@media screen and (max-width:700px){'
     '@font-face{font-family:PiskorArrow;'
     'src:local("HiraginoSans-W2"),local("DejaVu Sans"),local("Noto Sans Symbols 2"),'
@@ -29,15 +29,21 @@ UK_MOBILE_ARROW = (
 # it until the story initializes. Hash targets need exact geometry up front.
 # Reserve the content boxes (padding is separate), remembering real sizes
 # once rendered. The approach includes a responsive image above the text.
-UK_MOBILE_AFTER_STORY = (
-    '@media screen and (max-width:700px) and (scripting:enabled) and (prefers-reduced-motion:no-preference){'
-    'body:not([data-home-enhanced]):not(:has(:target)) :is(.services,.approach,.contact,.footer)'
-    '{content-visibility:auto}'
-    '.services{contain-intrinsic-block-size:auto 790px}'
-    '.approach{contain-intrinsic-block-size:auto calc(408px + 89vw)}'
-    '.contact{contain-intrinsic-block-size:auto 400px}'
-    '.footer{contain-intrinsic-block-size:auto 216px}}'
-)
+def _mobile_after_story(language):
+    # The preferences button follows the footer. On a return visit to /en/,
+    # laying out those sections during a jump can move it mid-tap.
+    targets = ':target'
+    if language == 'en':
+        targets += ',.analytics-preferences:not([hidden])'
+    return (
+        '@media screen and (max-width:700px) and (scripting:enabled) and (prefers-reduced-motion:no-preference){'
+        f'body:not([data-home-enhanced]):not(:has({targets})) :is(.services,.approach,.contact,.footer)'
+        '{content-visibility:auto}'
+        '.services{contain-intrinsic-block-size:auto 790px}'
+        '.approach{contain-intrinsic-block-size:auto calc(408px + 89vw)}'
+        '.contact{contain-intrinsic-block-size:auto 400px}'
+        '.footer{contain-intrinsic-block-size:auto 216px}}'
+    )
 
 
 def _compact_mobile_hero(output):
@@ -77,7 +83,7 @@ def _uk_home_characters(root, consent):
     return set(map(ord, text)), set(map(ord, regular))
 
 
-def _uk_heading_first(html):
+def _heading_first(html):
     # Keep the H1 in the same early HTML chunk as the navigation whenever
     # possible. The absolute cover already has matching preloads in the head.
     # Move whole siblings only, preserving the picture and the CTA tab order.
@@ -85,48 +91,50 @@ def _uk_heading_first(html):
     copy = '<div class="hero-copy">'
     bottom = '<div class="hero-bottom">'
     if any(html.count(marker) != 1 for marker in (picture, copy, bottom)):
-        raise ValueError('Expected a single Ukrainian home hero')
+        raise ValueError('Expected a single home hero')
     start, middle, end = (html.index(marker) for marker in (picture, copy, bottom))
     media, heading = html[start:middle], html[middle:end]
     if (not start < middle < end or not media.strip().endswith('</picture></div>') or
             '<h1 id="hero-title">' not in heading or not heading.strip().endswith('</div>') or
             not 0 < html.rfind('data-home-hero-preload') < html.find('</head>') < start):
-        raise ValueError('Unexpected Ukrainian hero structure or preload order')
+        raise ValueError('Unexpected hero structure or preload order')
     return html[:start] + heading + media + html[end:]
 
 
-def _preload_uk_logo(html):
+def _preload_logo(html):
     # Discover the exact WebP before the large inline styles without competing
     # with the hero. The header and footer reuse the same cache entry.
     sources = re.findall(r'srcset="(/assets/responsive/piskor-logo\.webp\?v=[a-f0-9]{12})"', html)
     image = r'(<img src="/assets/piskor-logo\.png\?v=[a-f0-9]{12}"[^>]*)(>)'
     boundary = '<meta name="theme-color"'
     if len(sources) != 2 or len(set(sources)) != 1 or html.count(boundary) != 1:
-        raise ValueError('Expected two matching Ukrainian home logos')
+        raise ValueError('Expected two matching home logos')
     html, count = re.subn(image, r'\1 fetchpriority="low"\2', html)
     if count != 2:
-        raise ValueError('Unexpected Ukrainian home logo fallback')
+        raise ValueError('Unexpected home logo fallback')
     hint = f'<link rel="preload" as="image" type="image/webp" fetchpriority="low" href="{sources[0]}">'
     return html.replace(boundary, hint + boundary, 1)
 
 
-def _prepare_uk_home(html, font, controller):
+def _prepare_home(html, font, controller, language):
     # Start decoding both weights after the responsive cover hints, before
     # parsing the styles. This data URL must not cause a network request.
     uri = asset_data_uri('font/woff2', font)
     boundary = '<meta name="theme-color"'
     if (html.count(uri) != 2 or html.count(boundary) != 1 or
             not 0 < html.rfind('data-home-hero-preload') < html.index(boundary) < html.index(uri)):
-        raise ValueError('Unexpected Ukrainian home preload order or Roboto payload')
+        raise ValueError('Unexpected home preload order or Roboto payload')
     preload = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{uri}">'
     html = html.replace(boundary, preload + boundary, 1)
 
-    # The canonical root always starts in Ukrainian. Keep the consent script
+    # Use the prerendered locale. Keep the consent script
     # in its original position so local choices and first taps still work.
     script, = CONSENT_SCRIPT.finditer(html)
-    localized, count = CONSENT_LOCALE.subn('  const isEnglish = false;', controller)
-    if count != 1 or script[2] != controller or '<html lang="uk">' not in html:
-        raise ValueError('Unexpected Ukrainian home consent controller or locale')
+    localized, count = CONSENT_LOCALE.subn(
+        f'  const isEnglish = {str(language == "en").lower()};', controller)
+    if (language not in HOME_INLINE_PAGES.values() or count != 1 or script[2] != controller
+            or f'<html lang="{language}">' not in html):
+        raise ValueError('Unexpected home consent controller or locale')
     compact = minify_fragment(script[1] + localized + script[3])
     return html[:script.start()] + compact + html[script.end():]
 
@@ -164,18 +172,16 @@ def optimize_home_first_paint(output):
         if not styles or not any('data:font/woff2' in tag for tag in styles):
             raise ValueError('Missing inline home styles or Roboto subset')
         source = ''.join(styles)
-        if route == 'index.html':
-            # Include both mobile rules in the existing style digest.
-            source = source.removesuffix('</style>') + UK_MOBILE_ARROW + UK_MOBILE_AFTER_STORY + '</style>'
+        # Include both mobile rules in the existing style digest.
+        source = source.removesuffix('</style>') + MOBILE_ARROW + _mobile_after_story(language) + '</style>'
         compact = minify_fragment(source)
         replacements = re.findall(r'<style data-page-styles="[^"]+">.*?</style>', compact, re.S)
         for before, after in zip(styles, replacements, strict=True):
             html = html.replace(before, after, 1)
-        if route == 'index.html':
-            html = _prepare_uk_home(html, font, controller)
-            html = _preload_uk_logo(_uk_heading_first(html))
-            html = compact_uk_home_controllers(output, html)
-        validate_home_inline_scripts(output, html, compact=route == 'index.html')
+        html = _prepare_home(html, font, controller, language)
+        html = _preload_logo(_heading_first(html))
+        html = compact_home_controllers(output, html)
+        validate_home_inline_scripts(output, html, compact=True)
         page.write_text(html)
         sizes[language] = len(font)
     return sizes

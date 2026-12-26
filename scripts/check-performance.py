@@ -82,7 +82,7 @@ for page in output.rglob('*.html'):
     inline_controllers = root.find(lambda n: n.tag == 'script' and (HOME_INLINE_MARKER in n.attrs or PAGE_INLINE_MARKER in n.attrs))
     inline_agents = [node for node in inline_controllers if node.attrs.get(HOME_INLINE_MARKER, node.attrs.get(PAGE_INLINE_MARKER)) == 'agent-tools.js']
     if page.relative_to(output).as_posix() in HOME_INLINE_PAGES:
-        validate_home_inline_scripts(output, page.read_text(), compact=page == output / 'index.html')
+        validate_home_inline_scripts(output, page.read_text(), compact=True)
         assert all(HOME_INLINE_MARKER in node.attrs for node in inline_controllers), str(page) + ': wrong home inline marker'
         assert not external_agents and len(inline_agents) == 1, str(page) + ': home agent execution coverage'
     elif page_critical_profile(output, page, page.read_text()):
@@ -119,14 +119,11 @@ for page in output.rglob('*.html'):
             r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
             r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
         assert len(faces) == 2 and {w for _, w in faces} == {'300', '400'}
-        if relative_page == 'index.html':
-            arrow, = re.findall(r'@font-face\{font-family:PiskorArrow;([^}]+)\}', html)
-            assert 'unicode-range:u+2197' in arrow.lower() and 'src:local(' in arrow and 'url(' not in arrow
-            preload, = font_preloads
-            assert preload.attrs['href'] == faces[0][0] and 'crossorigin' in preload.attrs
-            assert html.rindex('data-home-hero-preload') < html.index('as="font"') < html.index('@font-face')
-        else:
-            assert not font_preloads and 'PiskorArrow' not in html
+        arrow, = re.findall(r'@font-face\{font-family:PiskorArrow;([^}]+)\}', html)
+        assert 'unicode-range:u+2197' in arrow.lower() and 'src:local(' in arrow and 'url(' not in arrow
+        preload, = font_preloads
+        assert preload.attrs['href'] == faces[0][0] and 'crossorigin' in preload.attrs
+        assert html.rindex('data-home-hero-preload') < html.index('as="font"') < html.index('@font-face')
         assert faces[0][0] == faces[1][0] and html.index(faces[0][0]) < html.index('</head>')
         assert b64decode(faces[0][0].split(',', 1)[1], validate=True).startswith(b'wOF2')
         for weight in ('light', 'regular'):

@@ -7,22 +7,10 @@ from PIL import Image, ImageOps
 
 from agent_catalog import Document
 from case_minification import minify_fragment
-from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
+from critical_roboto import MOBILE_ARROW, asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from landing_minification import CONSENT_LOCALE, CONSENT_SCRIPT
 from first_paint import (HOME_INLINE_PAGES, compact_home_controllers, generated_root,
                          validate_home_inline_scripts)
-
-
-# Roboto lacks U+2197. Prefer a direct family match when DejaVu Sans is
-# installed, retaining the local-only symbol fallback on other devices.
-MOBILE_ARROW = (
-    '@media screen and (max-width:700px){'
-    '@font-face{font-family:PiskorArrow;'
-    'src:local("HiraginoSans-W2"),local("DejaVu Sans"),local("Noto Sans Symbols 2"),'
-    'local("Segoe UI Symbol");font-weight:300;font-display:swap;unicode-range:U+2197}'
-    'body{font-family:Roboto,Arial,"DejaVu Sans",PiskorArrow,sans-serif}'
-    '.contact-other a{font-family:Roboto,"DejaVu Sans",PiskorArrow,sans-serif}}'
-)
 
 
 # The full-motion story occupies multiple viewports. Only skip work beyond

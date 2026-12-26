@@ -13,6 +13,17 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
+# Roboto lacks U+2197. Prefer a direct family match when DejaVu Sans is
+# installed, retaining the local-only symbol fallback on other devices.
+MOBILE_ARROW = (
+    '@media screen and (max-width:700px){'
+    '@font-face{font-family:PiskorArrow;'
+    'src:local("HiraginoSans-W2"),local("DejaVu Sans"),local("Noto Sans Symbols 2"),'
+    'local("Segoe UI Symbol");font-weight:300;font-display:swap;unicode-range:U+2197}'
+    'body{font-family:Roboto,Arial,"DejaVu Sans",PiskorArrow,sans-serif}'
+    '.contact-other a{font-family:Roboto,"DejaVu Sans",PiskorArrow,sans-serif}}'
+)
+
 UPPERCASE_CLASSES = frozenset({'eyebrow', 'house-eyebrow'})
 
 FONT_PATHS = {300: 'assets/fonts/roboto-light-subset.woff2',

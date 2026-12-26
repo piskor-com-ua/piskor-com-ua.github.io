@@ -10,7 +10,7 @@ from PIL import Image, ImageOps
 
 from case_minification import minify_fragment
 from catalog_css import catalog_classes, prune_catalog_css
-from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
+from critical_roboto import MOBILE_ARROW, asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
 from deferred_mobile_media import SCRIPT_MARKER
 from first_paint import SCOPED_ANNUAL_CATALOGS, _scoped_style_classes, generated_root, validate_page_inline_scripts
 from interior_first_paint import embed_critical_asset
@@ -37,6 +37,7 @@ LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
 UK_CATALOG = 'portfolio/index.html'
 EN_CATALOG = 'en/portfolio/index.html'
 EN_2024 = 'en/portfolio/2024/index.html'
+UK_2026 = 'portfolio/2026/index.html'
 # These archives have larger first-screen payloads. Keep the same 640px
 # crop and original high-density candidates, and retain the previous AVIF.
 ANNUAL_COVER_QUALITY = {
@@ -223,6 +224,12 @@ def _optimize_catalog(output, page, language, *, annual=False):
         css = prune_catalog_css(match[2], classes, prune_functional_ancestors=True)
         compact = compact[:match.start(2)] + css + compact[match.end(2):]
         validate_page_inline_scripts(output, page, compact)
+    if relative == UK_2026:
+        # Resolve the topic links' U+2197 locally before the first layout.
+        # Share the home page fallback without changing Roboto or card loading.
+        if compact.count('</style>') != 1 or 'PiskorArrow' in compact:
+            raise ValueError('Unexpected 2026 Ukrainian catalog styles')
+        compact = compact.replace('</style>', MOBILE_ARROW + '</style>', 1)
     page.write_text(compact)
     return len(cover)
 

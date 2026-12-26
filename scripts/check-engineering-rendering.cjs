@@ -36,8 +36,10 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
       const cold = await coldContext.newPage();
       const lateStyles = [];
       const prematurePhotos = [];
+      const earlyFonts = [];
       const externalControllers = [];
       cold.on('request', request => {
+        if (request.resourceType() === 'font' && request.url().startsWith(origin + '/')) earlyFonts.push(request.url());
         if (/\/assets\/(?:responsive\/case-media\/)?portfolio\//.test(request.url())) prematurePhotos.push(request.url());
         if (/\/(?:engineering-automation|agent-tools)\.js(?:\?|$)/.test(request.url())) externalControllers.push(request.url());
       });
@@ -47,6 +49,12 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
       });
       await cold.addInitScript(() => {
         window.__engineeringFirstPaint = [];
+        window.__pickerMotion = [];
+        document.addEventListener('transitionrun', event => {
+          if (event.pseudoElement === '::before' && event.target.matches('.engineering-system-picker')) {
+            window.__pickerMotion.push(event.propertyName);
+          }
+        });
         new PerformanceObserver(list => {
           for (const entry of list.getEntries()) window.__engineeringFirstPaint.push({
             name: entry.name, width: innerWidth, scroll: document.documentElement.scrollWidth
@@ -61,6 +69,36 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
       assert.ok(firstPaint.every(entry => entry.width === 412 && entry.scroll <= 412), JSON.stringify(firstPaint));
       assert.ok(await cold.locator('picture[data-piskor-deferred-media] img[data-engineering-photo]').count() > 0);
       assert.deepEqual(prematurePhotos, [], 'Below-fold project photos must not compete with the initial frame');
+      if (language === 'uk') {
+        assert.deepEqual(earlyFonts, [], 'Arrow fallbacks must not add a font request');
+        const picker = cold.locator('.engineering-system-picker');
+        const aligned = () => picker.evaluate(node => {
+          const label = node.querySelector('input:checked + label');
+          const highlight = getComputedStyle(node, '::before');
+          const position = new DOMMatrixReadOnly(highlight.transform);
+          return highlight.content !== 'none' && position.m41 === label.offsetLeft &&
+            position.m42 === label.offsetTop && parseFloat(highlight.width) === label.offsetWidth;
+        });
+        await cold.waitForFunction(() => document.querySelector('.engineering-system-picker').style.getPropertyValue('--tab-width'));
+        assert.ok(await aligned(), 'Initial highlight must already align with the selected system');
+        assert.deepEqual(await cold.evaluate(() => window.__pickerMotion), [], 'No unsolicited startup slide');
+        const arrowRuns = await cold.evaluate(() => [
+          '.analytics-consent a', '.engineering-actions .text-link span', '.engineering-button.ui-action span'
+        ].map(selector => {
+          const node = document.querySelector(selector);
+          return [node.textContent.trim().slice(-1), getComputedStyle(node).fontFamily.replace(/["']/g, '')];
+        }));
+        assert.deepEqual(arrowRuns, [
+          ['↗', 'Roboto, Arial, HiraginoSans-W2, sans-serif'],
+          ['↗', 'Roboto, Arial, HiraginoSans-W2, sans-serif'],
+          ['↓', 'Roboto, Lucida Grande, sans-serif']
+        ]);
+        await cold.locator('[data-choice=rejected]').click();
+        await picker.locator('input:checked').press('ArrowRight');
+        await cold.waitForFunction(() => window.__pickerMotion.includes('transform'));
+        await picker.evaluate(node => Promise.all(node.getAnimations({ subtree: true }).map(a => a.finished)));
+        assert.ok(await aligned(), 'Keyboard selection must animate to the new label');
+      }
       assert.deepEqual(externalControllers, [], 'Approved DOM-ready controllers must not add initial requests');
       results.push({ language, firstPaint, noDeferredStoryGeometry: true, prematurePhotos, externalControllers });
     } finally { await coldContext.close(); }
@@ -306,6 +344,23 @@ async function checkEngineeringRendering(browser, origin, output = 'output/playw
         assert.equal(await reduced.locator('#heating-target').inputValue(), expected);
       }
       results.push({ language, reducedMotion: true, workingControls: true, touchDial: true });
+      if (language === 'uk') {
+        // A fragment must scroll against measured content, even when the
+        // narrowest layout wraps to more lines than the offscreen estimates.
+        const narrow = await reducedContext.newPage();
+        await narrow.setViewportSize({ width: 320, height: 900 });
+        await narrow.goto(origin + route + '#contact');
+        await narrow.waitForFunction(() => {
+          const top = document.querySelector('#contact').getBoundingClientRect().top;
+          return top >= 0 && top < innerHeight / 2;
+        }, null, { timeout: 3000 });
+        await narrow.locator('a[href="#lighting-in-motion"]').first().click();
+        await narrow.waitForFunction(() => {
+          const top = document.querySelector('#lighting-in-motion').getBoundingClientRect().top;
+          return location.hash === '#lighting-in-motion' && top >= 0 && top < innerHeight / 2;
+        }, null, { timeout: 3000 });
+        results.push({ language, narrowSectionAnchors: true });
+      }
     } finally { await reducedContext.close(); }
     const delayedContext = await browser.newContext({ viewport: { width: 390, height: 900 } });
     let releaseImage;

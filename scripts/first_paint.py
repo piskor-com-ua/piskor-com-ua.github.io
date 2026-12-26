@@ -145,6 +145,8 @@ def _scoped_style_classes(output, page):
             continue
         if 'data-consent-inline' in attrs:
             name = 'analytics-consent.js'
+            if not _reviewed_style_controller(output, name):
+                return None
             expected = (output / name).read_text() if (output / name).is_file() else None
             if expected and page.relative_to(output).as_posix() in INTERIOR_LANDING_PAGES:
                 expected = interior_consent(expected)
@@ -158,12 +160,12 @@ def _scoped_style_classes(output, page):
             if name not in inline_names or not (output / name).is_file():
                 return None
             source = (output / name).read_text()
-            if attrs.get('data-source-sha256') != hashlib.sha256(source.encode()).hexdigest():
+            digest = hashlib.sha256(source.encode()).hexdigest()
+            if attrs.get('data-source-sha256') != digest or digest != SCOPED_CONTROLLER_SHA256.get(name):
                 return None
             expected = ("document.addEventListener('DOMContentLoaded', () => {\n"
-                        + source + '\n}, { once: true });')
-        if not _reviewed_style_controller(output, name):
-            return None
+                        + _inline_source(name, source, page.relative_to(output).as_posix())
+                        + '\n}, { once: true });')
         if expected is None or body.strip() != expected.strip():
             return None
     return catalog_classes(output, [page])
@@ -398,8 +400,15 @@ HOME_INLINE_MARKER = 'data-inline-home-critical'
 HOME_EXTERNAL_SCRIPT = re.compile(r'<script\b(?P<attrs>[^>]*)>\s*</script\s*>', re.I)
 
 
-def _critical_payload(output, names, marker):
-    """Exact shared sources, without defer/currentScript timing assumptions."""
+def _inline_source(name, source, relative):
+    if name == 'engineering-automation.js' and relative == 'engineering-automation/index.html':
+        from engineering_minification import uk_picker_source
+        return uk_picker_source(source)
+    return source
+
+
+def _critical_payload(output, names, marker, relative=None):
+    """Pin the original sources and reproduce any route-specific compilation."""
     sources, payload = {}, []
     for name in names:
         source = (output / name).read_bytes().decode('utf-8')
@@ -415,7 +424,7 @@ def _critical_payload(output, names, marker):
         payload.append('<script ' + marker + '="' + name
                        + '" data-source-sha256="' + digest + '">\n'
                        + "document.addEventListener('DOMContentLoaded', () => {\n"
-                       + source + '\n}, { once: true });\n</script>\n')
+                       + _inline_source(name, source, relative) + '\n}, { once: true });\n</script>\n')
     return sources, ''.join(payload)
 
 
@@ -700,8 +709,9 @@ def validate_page_inline_scripts(output, page, html):
     profile = page_critical_profile(output, page, html)
     if profile is None:
         raise ValueError('Unknown page family cannot inline controllers: ' + str(page))
-    names = page_controller_names(profile, Path(page).relative_to(output).as_posix())
-    _, payload = _critical_payload(output, names, PAGE_INLINE_MARKER)
+    relative = Path(page).relative_to(output).as_posix()
+    names = page_controller_names(profile, relative)
+    _, payload = _critical_payload(output, names, PAGE_INLINE_MARKER, relative)
     if 'data-zabava-agent-tools' in html:
         from zabava_first_paint import ROUTE, transform_critical_payload
         if Path(page).relative_to(output).as_posix() != ROUTE or profile != 'case':
@@ -789,9 +799,12 @@ def _plan_page_critical_scripts(output):
         names = page_controller_names(profile, page.relative_to(output).as_posix())
         _validate_page_external_scripts(output, html, profile, before_inline=True,
                                         inline_aliases='url-compat.js' in names)
-        if names not in cache:
-            cache[names] = _critical_payload(output, names, PAGE_INLINE_MARKER)
-        sources, payload = cache[names]
+        # Both engineering locales have the same file names but different picker startup.
+        relative = page.relative_to(output).as_posix() if profile == 'engineering' else None
+        key = (names, relative)
+        if key not in cache:
+            cache[key] = _critical_payload(output, names, PAGE_INLINE_MARKER, relative)
+        sources, payload = cache[key]
         body = re.search(r'<body\b', html, re.I)
         ordered = []
 

@@ -93,6 +93,15 @@ class PageCriticalInlineTests(unittest.TestCase):
             self.assertIn('<noscript>Native navigation</noscript>', html)
             self.assertLess(html.index('data-inline-page-critical="engineering-automation.js"'),
                             html.index('data-inline-page-critical="agent-tools.js"'))
+            if page.relative_to(self.root).as_posix() == 'engineering-automation/index.html':
+                self.assertIn("picker.querySelectorAll('label').forEach(label => tabs.observe(label))", html)
+                self.assertNotIn('document.fonts.ready.then(moveSelection)', html)
+                self.assertNotIn('\n  moveSelection();', html)
+                self.assertLess(html.index('offsetWidth'), html.index('picker.style.setProperty'))
+                with self.assertRaisesRegex(ValueError, 'source/hash'):
+                    validate_page_inline_scripts(self.root, page, html.replace('tabs.observe(picker)', 'moveSelection()'))
+            else:
+                self.assertIn(source.decode(), html)
             validate_page_inline_scripts(self.root, page, html)
             compact = minify_fragment(html)
             validate_page_inline_scripts(self.root, page, compact)

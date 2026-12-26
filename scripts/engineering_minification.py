@@ -5,10 +5,10 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
-from agent_catalog import Document
+from agent_catalog import Document, Node
 from case_minification import minify_fragment
 from critical_roboto import asset_data_uri, consent_copy, critical_characters, inline_critical_roboto
-from first_paint import SMART_GUIDE_SCOPES, generated_root
+from first_paint import SCOPED_CONTROLLER_SHA256, SMART_GUIDE_SCOPES, generated_root
 from landing_minification import CONSENT_LOCALE
 from interior_first_paint import embed_critical_asset, preload_header_logo
 from mobile_lcp_cover_delivery import _attributes
@@ -34,10 +34,53 @@ MOBILE_STORY_STYLE = (
     '.engineering-scene-panel figure,.engineering-area figure,.engineering-project-link figure'
     '{content-visibility:auto}}'
 )
+# Keep the demo in the first layout and reserve the mobile story content
+# boxes (padding excluded). Fragment navigation needs real section heights
+# before the browser computes a scroll destination, including on deep links.
+UK_STORY_STYLE = (
+    '@media screen and (max-width:700px){'
+    '.engineering-playground,.engineering-demo-stage{contain:layout}'
+    '.engineering-routines{contain-intrinsic-block-size:auto 1090px}'
+    'body:not(:has(:target)) :is(.engineering-scene-copy,main>.engineering-hero~section,.footer)'
+    '{content-visibility:auto}'
+    '.engineering-scene-copy{contain-intrinsic-block-size:auto 376px}'
+    '.engineering-principle{contain-intrinsic-block-size:auto 300px}'
+    '.engineering-areas,.engineering-proof{contain-intrinsic-block-size:auto 1400px}'
+    '.engineering-film{contain-intrinsic-block-size:auto 620px}'
+    '.engineering-process{contain-intrinsic-block-size:auto 1170px}'
+    '.engineering-contact{contain-intrinsic-block-size:auto 440px}'
+    '.footer{contain-intrinsic-block-size:auto 184px}'
+    # Roboto lacks ↗ and ↓. Name the same local faces Chrome resolves on
+    # macOS so a fresh renderer needn't scan system fonts at first layout.
+    # Keep the original families ahead of them and the generic fallback last.
+    '.analytics-consent a,.engineering-actions .text-link'
+    '{font-family:Roboto,Arial,HiraginoSans-W2,sans-serif}'
+    '.engineering-button.ui-action span{font-family:Roboto,Lucida Grande,sans-serif}}'
+)
 MOBILE_FRAME = Path('assets/responsive/engineering-hero/engineering-demo/living-day-1536-640.avif')
 LOGO = re.compile(r'(<img\b[^>]*src="/assets/piskor-logo\.png\?v=[a-f0-9]+"[^>]*)(>)')
 DESKTOP_ICON = re.compile(r'(<link\b[^>]*href="/assets/favicon\.ico\?v=[a-f0-9]+"[^>]*)(>)')
 VIEWPORT = re.compile(r'<meta name="viewport"[^>]*>')
+
+
+def uk_picker_source(source):
+    """Measure the active tab after native layout, before the first paint."""
+    if hashlib.sha256(source.encode()).hexdigest() != SCOPED_CONTROLLER_SHA256['engineering-automation.js']:
+        raise ValueError('Review the changed engineering picker before compiling its startup')
+    # The first observer delivery covers startup. Observe the labels too, since
+    # a font change can redistribute them without resizing their parent.
+    start = source.index('  function moveSelection()')
+    end = source.index('\n  moveSelection();', start) + len('\n  moveSelection();')
+    return source[:start] + """  function moveSelection() {
+    const { offsetLeft, offsetTop, offsetWidth } = picker.querySelector('input:checked + label');
+    picker.style.setProperty('--tab-left', offsetLeft + 'px');
+    picker.style.setProperty('--tab-top', offsetTop + 'px');
+    picker.style.setProperty('--tab-width', offsetWidth + 'px');
+  }
+  picker.addEventListener('change', () => { expand(true); moveSelection(); });
+  const tabs = new ResizeObserver(moveSelection);
+  tabs.observe(picker);
+  picker.querySelectorAll('label').forEach(label => tabs.observe(label));""" + source[end:]
 
 
 def inline_engineering_mobile_frame(output, *, route=UK_ROUTE):
@@ -132,6 +175,54 @@ def inline_guide_fonts(output):
     return sizes
 
 
+def _uk_initial_characters(document, controller):
+    """Match the initially rendered controls and the start of the story."""
+    consent = consent_copy(controller, 'uk', has_notice=False)
+    # Chromium can shape the native 0:00 timer before the video is on screen.
+    regular = [consent['title'], '0:']
+    # The brightness range can immediately produce any digit.
+    light = [*consent.values(), 'UAEN 0123456789%']
+    active = set()
+    for group in ('engineering-system', 'engineering-scene'):
+        selected, = document.find(lambda n: n.attrs.get('name') == group and 'checked' in n.attrs)
+        active.add(selected.attrs['aria-controls'])
+
+    def collect(node):
+        if ((node.has_class('engineering-mode-controls') or node.has_class('engineering-scene-panel'))
+                and node.attrs.get('id') not in active):
+            return
+        if (node.tag in {'script', 'style', 'template', 'video'} or node.has_class('engineering-scene-copy')
+                or node.has_class('engineering-thermostat-screen') or node.has_class('engineering-demo-loading')):
+            return
+        if node.has_class('eyebrow'):
+            regular.append(node.text().upper())
+            return
+        if node.tag in {'strong', 'b'}:
+            regular.append(node.text())
+        for child in node.children:
+            if isinstance(child, Node):
+                collect(child)
+            else:
+                light.append(child)
+
+    for node in document.find(lambda n: n.tag == 'header' or n.has_class('skip')
+                              or n.has_class('engineering-hero') or n.has_class('engineering-routines')):
+        collect(node)
+    return set(map(ord, ' '.join(light + regular))), set(map(ord, ' '.join(regular)))
+
+
+def _engineering_characters(document, html, controller, language):
+    if language == 'uk':
+        return _uk_initial_characters(document, controller)
+    eyebrows = [node.text() for node in document.find(lambda node: node.has_class('eyebrow'))]
+    bold = [node.text() for node in document.find(lambda node: node.tag in {'b', 'strong'})]
+    consent_title = consent_copy(controller, language, has_notice=False)['title']
+    # The video timer and the live thermostat are included in the full story profile.
+    regular = set(map(ord, ' '.join([consent_title, '0:', *bold, *(text.upper() for text in eyebrows)])))
+    characters = critical_characters(html, controller, language, has_notice=False) | set(map(ord, '°C'))
+    return characters, regular
+
+
 def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
     """Keep the initial typography and icon available with the service page."""
     output = generated_root(output)
@@ -143,18 +234,19 @@ def inline_engineering_first_paint_assets(output, *, route=UK_ROUTE):
     document = Document(html).root
     html_node, = document.find(lambda node: node.tag == 'html')
     language = html_node.attrs.get('lang')
-    eyebrows = [node.text() for node in document.find(lambda node: node.has_class('eyebrow'))]
-    bold = [node.text() for node in document.find(lambda node: node.tag in {'b', 'strong'})]
-    consent_title = consent_copy(controller, language, has_notice=False)['title']
-    # Chromium can lay out the video's initial 0:00 timer in the regular
-    # weight before the first frame even when the video is below the viewport.
-    # The stylesheet renders eyebrows in uppercase. Leave their remaining
-    # lowercase glyphs to the complementary Roboto face.
-    regular = set(map(ord, ' '.join([consent_title, '0:', *bold,
-                                   *(text.upper() for text in eyebrows)])))
-    # The live thermostat adds the degree sign and Celsius suffix to its output.
-    characters = critical_characters(html, controller, language, has_notice=False) | set(map(ord, '°C'))
-    html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular)
+    if language != ('uk' if route == UK_ROUTE else 'en'):
+        raise ValueError('Unexpected engineering language for ' + route)
+    characters, regular = _engineering_characters(document, html, controller, language)
+    if route == UK_ROUTE:
+        # Create the highlight with its measured position. Otherwise a transition
+        # from (0, 0) is visible before the user has selected anything.
+        highlight = '.is-enhanced .engineering-system-picker:before'
+        if html.count(highlight) != 2:
+            raise ValueError('Unexpected engineering picker highlight styles')
+        html = html.replace(highlight, '.is-enhanced .engineering-system-picker[style]:before')
+        html = html.replace('</style>', UK_STORY_STYLE + '</style>', 1)
+    html, font, _, _ = inline_critical_roboto(output, html, characters, regular_characters=regular,
+                                            omit_fractions=route == UK_ROUTE)
     if len(font) > 13_200:
         raise ValueError('The exact engineering Roboto subset exceeds the first-paint byte budget')
     # Give the same inline bytes to the preload scanner so Chromium can start

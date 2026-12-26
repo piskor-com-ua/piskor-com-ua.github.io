@@ -128,7 +128,7 @@ def _outline(font, name, location=None):
     return pen.value, glyphs[name].width
 
 
-def _variable_font(output, characters, regular_characters=None):
+def _variable_font(output, characters, regular_characters=None, *, omit_fractions=False):
     """Rebuild from this build's static masters; never consume an opaque cache."""
     masters = {weight: TTFont(output / path, recalcTimestamp=False)
                for weight, path in FONT_PATHS.items()}
@@ -171,6 +171,12 @@ def _variable_font(output, characters, regular_characters=None):
     # Global masters are already unhinted; never introduce a second hinting policy.
     options.hinting = False
     options.layout_features = ['*']
+    if omit_fractions:
+        # The engineering controls use ordinary digits. Keep kerning and every
+        # other layout feature, without the numerator/denominator glyph sets.
+        features = {record.FeatureTag for table in ('GSUB', 'GPOS')
+                    for record in font[table].table.FeatureList.FeatureRecord}
+        options.layout_features = sorted(features - {'frac', 'numr', 'dnom'})
     worker = subset.Subsetter(options=options)
     worker.populate(unicodes=critical)
     worker.subset(font)
@@ -207,12 +213,13 @@ def asset_data_uri(kind, data):
     return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
 
 
-def inline_critical_roboto(output, html, critical_text, *, regular_characters=None):
+def inline_critical_roboto(output, html, critical_text, *, regular_characters=None, omit_fractions=False):
     # The active language pill uses Roboto 400 on every page. Include both
     # labels so an in-place locale switch never waits for a complementary face.
     if regular_characters is not None:
         regular_characters = regular_characters | set(map(ord, 'UAEN'))
-    font, critical, remaining = _variable_font(output, critical_text, regular_characters)
+    font, critical, remaining = _variable_font(output, critical_text, regular_characters,
+                                               omit_fractions=omit_fractions)
     coverage = critical | remaining
     if not remaining:
         raise ValueError('Expected complementary global Roboto coverage')

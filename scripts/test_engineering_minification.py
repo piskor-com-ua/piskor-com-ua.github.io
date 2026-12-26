@@ -7,10 +7,30 @@ from agent_catalog import Document
 from engineering_minification import (DAY_FRAME_SELECTOR, EN_ROUTE, FILM_FIGURE_STYLE, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
                                       MOBILE_FRAME, MOBILE_STORY_STYLE, ROUTES,
                                       inline_engineering_mobile_frame, SMART_GUIDE_SCOPES,
-                                      minify_engineering_pages, validate_engineering_consent)
+                                      minify_engineering_pages, validate_engineering_consent, _uk_initial_characters)
 
 
 class EngineeringMinificationTest(unittest.TestCase):
+    def test_uk_first_paint_includes_checked_controls_and_caption_but_not_later_text(self):
+        controller = Path('concept/analytics-consent.js').read_text()
+        html = ('<header>+38</header><section class="engineering-hero">'
+                '<p class="eyebrow">ґанок</p><h1>дім</h1>'
+                '<input name="engineering-system" checked aria-controls="one">'
+                '<fieldset class="engineering-mode-controls" id="one">%</fieldset>'
+                '<fieldset class="engineering-mode-controls" id="two">°</fieldset></section>'
+                '<section class="engineering-routines">'
+                '<input name="engineering-scene" checked aria-controls="morning">'
+                '<article class="engineering-scene-panel" id="morning"><figcaption>·</figcaption>'
+                '<div class="engineering-scene-copy">Ω</div></article>'
+                '<article class="engineering-scene-panel" id="other">β</article></section>'
+                '<section class="engineering-proof">²</section>')
+        light, regular = _uk_initial_characters(Document(html).root, controller)
+        self.assertTrue(set(map(ord, 'дім+UAEN0123456789%·')) <= light)
+        self.assertTrue(set(map(ord, 'ҐАНОК0:Ваш вибір')) <= regular)
+        self.assertFalse(set(map(ord, '°Ωβ²')) & light)
+        with self.assertRaises(ValueError):
+            _uk_initial_characters(Document(html.replace(' checked', '')).root, controller)
+
     def test_inline_mobile_frame_reuses_bytes_and_disables_only_the_matching_preload(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

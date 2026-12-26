@@ -26,8 +26,12 @@ function measure({ checks, home, mobile }) {
         if (property === 'minHeight' && parseFloat(actual) >= parseFloat(expected)) continue;
         if (property === 'fontFamily') actual = actual.split(',')[0].trim().replace(/["']/g, '');
         if (property === 'equalColumns') {
-          const tracks = css.gridTemplateColumns.split(' ').map(parseFloat);
-          actual = Math.max(...tracks) - Math.min(...tracks) < 1 ? tracks.length : css.gridTemplateColumns;
+          // A grid inside content-visibility:auto can report an empty track
+          // list until laid out. Measure it before comparing resolved widths.
+          node.getBoundingClientRect();
+          const columns = css.gridTemplateColumns;
+          const tracks = columns.split(' ').map(parseFloat);
+          actual = Math.max(...tracks) - Math.min(...tracks) < 1 ? tracks.length : columns;
         }
         if (property === 'minTarget') {
           const box = node.getBoundingClientRect();

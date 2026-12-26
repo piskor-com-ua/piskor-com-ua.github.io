@@ -9,6 +9,7 @@ import json
 import re
 from PIL import Image
 from agent_catalog import Document
+from critical_roboto import MOBILE_ARROW
 from first_paint import (ENGINEERING_INLINE_PAGES, SMART_GUIDE_SCOPES, HOME_INLINE_PAGES,
                          HOME_INLINE_MARKER, PAGE_INLINE_MARKER, SCOPED_ANNUAL_CATALOGS,
                          page_critical_profile, validate_home_inline_scripts, validate_page_inline_scripts)
@@ -20,7 +21,7 @@ from portfolio_picture_delivery import (ANNUAL_CATALOG_PROFILES, CATALOG_FIRST_P
                                         expand_portfolio_pictures)
 from portfolio_first_paint import (ANNUAL_MAX_COVER_BYTES, ASPECT, COMPACT_MEDIA, COVER_DIRECTORY,
                                    COVER_MARKER, EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
-                                   MAX_COVER_BYTES, WIDTH, UK_CATALOG, EN_CATALOG, EN_2024, RETAINED_CATALOG_ASSETS)
+                                   MAX_COVER_BYTES, WIDTH, UK_CATALOG, EN_CATALOG, EN_2024, UK_2026, RETAINED_CATALOG_ASSETS)
 
 
 def card_label_text(node):
@@ -215,6 +216,10 @@ for page in output.rglob('*.html'):
         styles = root.find(lambda n: n.tag == 'style' and 'data-catalog-styles' in n.attrs)
         assert len(styles) == 1, str(page) + ': missing shared inline catalog styles'
         fonts = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
+        if relative == UK_2026:
+            assert html.count(MOBILE_ARROW) == 1 and MOBILE_ARROW + '</style>' in html, relative
+        else:
+            assert 'PiskorArrow' not in html, relative
         compact = relative in CATALOG_FIRST_PAINT_PROFILES
         prefix = 'en/' if relative.startswith('en/') else ''
         if relative != prefix + 'portfolio/index.html':

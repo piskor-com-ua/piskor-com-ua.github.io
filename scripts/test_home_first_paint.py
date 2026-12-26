@@ -14,8 +14,8 @@ class UkrainianHomeTests(unittest.TestCase):
         self.assertNotIn('url(', UK_MOBILE_ARROW)
         self.assertIn('src:local(', UK_MOBILE_ARROW)
         self.assertIn('unicode-range:U+2197}', UK_MOBILE_ARROW)
-        self.assertIn('body{font-family:Roboto,Arial,PiskorArrow,sans-serif}', UK_MOBILE_ARROW)
-        self.assertIn('.contact-other a{font-family:Roboto,PiskorArrow,sans-serif}', UK_MOBILE_ARROW)
+        self.assertIn('body{font-family:Roboto,Arial,"DejaVu Sans",PiskorArrow,sans-serif}', UK_MOBILE_ARROW)
+        self.assertIn('.contact-other a{font-family:Roboto,"DejaVu Sans",PiskorArrow,sans-serif}', UK_MOBILE_ARROW)
 
     def test_uk_heading_precedes_responsive_markup_without_changing_media_or_links(self):
         start = '<head><link data-home-hero-preload></head><body><section class="hero">'

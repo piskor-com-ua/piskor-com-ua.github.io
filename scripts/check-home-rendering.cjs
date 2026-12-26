@@ -275,6 +275,20 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         return Math.ceil(document.querySelector('.story').getBoundingClientRect().top);
       });
+      const checkVisibility = async deferred => {
+        const sections = await page.locator('main > section, .footer').evaluateAll(nodes =>
+          nodes.map(node => [node.className, getComputedStyle(node).contentVisibility]));
+        const below = ['services', 'approach', 'contact', 'footer'];
+        for (const name of ['hero', 'story-intro', 'story', ...below]) {
+          assert.ok(sections.some(([classes]) => classes.split(' ').includes(name)), name + ' is present');
+        }
+        for (const [classes, visibility] of sections) {
+          const offscreen = below.some(name => classes.split(' ').includes(name));
+          assert.equal(visibility, deferred && offscreen ? 'auto' : 'visible',
+            locale + ' ' + width + ' ' + classes + ': unexpected content visibility');
+        }
+      };
+      await checkVisibility(locale === 'uk' && width <= 700);
       assert.deepEqual(controllers, [], 'No story bundle on the initial screen');
       const selected = page.locator('.chapter-dock [aria-pressed=true]');
       assert.equal(await selected.getAttribute('data-chapter'), '0');
@@ -289,6 +303,8 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
         }, { chapter, asset }, { timeout: 6000 });
       };
       await waitForFrame('0', '/model.webp');
+      await page.waitForFunction(() => document.body.dataset.homeEnhanced === 'true');
+      await checkVisibility(false);
       assert.equal(await selected.textContent(), locale === 'uk' ? 'Ідея' : 'Idea');
       if (width === 390) {
         const markers = await page.locator('.hotspot:visible').evaluateAll(points => {
@@ -359,6 +375,8 @@ module.exports = async function checkHomeRendering(browser, origin, output = 'ou
       const route = (locale === 'uk' ? '/' : '/en/') + '#contact';
       await page.goto(origin + route);
       await page.locator('.hero-picture img').evaluate(image => image.decode());
+      assert.equal(await page.locator('#contact').evaluate(section => getComputedStyle(section).contentVisibility),
+        'visible', 'Direct contact links must render with final geometry');
       assert.deepEqual(requests, [], locale + ': skipping directly to contacts loaded hidden story media');
       assert.deepEqual(controllers, [], locale + ': contacts unnecessarily loaded story controllers');
       const initialControllers = [...controllers];

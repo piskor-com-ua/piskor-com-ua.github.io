@@ -1,6 +1,7 @@
 """Exact endpoint Roboto subsets and data URLs for scoped first-paint profiles."""
 import ast
 import base64
+from collections import defaultdict
 from copy import deepcopy
 from html.parser import HTMLParser
 from io import BytesIO
@@ -128,7 +129,32 @@ def _outline(font, name, location=None):
     return pen.value, glyphs[name].width
 
 
-def _variable_font(output, characters, regular_characters=None, *, omit_fractions=False):
+def _subset_pair_positions(font, text):
+    """Keep explicit kerning pairs for a closed text inventory, including inactive panels."""
+    # Class-based kerning, alternates and composite/ambiguous mappings are kept.
+    # Numeric controls can change at runtime, even without a reload.
+    letters = defaultdict(set)
+    for code, glyph in font.getBestCmap().items():
+        letters[glyph].add(chr(code))
+    pairs = set(zip(text, text[1:]))
+
+    def needed(first, second):
+        if len(letters[first]) != 1 or len(letters[second]) != 1:
+            return True
+        a, b = next(iter(letters[first])), next(iter(letters[second]))
+        return (a, b) in pairs or a.isdigit() or b.isdigit()
+
+    for lookup in font['GPOS'].table.LookupList.Lookup:
+        if lookup.LookupType != 2:
+            continue
+        for table in lookup.SubTable:
+            if table.Format == 1:
+                for first, group in zip(table.Coverage.glyphs, table.PairSet, strict=True):
+                    group.PairValueRecord = [pair for pair in group.PairValueRecord
+                                             if needed(first, pair.SecondGlyph)]
+
+
+def _variable_font(output, characters, regular_characters=None, *, omit_fractions=False, kerning_text=None):
     """Rebuild from this build's static masters; never consume an opaque cache."""
     masters = {weight: TTFont(output / path, recalcTimestamp=False)
                for weight, path in FONT_PATHS.items()}
@@ -184,6 +210,8 @@ def _variable_font(output, characters, regular_characters=None, *, omit_fraction
         raise ValueError('Critical Roboto lost coverage or layout tables')
     if regular_characters is not None:
         _retain_regular_variations(font, critical & regular_characters, options)
+    if kerning_text is not None:
+        _subset_pair_positions(font, kerning_text)
     font.flavor = 'woff2'
     data = BytesIO()
     font.save(data)
@@ -213,13 +241,14 @@ def asset_data_uri(kind, data):
     return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
 
 
-def inline_critical_roboto(output, html, critical_text, *, regular_characters=None, omit_fractions=False):
+def inline_critical_roboto(output, html, critical_text, *, regular_characters=None, omit_fractions=False,
+                           kerning_text=None):
     # The active language pill uses Roboto 400 on every page. Include both
     # labels so an in-place locale switch never waits for a complementary face.
     if regular_characters is not None:
         regular_characters = regular_characters | set(map(ord, 'UAEN'))
     font, critical, remaining = _variable_font(output, critical_text, regular_characters,
-                                               omit_fractions=omit_fractions)
+                                               omit_fractions=omit_fractions, kerning_text=kerning_text)
     coverage = critical | remaining
     if not remaining:
         raise ValueError('Expected complementary global Roboto coverage')

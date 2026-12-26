@@ -175,6 +175,9 @@ async function precompressedHtml(request, data, env, cache) {
   const condition = request.headers.get('If-None-Match');
   const unchanged = condition?.split(',').some(part => part.trim() === '*' || part.trim().replace(/^W\//, '') === etag);
   const status = unchanged ? 304 : 200;
+  // piskor-agent-discovery-policy appends DISCOVERY to HTML 200 responses
+  // after the Worker. Keep the local and conditional responses self-contained.
+  if (engineering && request.cf && status === 200) headers.delete('Link');
   let body = null;
   if (request.method === 'GET' && status === 200) {
     body = decodedHtml.get(item);
@@ -275,6 +278,16 @@ export async function handle(request, env, context, data, dependencies = {}) {
     originRequest.headers.delete(ORIGINAL_ENCODING_HEADER);
   }
   const response = await originFetch(originRequest);
+  // The gzip/identity origin can already carry the same discovery field.
+  // Only omit that exact value when the zone rule will supply it again.
+  if (request.cf && readable && url.origin === 'https://piskor.com.ua' &&
+      url.pathname === ENGINEERING_HTML_ROUTE && response.status === 200 &&
+      response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() === 'text/html' &&
+      response.headers.get('Link') === DISCOVERY) {
+    const html = new Response(response.body, response);
+    html.headers.delete('Link');
+    return html;
+  }
   const diagnostic = diagnosticParameters(request, env, data.revision, nowSeconds);
   if (!diagnostic || response.status !== 200 ||
       response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'text/html') return response;

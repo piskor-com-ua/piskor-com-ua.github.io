@@ -1,19 +1,22 @@
 from base64 import b64decode
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 from agent_catalog import Document
+from critical_roboto import _subset_pair_positions
 from engineering_minification import (DAY_FRAME_SELECTOR, EN_ROUTE, FILM_FIGURE_STYLE, HERO_SIZES, INITIAL_DAY_FRAME_SELECTOR,
                                       MOBILE_FRAME, MOBILE_STORY_STYLE, ROUTES,
                                       inline_engineering_mobile_frame, SMART_GUIDE_SCOPES,
-                                      minify_engineering_pages, validate_engineering_consent, _uk_initial_characters)
+                                      minify_engineering_pages, validate_engineering_consent, _uk_initial_characters,
+                                      _uk_phone, _uk_kerning_text)
 
 
 class EngineeringMinificationTest(unittest.TestCase):
     def test_uk_first_paint_includes_checked_controls_and_caption_but_not_later_text(self):
         controller = Path('concept/analytics-consent.js').read_text()
-        html = ('<header>+38</header><section class="engineering-hero">'
+        html = ('<header><a class="header-call">+38</a></header><section class="engineering-hero">'
                 '<p class="eyebrow">ґанок</p><h1>дім</h1>'
                 '<input name="engineering-system" checked aria-controls="one">'
                 '<fieldset class="engineering-mode-controls" id="one">%</fieldset>'
@@ -25,11 +28,44 @@ class EngineeringMinificationTest(unittest.TestCase):
                 '<article class="engineering-scene-panel" id="other">β</article></section>'
                 '<section class="engineering-proof">²</section>')
         light, regular = _uk_initial_characters(Document(html).root, controller)
-        self.assertTrue(set(map(ord, 'дім+UAEN0123456789%·')) <= light)
+        self.assertTrue(set(map(ord, 'дімUAEN10%·')) <= light)
+        self.assertFalse(set(map(ord, '+23456789')) & light)
         self.assertTrue(set(map(ord, 'ҐАНОК0:Ваш вибір')) <= regular)
         self.assertFalse(set(map(ord, '°Ωβ²')) & light)
         with self.assertRaises(ValueError):
             _uk_initial_characters(Document(html.replace(' checked', '')).root, controller)
+
+    def test_uk_phone_keeps_the_accessible_number_and_desktop_copy(self):
+        html = ('<style>@media(max-width:1150px){header.header .header-call span{display:none}}</style>'
+                '<a class="header-call" href="tel:+380123"><svg aria-hidden="true"></svg>'
+                '+380 123 <span aria-hidden="true">↗</span></a>')
+        result = _uk_phone(html)
+        self.assertIn('href="tel:+380123" aria-label="+380 123"', result)
+        self.assertIn('<bdi>+380 123</bdi>', result)
+        self.assertIn('@media(max-width:1150px){header.header .header-call bdi,', result)
+        with self.assertRaises(ValueError):
+            _uk_phone(html.replace('display:none', 'display:block'))
+
+    def test_uk_kerning_covers_hidden_content_uppercase_alt_and_consent(self):
+        doc = Document('<p class="eyebrow">Ґанок</p><div hidden>Еко</div>'
+                       '<figcaption><span>Для цього рішення</span>Кімната</figcaption>'
+                       '<img alt="Фасад"><div data-error-label="Повторіть"></div>').root
+        text = _uk_kerning_text(doc, Path('concept/analytics-consent.js').read_text())
+        for value in ('ҐАНОК', 'Еко', 'ДЛЯ ЦЬОГО РІШЕННЯ', 'Фасад', 'Повторіть', 'Ваш вибір'):
+            self.assertIn(value, text)
+
+    def test_only_explicit_unused_pairs_are_removed(self):
+        class Font(dict):
+            def getBestCmap(self):
+                return {ord(c): c for c in 'АУВ0'}
+
+        pairs = [SimpleNamespace(SecondGlyph=g) for g in ('У', 'В', '0', 'alternate')]
+        group = SimpleNamespace(PairValueRecord=pairs)
+        sub = SimpleNamespace(Format=1, Coverage=SimpleNamespace(glyphs=['А']), PairSet=[group])
+        lookup = SimpleNamespace(LookupType=2, SubTable=[sub, SimpleNamespace(Format=2)])
+        font = Font(GPOS=SimpleNamespace(table=SimpleNamespace(LookupList=SimpleNamespace(Lookup=[lookup]))))
+        _subset_pair_positions(font, 'АВ')
+        self.assertEqual(group.PairValueRecord, pairs[1:])
 
     def test_inline_mobile_frame_reuses_bytes_and_disables_only_the_matching_preload(self):
         with tempfile.TemporaryDirectory() as folder:

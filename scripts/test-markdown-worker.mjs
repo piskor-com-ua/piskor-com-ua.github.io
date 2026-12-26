@@ -275,6 +275,47 @@ class PublicDocumentCache {
 }
 const edgeEnv = {PUBLIC_EDGE_CACHE_ENABLED: 'true', HTML_PRECOMPRESSED_DISABLED: 'true'};
 
+test('Ukrainian engineering keeps one discovery Link after the zone transform', async () => {
+  const route = '/engineering-automation/';
+  const policy = JSON.parse(fs.readFileSync(new URL('../docs/cloudflare-agent-delivery.json', import.meta.url)));
+  const {rule} = policy.rules.find(entry => entry.rule.ref === 'piskor-agent-discovery-policy');
+  const link = rule.action_parameters.headers.link;
+  assert.equal(rule.enabled, true);
+  assert.equal(link.operation, 'add');
+  assert.equal(link.value.match(/rel=/g).length, 4);
+  const source = {...data, pages: {...data.pages, [route]: {markdown: '/agent-markdown/index.md'}},
+    html: {[route]: {...htmlItem, quality: 11, language: 'uk'}}};
+  const run = async ({encoding = 'br', method = 'GET', pathname = route, cf = true,
+    accept = 'text/html', field = link.value, status = 200, etag} = {}) => {
+    const headers = {Accept: accept, 'Accept-Encoding': encoding};
+    if (etag) headers['If-None-Match'] = etag;
+    const request = new Request(origin + pathname, {method, headers});
+    if (cf) Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: encoding}});
+    return handle(request, edgeEnv, {}, source, {cache: new PublicDocumentCache(), fetch: () =>
+      new Response(method === 'GET' ? 'origin' : null, {status, headers: {
+        'Content-Type': 'text/html; charset=utf-8', Link: field, 'X-Origin': 'preserved'}})});
+  };
+  for (const method of ['GET', 'HEAD']) for (const encoding of ['br', 'gzip', 'identity']) {
+    const response = await run({method, encoding});
+    const headers = new Headers(response.headers);
+    assert.equal(response.status, 200);
+    assert.match(headers.get('Content-Type'), /^text\/html/);
+    headers.append('Link', link.value);
+    assert.equal(headers.get('Link'), link.value);
+    if (encoding !== 'br') assert.equal(headers.get('X-Origin'), 'preserved');
+    const body = Buffer.from(await response.arrayBuffer());
+    assert.deepEqual(body, method === 'HEAD' ? Buffer.alloc(0) :
+      encoding === 'br' ? compressedHtml : Buffer.from('origin'));
+  }
+  const etag = (await run()).headers.get('ETag');
+  for (const options of [{etag}, {cf: false}, {accept: 'text/markdown'},
+    {encoding: 'gzip', status: 404}, {encoding: 'gzip', pathname: '/en/engineering-automation/'}]) {
+    assert.equal((await run(options)).headers.get('Link'), link.value);
+  }
+  const field = '</logo.webp>; rel=preload; as=image';
+  assert.equal((await run({encoding: 'gzip', field})).headers.get('Link'), field);
+});
+
 test('engineering Brotli 11 stores only public binary bytes in a separate month cache', async () => {
   const route = '/engineering-automation/';
   const cache = new PublicDocumentCache();
@@ -617,6 +658,18 @@ test('actual generated artifact: every generated route/mode and direct MD matche
   }
   const uk = await module.default.fetch(new Request(origin + '/404.html?lang=uk', {headers: {Accept: 'text/markdown'}}), {}, {});
   assert.deepEqual(Buffer.from(await uk.arrayBuffer()), fs.readFileSync(path.join(site, 'agent-markdown/404.md')));
+  const service = '/engineering-automation/';
+  const serviceHtml = fs.readFileSync(path.join(site, service, 'index.html'));
+  const selected = new Request(origin + service, {headers: {Accept: 'text/html', 'Accept-Encoding': 'br'}});
+  Object.defineProperty(selected, 'cf', {value: {clientAcceptEncoding: 'br'}});
+  const serviceResponse = await module.default.fetch(selected, edgeEnv, {});
+  assert.equal(serviceResponse.status, 200);
+  assert.equal(serviceResponse.headers.get('Link'), null, 'The zone supplies discovery for HTML 200');
+  const serviceBytes = Buffer.from(await serviceResponse.arrayBuffer());
+  assert.ok(serviceBytes.length <= 42000);
+  assert.equal(serviceBytes.length, manifest.html_representations[service].encodedBytes);
+  assert.deepEqual(brotliDecompressSync(serviceBytes), serviceHtml);
+
   const expectedHtml = fs.readFileSync(path.join(site, htmlRoute, 'index.html'));
   const metadata = manifest.html_representations[htmlRoute];
   assert.equal(metadata.sha256, digest(expectedHtml));

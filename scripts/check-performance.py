@@ -20,7 +20,7 @@ from case_cover_first_paint import validate_case_cover_first_paint
 from portfolio_picture_delivery import (ANNUAL_CATALOG_PROFILES, CATALOG_FIRST_PAINT_PROFILES,
                                         expand_portfolio_pictures)
 from portfolio_first_paint import (ANNUAL_MAX_COVER_BYTES, ASPECT, COMPACT_MEDIA, COVER_DIRECTORY,
-                                   COVER_MARKER, EXTERNAL_MEDIA, LOGO, LOGO_PRELOAD_MARKER,
+                                   COVER_MARKER, EXTERNAL_MEDIA, FIRST_CARD_LAYOUT, LOGO, LOGO_PRELOAD_MARKER,
                                    MAX_COVER_BYTES, WIDTH, UK_CATALOG, EN_CATALOG, EN_2024, UK_2026, RETAINED_CATALOG_ASSETS)
 
 
@@ -153,7 +153,14 @@ for page in output.rglob('*.html'):
                             if urlsplit(node.attrs.get('href', '')).path == '/assets/fonts/roboto-regular-subset.woff2']
             assert len(regular_font) == 1 and 'crossorigin' in regular_font[0].attrs, (
                 str(page) + ': PSI critical request chain font must be preloaded once with CORS')
-    if relative_page in {'engineering-automation/index.html', 'en/engineering-automation/index.html'}:
+    case_font_hint = relative_page in {
+        'portfolio/2020/shenc-park-yavoriv/index.html',
+        'en/portfolio/2022/zabava-restaurant-sambir/index.html',
+    }
+    if case_font_hint:
+        assert html.count(MOBILE_ARROW) == 1, relative_page
+        assert html.index('data-case-cover-preload') < html.index('as="font"') < html.index('@font-face'), relative_page
+    if case_font_hint or relative_page in {'engineering-automation/index.html', 'en/engineering-automation/index.html'}:
         inline_roboto = re.findall(
             r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
             r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
@@ -220,6 +227,7 @@ for page in output.rglob('*.html'):
             assert html.count(MOBILE_ARROW) == 1 and ''.join(styles[0].children).endswith(MOBILE_ARROW), relative
         else:
             assert 'PiskorArrow' not in html, relative
+        assert html.count(FIRST_CARD_LAYOUT) == int(relative == UK_CATALOG), relative
         compact = relative in CATALOG_FIRST_PAINT_PROFILES
         prefix = 'en/' if relative.startswith('en/') else ''
         if relative != prefix + 'portfolio/index.html':

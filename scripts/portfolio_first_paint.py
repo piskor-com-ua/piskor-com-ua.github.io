@@ -34,6 +34,13 @@ MAX_COVER_BYTES = 12_000
 ANNUAL_MAX_COVER_BYTES = 16_384
 LOGO = 'assets/responsive/piskor-logo.webp'
 LOGO_PRELOAD_MARKER = 'data-portfolio-logo-preload'
+# The lead card already has a high-priority cover. Keep the same containment
+# and focus outline while laying it out on the first pass, even below the fold.
+FIRST_CARD_LAYOUT = (
+    '@media screen and (max-width:700px){'
+    '.catalog-year-group:first-child article:first-of-type .portfolio-card'
+    '{content-visibility:visible;contain:layout style paint}}'
+)
 UK_CATALOG = 'portfolio/index.html'
 EN_CATALOG = 'en/portfolio/index.html'
 EN_2024 = 'en/portfolio/2024/index.html'
@@ -240,7 +247,8 @@ def _optimize_catalog(output, page, language, *, annual=False):
         sheet, = re.finditer(r'<style data-catalog-styles="[^"]+">.*?(?=</style>)', compact, re.S)
         if 'PiskorArrow' in compact:
             raise ValueError(f'Duplicate arrow fallback: {relative}')
-        compact = compact[:sheet.end()] + MOBILE_ARROW + compact[sheet.end():]
+        layout = FIRST_CARD_LAYOUT if relative == UK_CATALOG else ''
+        compact = compact[:sheet.end()] + layout + MOBILE_ARROW + compact[sheet.end():]
     page.write_text(compact)
     return len(cover)
 

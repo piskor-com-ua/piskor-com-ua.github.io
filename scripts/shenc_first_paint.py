@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from case_cover_first_paint import _scoped_case_roboto
-from critical_roboto import asset_data_uri
+from critical_roboto import asset_data_uri, prime_case_fonts
 from interior_first_paint import embed_critical_asset
 from mobile_lcp_cover_delivery import _attributes, _cover_tags, _replace_attribute
 
@@ -115,8 +115,6 @@ def optimize_shenc_first_paint(output):
     font_asset.write_bytes(font)
     if html.count(data_url) != 2:
         raise ValueError('Expected the same verified Roboto font in both faces')
-    # Reuse the exact font in both declarations; a third data-URL preload
-    # delays parsing without a network benefit. Retain the old asset for cached HTML.
     icon = re.compile(r'(<link rel="icon" href="/assets/favicon\.ico\?v=[a-f0-9]+" sizes="any")>')
     html, count = icon.subn(r'\1 media="(min-width: 701px)">', html)
     if count != 1 or len(re.findall(r'/assets/favicon-32\.png\?v=[a-f0-9]+', html)) != 1:
@@ -125,5 +123,5 @@ def optimize_shenc_first_paint(output):
     html, count = re.subn(r'(<img src="/assets/piskor-logo\.png\?v=[a-f0-9]+")', r'\1 fetchpriority="low"', html, count=1)
     if count != 1:
         raise ValueError('Expected the original studio logo')
-    page.write_text(html)
+    page.write_text(prime_case_fonts(html))
     return {'cover': len(data), 'inline_cover': len(compact_data), 'font': len(font)}

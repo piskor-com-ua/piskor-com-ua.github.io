@@ -248,6 +248,22 @@ def _retain_regular_variations(font, regular_characters, options):
             raise ValueError('Scoped Roboto changed an advertised glyph outline or advance')
 
 
+def prime_case_fonts(html):
+    """Decode the existing shared WOFF2 after the cover hint, before first layout."""
+    faces = re.findall(r'@font-face\{font-family:Roboto;src:url\("(data:font/woff2;base64,[^"]+)"\) '
+                       r'format\("woff2"\);font-weight:(300|400);', html)
+    if (len(faces) != 2 or faces[0][0] != faces[1][0] or {w for _, w in faces} != {'300', '400'}
+            or 'as="font"' in html or 'PiskorArrow' in html):
+        raise ValueError('Expected two matching inline Roboto faces without prior hints')
+    covers = list(re.finditer(r'<link\b[^>]*data-case-cover-preload[^>]*>', html))
+    if len(covers) != 1 or html.count('</head>') != 1 or covers[0].end() > html.index('</head>'):
+        raise ValueError('Expected a single responsive case cover preload in the head')
+    hint = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{faces[0][0]}">'
+    offset = covers[0].end()
+    html = html[:offset] + hint + html[offset:]
+    return html.replace('</head>', f'<style>{MOBILE_ARROW}</style></head>')
+
+
 def asset_data_uri(kind, data):
     return 'data:' + kind + ';base64,' + base64.b64encode(data).decode('ascii')
 

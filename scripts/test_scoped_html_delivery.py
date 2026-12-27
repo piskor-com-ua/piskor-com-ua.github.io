@@ -20,7 +20,7 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
 
     def test_production_profiles_are_distinct_and_valid(self):
         profiles = self.load(self.config)
-        self.assertEqual(len(profiles), 62)
+        self.assertEqual(len(profiles), 63)
         self.assertEqual({p for p in profiles if '/2020/' in p}, {
             '/portfolio/2020/bartativ-house-reconstruction/',
             '/portfolio/2020/bortnianskoho-apartment/',
@@ -78,7 +78,7 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
         self.assertEqual({p for p in profiles if '/2024/' in p}, {
             '/portfolio/2024/domazhyr-house/', '/portfolio/2024/fitme-fitness-club/',
             '/portfolio/2024/markosoli-store/', '/portfolio/2024/markosoli-vault-store/',
-            '/portfolio/2024/rosa-store/',
+            '/portfolio/2024/rosa-store/', '/en/portfolio/2024/',
         })
         self.assertEqual({p for p in profiles if '/2025/' in p}, {
             '/portfolio/2025/lviv-apartment/', '/portfolio/2025/vesteros-house/',
@@ -90,6 +90,10 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
         self.assertEqual(profiles['/portfolio/2026/'], {
             'language': 'uk', 'cachePath': '/.well-known/piskor-cache/portfolio-2026-uk.br',
             'enableVar': 'PORTFOLIO_2026_UK_HTML_PRECOMPRESSED_ENABLED', 'maxBytes': 34000,
+        })
+        self.assertEqual(profiles['/en/portfolio/2024/'], {
+            'language': 'en', 'cachePath': '/.well-known/piskor-cache/portfolio-2024-en.br',
+            'enableVar': 'PORTFOLIO_2024_EN_HTML_PRECOMPRESSED_ENABLED', 'maxBytes': 23000,
         })
         self.assertEqual(profiles['/en/portfolio/']['language'], 'en')
         self.assertEqual(profiles['/en/'], {
@@ -109,6 +113,7 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
         variants = []
         for path in ('/en', '/en/index.html', '/index.html', '/portfolio', '/portfolio/index.html', '/portfolio/2025/',
                      '/portfolio/2026', '/portfolio/2026/index.html',
+                     '/en/portfolio/2024', '/en/portfolio/2024/index.html', '/portfolio/2024/',
                      '/en/portfolio/2026/', '/en/portfolio/index.html'):
             other = copy.deepcopy(self.config)
             other['profiles'][path] = other['profiles'].pop('/en/portfolio/')

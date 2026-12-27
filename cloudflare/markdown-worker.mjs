@@ -3,7 +3,7 @@ import {handleMcp} from './mcp-server.mjs';
 const DISCOVERY = '</.well-known/ard.json>; rel="ard"; type="application/ard+json", </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </llms.txt>; rel="describedby"; type="text/plain"';
 const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
 const ENGINEERING_HTML_ROUTE = '/engineering-automation/';
-const ZONE_DISCOVERY_HTML = new Set([ENGINEERING_HTML_ROUTE, '/portfolio/2026/']);
+const ZONE_DISCOVERY_HTML = new Set([ENGINEERING_HTML_ROUTE, '/portfolio/2026/', '/en/portfolio/2024/']);
 const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-automation.br';
 // Keep the wire header used by the active, shared Cloudflare request rule.
 const ORIGINAL_ENCODING_HEADER = 'X-Piskor-Markosoli-Accept-Encoding';

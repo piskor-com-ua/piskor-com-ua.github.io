@@ -216,8 +216,8 @@ for page in output.rglob('*.html'):
         styles = root.find(lambda n: n.tag == 'style' and 'data-catalog-styles' in n.attrs)
         assert len(styles) == 1, str(page) + ': missing shared inline catalog styles'
         fonts = root.find(lambda n: n.tag == 'link' and n.attrs.get('rel') == 'preload' and n.attrs.get('as') == 'font')
-        if relative == UK_2026:
-            assert html.count(MOBILE_ARROW) == 1 and MOBILE_ARROW + '</style>' in html, relative
+        if relative in {UK_CATALOG, UK_2026}:
+            assert html.count(MOBILE_ARROW) == 1 and ''.join(styles[0].children).endswith(MOBILE_ARROW), relative
         else:
             assert 'PiskorArrow' not in html, relative
         compact = relative in CATALOG_FIRST_PAINT_PROFILES

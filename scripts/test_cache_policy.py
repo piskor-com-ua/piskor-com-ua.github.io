@@ -154,6 +154,23 @@ class CachePolicyTest(unittest.TestCase):
             })
             self.assertFalse(plan['purge_everything'])
 
+    def test_uk_2026_delivery_only_change_scopes_purge_in_both_directions(self):
+        route = '/portfolio/2026/'
+        for lang in ('', 'en/'):
+            catalog = self.site / lang / 'portfolio/2026/index.html'
+            catalog.parent.mkdir(parents=True, exist_ok=True)
+            catalog.write_text('<html><body>2026</body></html>')
+        before = inventory(self.site, 'before')
+        del before['scoped_html_delivery'][route]
+        after = inventory(self.site, 'after')
+        for current, previous in [(after, before), (before, after)]:
+            plan = purge_plan(current, previous)
+            self.assertEqual(plan['changed_files'], [])
+            self.assertEqual(plan['affected_files'], ['portfolio/2026/index.html'])
+            self.assertEqual(plan['html_encoding_prefixes'],
+                             ['piskor.com.ua/.well-known/piskor-cache/portfolio-2026-uk.br'])
+            self.assertFalse(plan['purge_everything'])
+
     def test_policy_minimum_and_rpc_exclusion_cannot_drift(self):
         policy = json.loads(POLICY.read_text())
         self.assertGreaterEqual(policy['edge_min_ttl'], 2678400)

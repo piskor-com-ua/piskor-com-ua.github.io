@@ -224,12 +224,14 @@ def _optimize_catalog(output, page, language, *, annual=False):
         css = prune_catalog_css(match[2], classes, prune_functional_ancestors=True)
         compact = compact[:match.start(2)] + css + compact[match.end(2):]
         validate_page_inline_scripts(output, page, compact)
-    if relative == UK_2026:
+    if relative in {UK_CATALOG, UK_2026}:
         # Resolve the topic links' U+2197 locally before the first layout.
         # Share the home page fallback without changing Roboto or card loading.
-        if compact.count('</style>') != 1 or 'PiskorArrow' in compact:
-            raise ValueError('Unexpected 2026 Ukrainian catalog styles')
-        compact = compact.replace('</style>', MOBILE_ARROW + '</style>', 1)
+        # The index also has anchor and noscript rules. Only extend the shared sheet.
+        sheet, = re.finditer(r'<style data-catalog-styles="[^"]+">.*?(?=</style>)', compact, re.S)
+        if 'PiskorArrow' in compact:
+            raise ValueError(f'Duplicate arrow fallback: {relative}')
+        compact = compact[:sheet.end()] + MOBILE_ARROW + compact[sheet.end():]
     page.write_text(compact)
     return len(cover)
 

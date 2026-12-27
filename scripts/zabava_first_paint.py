@@ -23,6 +23,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageOps
 
 from case_cover_first_paint import DESKTOP_ICON_MEDIA, FAVICON_ICO, FAVICON_PNG, LOGO, LOGO_IMAGE
+from critical_roboto import prime_case_fonts
 from first_paint import generated_root, _critical_payload, SCOPED_CONTROLLER_SHA256
 from interior_first_paint import embed_critical_asset
 from mobile_lcp_cover_delivery import _attributes
@@ -319,12 +320,12 @@ def optimize_zabava_en(output):
 
 
 
-def inline_zabava_mobile_favicon(output):
-    """Keep the original PNG available without competing with the inline cover."""
+def finish_zabava_mobile_assets(output):
+    """Keep the original PNG and start Roboto decoding after the inline cover hint."""
     output = generated_root(output)
     page = output / ROUTE
     html = embed_critical_asset(page.read_text(), 'link', 'href', FAVICON_PNG, 'image/png', output, 1)
     html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
     if icons != 1:
         raise ValueError('Zabava EN is missing its original desktop icon')
-    page.write_text(html)
+    page.write_text(prime_case_fonts(html))

@@ -135,7 +135,9 @@ async function precompressedHtml(request, data, env, cache) {
   const cachePath = engineering ? ENGINEERING_BROTLI_CACHE_PATH : profile?.cachePath;
   if (engineering && env.ENGINEERING_HTML_PRECOMPRESSED_DISABLED === 'true') return null;
   if (profile) {
-    if (env[profile.enableVar] !== 'true' ||
+    // One binding for the exact enableVar names keeps each route independently switchable.
+    const enabled = env.SCOPED_HTML_ENABLED;
+    if (typeof enabled !== 'string' || !enabled.split(',').includes(profile.enableVar) ||
         ['Range', 'If-Match', 'If-Unmodified-Since'].some(header => request.headers.has(header))) return null;
     const signal = request.headers.get(ORIGINAL_ENCODING_HEADER);
     if (!signal?.startsWith(COMPLETE_HEADERS)) return null;

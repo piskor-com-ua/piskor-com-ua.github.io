@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from case_cover_first_paint import _scoped_case_roboto
+from case_cover_first_paint import defer_contact_masks, _scoped_case_roboto
 from critical_roboto import asset_data_uri, prime_case_fonts
 from interior_first_paint import embed_critical_asset
 from mobile_lcp_cover_delivery import _attributes, _cover_tags, _replace_attribute
@@ -123,5 +123,5 @@ def optimize_shenc_first_paint(output):
     html, count = re.subn(r'(<img src="/assets/piskor-logo\.png\?v=[a-f0-9]+")', r'\1 fetchpriority="low"', html, count=1)
     if count != 1:
         raise ValueError('Expected the original studio logo')
-    page.write_text(prime_case_fonts(html))
+    page.write_text(defer_contact_masks(prime_case_fonts(html)))
     return {'cover': len(data), 'inline_cover': len(compact_data), 'font': len(font)}

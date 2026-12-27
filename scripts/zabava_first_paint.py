@@ -1,6 +1,6 @@
 """Reviewed, generated-artifact delivery profile for the English Zabava case.
 
-This route embeds the original header logo, defers the footer logo and includes
+This route reuses the versioned header logo, defers the footer logo and includes
 an endpoint-exact Roboto variable subset and a real 704px AVIF candidate.
 The 704w encode prioritizes mobile delivery. Fine textures may be softer;
 the larger candidates and full gallery retain their original bytes.
@@ -22,7 +22,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageOps
 
-from case_cover_first_paint import DESKTOP_ICON_MEDIA, FAVICON_ICO, FAVICON_PNG, LOGO, LOGO_IMAGE
+from case_cover_first_paint import defer_contact_masks, DESKTOP_ICON_MEDIA, FAVICON_ICO, FAVICON_PNG, LOGO, LOGO_IMAGE
 from critical_roboto import prime_case_fonts
 from first_paint import generated_root, _critical_payload, SCOPED_CONTROLLER_SHA256
 from interior_first_paint import embed_critical_asset
@@ -231,8 +231,7 @@ def _optimize_logos(html, logo):
     header, separator, rest = html.partition('</header>')
     if not separator or len(picture.findall(header)) != 1:
         raise ValueError('Expected one logo in the Zabava header')
-    header = picture.sub(r'\1\2 fetchpriority="low"\3', header).replace(
-        'srcset="' + reference + '"', 'srcset="' + _data_uri('image/webp', logo) + '"', 1)
+    header = picture.sub(r'\1\2 fetchpriority="low"\3', header)
     return header + separator + picture.sub(r'\1\2 fetchpriority="low" loading="lazy"\3', rest)
 
 
@@ -328,4 +327,4 @@ def finish_zabava_mobile_assets(output):
     html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
     if icons != 1:
         raise ValueError('Zabava EN is missing its original desktop icon')
-    page.write_text(prime_case_fonts(html))
+    page.write_text(defer_contact_masks(prime_case_fonts(html)))

@@ -132,12 +132,11 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         logo_ref = '/' + LOGO + '?v=' + logo_hash
         png_fallback = '<img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"'
         header, footer = result.split('</header>')
-        self.assertIn('srcset="data:image/webp;base64,' +
-                      base64.b64encode((self.root / LOGO).read_bytes()).decode() + '"', header)
+        self.assertIn('srcset="' + logo_ref + '"', header)
         self.assertIn('srcset="' + logo_ref + '"', footer)
         self.assertIn(png_fallback + ' fetchpriority="low">', header)
         self.assertIn(png_fallback + ' fetchpriority="low" loading="lazy">', footer)
-        self.assertEqual(result.count('data:image/webp;base64,'), 1)
+        self.assertNotIn('data:image/webp;base64,', result)
         # Recreate the same clean artifact rather than reprocessing transformed HTML.
         twin = Path(self.temp.name) / 'twin'
         shutil.copytree(self.fixture, twin)

@@ -1165,3 +1165,17 @@ def _validate_font_preload(metadata, html, page):
     if (len(fonts) != 1 or len(faces) != 2 or set(faces) != {fonts[0].attrs.get('href')} or
             'crossorigin' not in fonts[0].attrs or VIEWPORT.search(html).end() > html.index(faces[0])):
         raise ValueError(f'Font preload does not match both inline Roboto faces: {page}')
+
+
+def defer_contact_masks(html):
+    """Skip only the two decorative SVG masks while mobile contacts are off screen."""
+    if 'messenger-mark' in html or html.count('</head>') != 1:
+        raise ValueError('Expected an unmodified contact block')
+    for name in ('whatsapp', 'viber'):
+        icon = f'<span class="messenger-icon messenger-icon--{name}" aria-hidden="true"></span>'
+        if html.count(icon) != 1:
+            raise ValueError(f'Expected a single decorative {name} mask')
+        html = html.replace(icon, f'<span class="messenger-mark" aria-hidden="true">{icon}</span>')
+    style = ('<style>.messenger-mark{display:contents}@media screen and (max-width:700px){'
+             '.messenger-mark{display:block;flex:0 0 24px;width:24px;height:24px;content-visibility:auto}}</style>')
+    return html.replace('</head>', style + '</head>', 1)

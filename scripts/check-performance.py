@@ -158,6 +158,11 @@ for page in output.rglob('*.html'):
         'en/portfolio/2022/zabava-restaurant-sambir/index.html',
     }
     if case_font_hint:
+        for name in ('whatsapp', 'viber'):
+            mask = ('<span class="messenger-mark" aria-hidden="true">'
+                    f'<span class="messenger-icon messenger-icon--{name}" aria-hidden="true"></span></span>')
+            assert html.count(mask) == 1, relative_page
+        assert html.count('class="messenger-mark"') == 2, relative_page
         assert html.count(MOBILE_ARROW) == 1, relative_page
         assert html.index('data-case-cover-preload') < html.index('as="font"') < html.index('@font-face'), relative_page
     if case_font_hint or relative_page in {'engineering-automation/index.html', 'en/engineering-automation/index.html'}:

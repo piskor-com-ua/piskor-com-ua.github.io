@@ -3,6 +3,7 @@ import {handleMcp} from './mcp-server.mjs';
 const DISCOVERY = '</.well-known/ard.json>; rel="ard"; type="application/ard+json", </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json", </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", </llms.txt>; rel="describedby"; type="text/plain"';
 const HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/';
 const ENGINEERING_HTML_ROUTE = '/engineering-automation/';
+const ZONE_DISCOVERY_HTML = new Set([ENGINEERING_HTML_ROUTE, '/portfolio/2026/']);
 const ENGINEERING_BROTLI_CACHE_PATH = '/.well-known/piskor-cache/engineering-automation.br';
 // Keep the wire header used by the active, shared Cloudflare request rule.
 const ORIGINAL_ENCODING_HEADER = 'X-Piskor-Markosoli-Accept-Encoding';
@@ -177,7 +178,7 @@ async function precompressedHtml(request, data, env, cache) {
   const status = unchanged ? 304 : 200;
   // piskor-agent-discovery-policy appends DISCOVERY to HTML 200 responses
   // after the Worker. Keep the local and conditional responses self-contained.
-  if (engineering && request.cf && status === 200) headers.delete('Link');
+  if (request.cf && status === 200 && ZONE_DISCOVERY_HTML.has(url.pathname)) headers.delete('Link');
   let body = null;
   if (request.method === 'GET' && status === 200) {
     body = decodedHtml.get(item);
@@ -281,7 +282,7 @@ export async function handle(request, env, context, data, dependencies = {}) {
   // The gzip/identity origin can already carry the same discovery field.
   // Only omit that exact value when the zone rule will supply it again.
   if (request.cf && readable && url.origin === 'https://piskor.com.ua' &&
-      url.pathname === ENGINEERING_HTML_ROUTE && response.status === 200 &&
+      ZONE_DISCOVERY_HTML.has(url.pathname) && response.status === 200 &&
       response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() === 'text/html' &&
       response.headers.get('Link') === DISCOVERY) {
     const html = new Response(response.body, response);

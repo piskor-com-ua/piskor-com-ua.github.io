@@ -22,7 +22,8 @@ MCP_HANDLER = ROOT / 'cloudflare/mcp-server.mjs'
 MCP_DISCOVERY = ROOT / 'scripts/mcp_discovery.py'
 MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
 # Local review thresholds for source (including base64 HTML) and deployment size.
-MAX_BUNDLE_BYTES = 5248 * 1024
+# Allow 46 KiB of source for the UA 2026 catalog (base64 plus metadata).
+MAX_BUNDLE_BYTES = 5294 * 1024
 MAX_GZIP_BYTES = 2880 * 1024
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
 ENGINEERING_HTML_ROUTE = '/engineering-automation/'

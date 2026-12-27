@@ -372,6 +372,31 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
 });
 
 const deliveryProfiles = JSON.parse(fs.readFileSync(new URL('../cloudflare/markosoli-html-delivery.json', import.meta.url))).profiles;
+test('Ukrainian 2026 catalog uses zone discovery only on HTML 200 and keeps Link on 304', async () => {
+  const route = '/portfolio/2026/';
+  const profile = deliveryProfiles[route];
+  const env = {...edgeEnv, [profile.enableVar]: 'true'};
+  const source = {...data, scopedHtml: {[route]: profile},
+    html: {[route]: {...htmlItem, quality: 11, language: 'uk'}}};
+  const run = async (encoding, extra = {}, link) => {
+    const request = new Request(origin + route, {headers: {'Accept-Encoding': encoding,
+      'X-Piskor-Markosoli-Accept-Encoding': 'false:' + encoding, ...extra}});
+    Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: encoding}});
+    return handle(request, env, {}, source, {cache: new PublicDocumentCache(),
+      fetch: () => new Response('origin', {headers: {'Content-Type': 'text/html', Link: link}})});
+  };
+  const cold = await run('br');
+  assert.equal(cold.headers.get('X-Piskor-Edge-Cache'), 'MISS');
+  assert.equal(cold.headers.get('Link'), null);
+  const conditional = await run('br', {'If-None-Match': cold.headers.get('ETag')});
+  assert.equal(conditional.status, 304);
+  const discovery = conditional.headers.get('Link');
+  assert.equal(discovery.match(/rel=/g).length, 4);
+  assert.equal((await run('gzip', {}, discovery)).headers.get('Link'), null);
+  const preload = '</cover.avif>; rel=preload; as=image';
+  assert.equal((await run('gzip', {}, preload)).headers.get('Link'), preload);
+});
+
 for (const [route, profile] of Object.entries(deliveryProfiles)) {
   test(`Scoped Brotli delivery honors encoding and cache boundaries for ${route}`, async () => {
   const prefix = profile.cachePath;
@@ -421,7 +446,7 @@ for (const [route, profile] of Object.entries(deliveryProfiles)) {
   assert.equal(cache.matches, 0);
   for (const state of ['MISS', 'HIT']) {
     const response = await handle(makeRequest(route, 'br,gzip', 'br;q=0.5,gzip'), env, {}, source,
-      {cache, fetch: fallback});
+      {cache, fetch: () => assert.fail('Unexpected origin request for ' + route)});
     assert.equal(response.headers.get('X-Piskor-Edge-Cache'), state);
     assert.equal(response.headers.get('X-Piskor-Edge-TTL'), '2678400');
     assert.equal(response.headers.get('Content-Encoding'), 'br');

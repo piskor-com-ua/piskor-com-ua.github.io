@@ -20,7 +20,7 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
 
     def test_production_profiles_are_distinct_and_valid(self):
         profiles = self.load(self.config)
-        self.assertEqual(len(profiles), 61)
+        self.assertEqual(len(profiles), 62)
         self.assertEqual({p for p in profiles if '/2020/' in p}, {
             '/portfolio/2020/bartativ-house-reconstruction/',
             '/portfolio/2020/bortnianskoho-apartment/',
@@ -85,7 +85,11 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
             '/portfolio/2025/neoclassic-apartment/', '/portfolio/2025/zamartynivska-apartment/',
         })
         self.assertEqual({p for p in profiles if '/2026/' in p}, {
-            '/portfolio/2026/briukhovychi-house/', '/portfolio/2026/vienna-classic-apartment/',
+            '/portfolio/2026/', '/portfolio/2026/briukhovychi-house/', '/portfolio/2026/vienna-classic-apartment/',
+        })
+        self.assertEqual(profiles['/portfolio/2026/'], {
+            'language': 'uk', 'cachePath': '/.well-known/piskor-cache/portfolio-2026-uk.br',
+            'enableVar': 'PORTFOLIO_2026_UK_HTML_PRECOMPRESSED_ENABLED', 'maxBytes': 34000,
         })
         self.assertEqual(profiles['/en/portfolio/']['language'], 'en')
         self.assertEqual(profiles['/en/'], {
@@ -103,7 +107,8 @@ class ScopedHtmlDeliveryTest(unittest.TestCase):
     def test_invalid_profiles_and_rule_drift_are_rejected(self):
         routes = list(self.config['profiles'])
         variants = []
-        for path in ('/en', '/en/index.html', '/index.html', '/portfolio', '/portfolio/index.html', '/portfolio/2026/',
+        for path in ('/en', '/en/index.html', '/index.html', '/portfolio', '/portfolio/index.html', '/portfolio/2025/',
+                     '/portfolio/2026', '/portfolio/2026/index.html',
                      '/en/portfolio/2026/', '/en/portfolio/index.html'):
             other = copy.deepcopy(self.config)
             other['profiles'][path] = other['profiles'].pop('/en/portfolio/')

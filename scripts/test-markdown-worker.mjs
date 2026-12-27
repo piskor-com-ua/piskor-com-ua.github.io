@@ -372,10 +372,19 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
 });
 
 const deliveryProfiles = JSON.parse(fs.readFileSync(new URL('../cloudflare/markosoli-html-delivery.json', import.meta.url))).profiles;
+test('Scoped profiles use one default-off binding and fit the Worker limits', () => {
+  const {vars} = JSON.parse(fs.readFileSync(new URL('../cloudflare/wrangler.jsonc', import.meta.url)));
+  assert.equal(vars.SCOPED_HTML_ENABLED, '');
+  assert.ok(Object.keys(vars).length <= 64);
+  const flags = Object.values(deliveryProfiles).map(p => p.enableVar);
+  assert.ok(flags.every(flag => !Object.hasOwn(vars, flag)));
+  assert.ok(Buffer.byteLength(flags.join(',')) <= 5 * 1024);
+});
+
 for (const route of ['/portfolio/2026/', '/en/portfolio/2024/']) {
   test(`${route} uses zone discovery only on HTML 200 and keeps Link on 304`, async () => {
     const profile = deliveryProfiles[route];
-    const env = {...edgeEnv, [profile.enableVar]: 'true'};
+    const env = {...edgeEnv, SCOPED_HTML_ENABLED: profile.enableVar};
     const source = {...data, scopedHtml: {[route]: profile},
       html: {[route]: {...htmlItem, quality: 11, language: profile.language}}};
     const run = async (encoding, extra = {}, link) => {
@@ -403,7 +412,7 @@ for (const [route, profile] of Object.entries(deliveryProfiles)) {
   const prefix = profile.cachePath;
   const marker = 'X-Piskor-Markosoli-Accept-Encoding';
   const cache = new PublicDocumentCache();
-  const env = {...edgeEnv, [profile.enableVar]: 'true'};
+  const env = {...edgeEnv, SCOPED_HTML_ENABLED: Object.values(deliveryProfiles).map(p => p.enableVar).join(',')};
   const item = {...htmlItem, quality: 11, language: profile.language};
   const source = {...data, pages: {...data.pages, [route]: {markdown: '/agent-markdown/index.md'}},
     scopedHtml: {[route]: profile},
@@ -431,6 +440,11 @@ for (const [route, profile] of Object.entries(deliveryProfiles)) {
     [makeRequest(route, 'br', 'br', {markerPrefix: ''}), env],
     [new Request(origin + route, {headers: {'Accept-Encoding': 'br', [marker]: 'br'}}), env],
     [makeRequest(route, 'br', 'br'), edgeEnv],
+    [makeRequest(route, 'br', 'br'), {...edgeEnv, SCOPED_HTML_ENABLED: true}],
+    [makeRequest(route, 'br', 'br'), {...edgeEnv, SCOPED_HTML_ENABLED: '*'}],
+    [makeRequest(route, 'br', 'br'), {...edgeEnv, SCOPED_HTML_ENABLED: 'X' + profile.enableVar}],
+    [makeRequest(route, 'br', 'br'), {...edgeEnv, SCOPED_HTML_ENABLED:
+      Object.values(deliveryProfiles).filter(p => p !== profile).map(p => p.enableVar).join(',')}],
     [makeRequest(route, 'br', 'br', {headers: {Authorization: ''}}), env],
     [makeRequest(route, 'br', 'br', {headers: {'X-Piskor-Authorization-Present': '1'}}), env],
     [makeRequest(route, 'br', 'br', {headers: {Range: 'bytes=0-29'}}), env],
@@ -703,7 +717,7 @@ test('actual generated artifact: every generated route/mode and direct MD matche
   assert.equal(metadata.revision, manifest.revision);
   const zabavaProfile = manifest.scoped_html_delivery[htmlRoute];
   assert.equal(zabavaProfile.language, 'en');
-  const zabavaEnv = {...edgeEnv, [zabavaProfile.enableVar]: 'true', HTML_PRECOMPRESSED_DISABLED: 'true'};
+  const zabavaEnv = {...edgeEnv, SCOPED_HTML_ENABLED: zabavaProfile.enableVar, HTML_PRECOMPRESSED_DISABLED: 'true'};
   for (const method of ['GET', 'HEAD']) {
     const headers = {'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br'};
     const request = new Request(origin + htmlRoute, {method, headers});
@@ -722,7 +736,7 @@ test('actual generated artifact: every generated route/mode and direct MD matche
     const markosoliHtml = fs.readFileSync(path.join(site, markosoli, 'index.html'));
     const markosoliRelease = manifest.html_representations[markosoli];
     const workerVersion = '00000000-0000-4000-8000-000000000001';
-    const markosoliEnv = {...edgeEnv, [profile.enableVar]: 'true', PISKOR_WORKER_VERSION: {id: workerVersion}};
+    const markosoliEnv = {...edgeEnv, SCOPED_HTML_ENABLED: profile.enableVar, PISKOR_WORKER_VERSION: {id: workerVersion}};
     for (const override of [false, true]) {
       const headers = {'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br'};
       if (override) headers['Cloudflare-Workers-Version-Overrides'] = `piskor-markdown="${workerVersion}"`;

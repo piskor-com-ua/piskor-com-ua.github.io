@@ -18,7 +18,7 @@ def load_profiles(config=CONFIG):
     profiles = delivery['profiles']
     cache_paths, switches = set(), set()
     for route, item in profiles.items():
-        if (route not in {'/', '/en/', '/portfolio/', '/en/portfolio/', '/portfolio/2026/'}
+        if (route not in {'/', '/en/', '/portfolio/', '/en/portfolio/', '/portfolio/2026/', '/en/portfolio/2024/'}
                 and not re.fullmatch(r'/(?:en/)?portfolio/20\d{2}/[a-z0-9-]+/', route)):
             raise ValueError(f'Scoped HTML delivery requires an approved exact path: {route}')
         language = 'en' if route.startswith('/en/') else 'uk'

@@ -425,8 +425,12 @@ class FirstPaintTests(unittest.TestCase):
         (self.root / 'shared.css').write_text('.project-page{color:red}.future-state{color:blue}')
         navigation = Path('concept/_includes/navigation.html').read_text()
         start, branches = navigation.split('{% if page.catalog and page.year %}')
-        branches, end = branches.split('{% endif %}')
-        for branch in branches.split('{% else %}'):
+        branches, end = branches.rsplit('{% endif %}', 1)
+        annual, other = branches.rsplit('{% else %}', 1)
+        before, condition = annual.split("{% if page.permalink == '/en/portfolio/2024/' %}")
+        alternatives, after = condition.split('{% endif %}')
+        observed, immediate = alternatives.split('{% else %}')
+        for branch in (other, before + observed + after, before + immediate + after):
             script = start + branch + end
             page = self.scoped_case(script)
             inline_page_styles(self.root)

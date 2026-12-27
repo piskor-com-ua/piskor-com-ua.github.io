@@ -233,7 +233,7 @@ for page in output.rglob('*.html'):
         if relative == UK_CATALOG or relative in SCOPED_ANNUAL_CATALOGS:
             intro = html.index('class="catalog-intro"')
             assert html.index('</section>', intro) < html.index('data-consent-inline') < html.index('class="catalog-navigation"')
-        if relative == UK_CATALOG:
+        if relative in {UK_CATALOG, EN_2024}:
             hint, = (node.attrs for node in fonts)
             url = hint['href']
             assert hint['type'] == 'font/woff2' and 'crossorigin' in hint
@@ -241,14 +241,18 @@ for page in output.rglob('*.html'):
             font = b64decode(url.split(',', 1)[1], validate=True)
             digest = hashlib.sha256(font).hexdigest()[:12]
             assert font.startswith(b'wOF2')
-            assert (output / f'assets/fonts/catalog-uk-critical-{digest}.woff2').read_bytes() == font
-            assert html.index('data-portfolio-compact-preload') < html.index(url) < html.index('@font-face')
+            if relative == UK_CATALOG:
+                assert (output / f'assets/fonts/catalog-uk-critical-{digest}.woff2').read_bytes() == font
+            else:
+                assert 'new ResizeObserver(' in html and '.disconnect()' in html, relative
+            marker = 'data-portfolio-compact-preload' if relative == UK_CATALOG else 'data-catalog-cover-preload'
+            assert html.index(marker) < html.index(url) < html.index('@font-face')
         else:
             assert {urlsplit(n.attrs['href']).path for n in fonts} == (set() if compact else {
                 '/assets/fonts/roboto-light-subset.woff2', '/assets/fonts/roboto-regular-subset.woff2'})
         if relative == EN_2024 or relative in SCOPED_ANNUAL_CATALOGS:
             faces = re.findall(r'data:font/woff2;base64,([A-Za-z0-9+/=]+)', html)
-            assert len(faces) == 2 and faces[0] == faces[1], 'Share one inline Roboto subset'
+            assert len(faces) == (3 if relative == EN_2024 else 2) and len(set(faces)) == 1, 'Share one inline Roboto subset'
             assert 'data-portfolio-lazy-agent-tools' in html and 'data-catalog-en-2024-agent-loader' not in html
             for asset in RETAINED_CATALOG_ASSETS:
                 assert asset not in html and (output / asset).is_file(), asset

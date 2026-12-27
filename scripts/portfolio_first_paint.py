@@ -224,7 +224,7 @@ def _optimize_catalog(output, page, language, *, annual=False):
         css = prune_catalog_css(match[2], classes, prune_functional_ancestors=True)
         compact = compact[:match.start(2)] + css + compact[match.end(2):]
         validate_page_inline_scripts(output, page, compact)
-    if relative in {UK_CATALOG, UK_2026}:
+    if relative in {UK_CATALOG, EN_CATALOG, UK_2026}:
         # Resolve the topic links' U+2197 locally before the first layout.
         # Share the home page fallback without changing Roboto or card loading.
         # The index also has anchor and noscript rules. Only extend the shared sheet.

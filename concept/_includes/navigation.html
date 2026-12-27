@@ -22,8 +22,18 @@
       row.scrollLeft += link.left - bounds.left + (link.width - row.clientWidth) / 2;
     }
   }
-  document.addEventListener('DOMContentLoaded', revealYear);
-  addEventListener('resize', revealYear);
+{% if page.permalink == '/en/portfolio/2024/' %}  document.addEventListener('DOMContentLoaded', () => {
+    // Measure once after layout, before paint. Leave later manual scrolling alone.
+    const row = document.querySelector('.catalog-years-links');
+    if (!row || !window.ResizeObserver) return revealYear();
+    const initial = new ResizeObserver(() => {
+      initial.disconnect();
+      revealYear();
+    });
+    initial.observe(row);
+  });
+{% else %}  document.addEventListener('DOMContentLoaded', revealYear);
+{% endif %}  addEventListener('resize', revealYear);
 {% else %}  function sync() {
     for (const link of document.querySelectorAll('#app .nav a, .catalog-years a')) {
       if (location.hash && link.hash === location.hash) link.setAttribute('aria-current','location');

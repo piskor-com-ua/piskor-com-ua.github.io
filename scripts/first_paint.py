@@ -76,6 +76,7 @@ SCOPED_STYLE_CONTROLLERS = frozenset({
 NAVIGATION_SHA256 = frozenset({
     '5bc0f1e507c29c928ef8d4da46bf6bd52eff649ae735c2528a7945e1d821453f',  # hash links
     'ae95fd2f166867ac25753c68c8bc968421e0a8caa1fcf19eaac49ce801ead4a6',  # annual catalog links
+    '076e797b6be4cc816163599bf1e44f04eebeff7572e41aaf023e3567a4dd691b',  # EN 2024 initial ResizeObserver
 })
 SCOPED_CONTROLLER_SHA256 = {
     'analytics-consent.js': 'd6ab73acf6feb4033832c9e9813e12207eddbac38e34a2ae9ea0a0839b3141db',

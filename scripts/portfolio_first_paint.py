@@ -91,19 +91,25 @@ def _mobile_cover(output, html, image, *, quality, max_bytes):
     return payload
 
 
-def _preload_uk_catalog_font(output, html, font, cover_preload):
-    """Decode both weights from one data URL. Keep the file for cached catalog HTML."""
+def _preload_catalog_font(html, font, cover_preload):
+    """Start decoding the shared subset before the first layout."""
     inline = asset_data_uri('font/woff2', font)
     if html.count(inline) != 2 or not cover_preload or html.count(cover_preload) != 1:
-        raise ValueError('Expected the Ukrainian catalog cover preload and two Roboto faces')
+        raise ValueError('Expected the catalog cover preload and two Roboto faces')
+    hint = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{inline}">'
+    return html.replace(cover_preload, cover_preload + hint, 1)
+
+
+def _preload_uk_catalog_font(output, html, font, cover_preload):
+    """Keep the versioned file available to cached Ukrainian HTML."""
+    updated = _preload_catalog_font(html, font, cover_preload)
     digest = sha256(font).hexdigest()[:12]
     path = f'assets/fonts/catalog-uk-critical-{digest}.woff2'
     target = output / path
     if target.exists() and target.read_bytes() != font:
         raise ValueError('Ukrainian catalog font hash collision')
     target.write_bytes(font)
-    hint = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="{inline}">'
-    return html.replace(cover_preload, cover_preload + hint, 1)
+    return updated
 
 
 def _optimize_catalog(output, page, language, *, annual=False):
@@ -140,7 +146,8 @@ def _optimize_catalog(output, page, language, *, annual=False):
     compact_source = (f'<source type="{AVIF_TYPE}" media="{COMPACT_MEDIA}" sizes="{original["sizes"]}" '
                       f'srcset="{uri} {WIDTH}w" {COVER_MARKER}>')
     html = html.replace(source, compact_source + _replace_attribute(source, 'media', EXTERNAL_MEDIA), 1)
-    html = html.replace(preload, compact_preload + _replace_attribute(preload, 'media', EXTERNAL_MEDIA), 1)
+    external_preload = _replace_attribute(preload, 'media', EXTERNAL_MEDIA)
+    html = html.replace(preload, compact_preload + external_preload, 1)
     html = html.replace(image, _replace_attribute(image, 'decoding', 'sync'), 1)
 
     controller = (output / 'analytics-consent.js').read_text()
@@ -168,6 +175,8 @@ def _optimize_catalog(output, page, language, *, annual=False):
     html, font, _, _ = inline_critical_roboto(output, html, text, regular_characters=regular)
     if relative == UK_CATALOG:
         html = _preload_uk_catalog_font(output, html, font, compact_preload)
+    elif relative == EN_2024:
+        html = _preload_catalog_font(html, font, external_preload)
     # Both logo pictures must use the same lossless source.
     logo = f'/{LOGO}?v={sha256((output / LOGO).read_bytes()).hexdigest()[:12]}'
     if html.count(f'srcset="{logo}"') != 2:

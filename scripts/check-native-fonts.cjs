@@ -13,7 +13,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     "                  'annualInlineRoutes': ['/' + page.removesuffix('index.html') for page in ANNUAL_CATALOG_PROFILES]}))",
   ].join('\n')], { encoding: 'utf8' }));
   const sharedInlinePreloadRoutes = new Set([
-    '/portfolio/',
+    '/portfolio/', '/en/portfolio/2024/',
     '/', '/en/',
     '/engineering-automation/',
     '/en/engineering-automation/',

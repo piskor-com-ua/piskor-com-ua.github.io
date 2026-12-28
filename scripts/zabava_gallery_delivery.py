@@ -4,12 +4,12 @@ Keep responsive original pictures intact in noscript. The active images retain
 their semantics and intrinsic dimensions; only fetch-triggering URLs are deferred.
 Run after shared CSS inlining, before final page minification/Markdown generation.
 """
-from html import escape
 import hashlib
 from html.parser import HTMLParser
 from pathlib import Path
 import re
 
+from deferred_mobile_media import TRANSPARENT_PIXEL
 from first_paint import generated_root
 
 ROUTE = 'en/portfolio/2022/zabava-restaurant-sambir/index.html'
@@ -81,15 +81,13 @@ def defer_zabava_gallery(output):
                 not attrs.get('src', '').startswith('/assets/') or
                 not all(re.fullmatch(r'[1-9]\d*', attrs.get(name, '')) for name in ('width', 'height'))):
             raise ValueError('Unrecognized gallery image contract')
-        placeholder = ('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22'
-                       + attrs['width'] + '%22%20height=%22' + attrs['height'] + '%22%3E%3C/svg%3E')
 
         def defer_tag(match):
             tag = match[0]
             tag = re.sub(r'(?<![\w-])srcset=', 'data-zabava-srcset=', tag)
             if tag.startswith('<img'):
                 tag = re.sub(r'(?<![\w-])src=', 'data-zabava-src=', tag)
-                tag = tag.replace('<img', '<img src="' + escape(placeholder, quote=True) + '"', 1)
+                tag = tag.replace('<img', '<img src="' + TRANSPARENT_PIXEL + '"', 1)
             return tag
 
         active = re.sub(r'<(?:img|source)\b[^>]*>', defer_tag, original)
@@ -148,8 +146,8 @@ def validate_zabava_gallery(output, page, html):
             attrs.pop('data-zabava-gallery', None)
             if deferred:
                 if child.tag == 'img':
-                    if not attrs.pop('src', '').startswith('data:image/svg+xml,'):
-                        raise ValueError('Deferred gallery placeholder performs an external request')
+                    if attrs.pop('src', '') != TRANSPARENT_PIXEL:
+                        raise ValueError('Expected the shared transparent gallery placeholder')
                     attrs['src'] = attrs.pop('data-zabava-src', None)
                 if 'data-zabava-srcset' in attrs:
                     if 'srcset' in attrs:

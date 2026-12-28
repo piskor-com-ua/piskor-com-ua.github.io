@@ -26,7 +26,7 @@ HTML = ('<html lang="en"><head><style>' + FACES + '.arrow:after{content:"\\2197"
         '<link rel="preload" as="image" type="image/avif" media="(max-width: 700px)" imagesizes="96vw" imagesrcset="' + SET + '" data-case-cover-preload>'
         '</head><body><header><picture><source type="image/webp" srcset="/assets/responsive/piskor-logo.webp?v=abc"><img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"></picture></header>'
         '<h1>Zabava Restaurant</h1><p>A warm dining space. 2022 / 125 m² ©</p>'
-        '<figure class="project-cover"><picture><source type="image/avif" media="(max-width: 700px)" sizes="96vw" srcset="' + SET + '"><img src="/unchanged.webp"></picture></figure>'
+        '<figure class="project-cover"><picture><source type="image/avif" media="(max-width: 700px)" sizes="96vw" srcset="' + SET + '"><img src="/unchanged.webp" fetchpriority="high"></picture></figure>'
         '<script>const untouched = "private script text: Ω";</script>'
         '<footer><picture><source type="image/webp" srcset="/assets/responsive/piskor-logo.webp?v=abc"><img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"></picture></footer></body></html>')
 
@@ -128,6 +128,8 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         self.assertEqual(result.count('media="(max-width: 700px)"'), 2)
         self.assertIn('imagesizes="96vw"', result)
         self.assertIn('sizes="96vw"', result)
+        self.assertIn('<img src="/unchanged.webp" fetchpriority="high" decoding="sync">', result)
+        self.assertEqual(result.count('decoding="sync"'), 1)
         logo_hash = hashlib.sha256((self.root / LOGO).read_bytes()).hexdigest()[:12]
         logo_ref = '/' + LOGO + '?v=' + logo_hash
         png_fallback = '<img src="/assets/piskor-logo.png?v=def" alt="PISKOR Architect" width="924" height="234"'
@@ -230,6 +232,14 @@ const data = JSON.parse(process.argv[1]), body = process.argv[2];
         (self.root / 'analytics-consent.js').write_text('const copy = chooseCopy();')
         before = snapshot(self.root)
         with self.assertRaisesRegex(ValueError, 'consent'):
+            optimize_zabava_en(self.root)
+        self.assertEqual(before, snapshot(self.root))
+
+    def test_reject_conflicting_cover_hint_without_partial_rewrite(self):
+        page = self.root / ROUTE
+        page.write_text(page.read_text().replace('fetchpriority="high"', 'fetchpriority="high" decoding="async"'))
+        before = snapshot(self.root)
+        with self.assertRaisesRegex(ValueError, 'decoding hint'):
             optimize_zabava_en(self.root)
         self.assertEqual(before, snapshot(self.root))
 

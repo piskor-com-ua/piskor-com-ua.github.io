@@ -6,6 +6,7 @@ import unittest
 
 from agent_catalog import Document
 from agent_content import render
+from deferred_mobile_media import TRANSPARENT_PIXEL
 from case_minification import minify_fragment
 from zabava_gallery_delivery import ROUTE, defer_zabava_gallery, validate_zabava_gallery
 
@@ -60,7 +61,7 @@ class GalleryDeliveryTests(unittest.TestCase):
         self.assertEqual(len(active), 2)
         for picture in active:
             image = picture.find(lambda node: node.tag == 'img')[0]
-            self.assertTrue(image.attrs['src'].startswith('data:image/svg+xml,'))
+            self.assertEqual(image.attrs['src'], TRANSPARENT_PIXEL)
             self.assertEqual(image.attrs['width'], '1440')
             self.assertEqual(image.attrs['height'], '1080')
             self.assertIn(image.attrs['alt'], {'Warm dining room', 'Guest room'})
@@ -112,6 +113,8 @@ class GalleryDeliveryTests(unittest.TestCase):
         html = self.page.read_text()
         for changed in (html.replace("rootMargin: '750px 0px'", "rootMargin: '1px'"),
                         html.replace('<noscript>' + PICTURE + '</noscript>', ''),
+                        html.replace(TRANSPARENT_PIXEL, 'data:image/svg+xml,%3Csvg/%3E', 1),
+                        html.replace(TRANSPARENT_PIXEL, '/assets/a.webp', 1),
                         html.replace('alt="Warm dining room"', 'alt="Wrong room"', 1)):
             with self.subTest(changed=changed[:40]):
                 with self.assertRaises(ValueError):

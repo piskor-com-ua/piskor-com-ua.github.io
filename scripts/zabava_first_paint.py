@@ -286,8 +286,16 @@ def optimize_zabava_en(output):
     cover_match = re.search(r'(<figure\b[^>]*class="project-cover"[^>]*>\s*<picture>\s*)(<source\b[^>]*>)', html)
     if not cover_match or 'type="image/avif"' not in cover_match[2]:
         raise ValueError('Missing mobile Zabava cover source')
+    # Present the first image with its text. Keep the gallery's asynchronous decoding.
+    picture_end = html.index('</picture>', cover_match.end())
+    rest = html[cover_match.end():picture_end]
+    images = re.findall(r'<img\b[^>]*>', rest)
+    attrs = _attributes(images[0]) if len(images) == 1 else {}
+    if attrs.get('fetchpriority') != 'high' or 'decoding' in attrs:
+        raise ValueError('Expected a high-priority Zabava cover without a decoding hint')
+    rest = rest.replace(images[0], images[0][:-1] + ' decoding="sync">', 1)
     amended = _inline_smallest_candidate(cover_match[2], 'srcset', candidate)
-    html = html[:cover_match.start(2)] + amended + html[cover_match.end(2):]
+    html = html[:cover_match.start(2)] + amended + rest + html[picture_end:]
     preloads = list(re.finditer(r'<link\b[^>]*data-case-cover-preload[^>]*>', html))
     if len(preloads) != 1 or 'type="image/avif"' not in preloads[0][0]:
         raise ValueError('Expected one mobile AVIF cover preload')

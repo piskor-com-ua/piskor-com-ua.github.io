@@ -1,7 +1,7 @@
 """Reviewed, generated-artifact delivery profile for the English Zabava case.
 
 This route reuses the versioned header logo, defers the footer logo and includes
-an endpoint-exact Roboto variable subset and a real 704px AVIF candidate.
+static Roboto subsets at weights 300 and 400 and a real 704px AVIF candidate.
 The 704w encode prioritizes mobile delivery. Fine textures may be softer;
 the larger candidates and full gallery retain their original bytes.
 """
@@ -15,11 +15,9 @@ from io import BytesIO
 from pathlib import Path
 import re
 
-from fontTools import subset, varLib
-from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, SourceDescriptor
+from fontTools import subset
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
-from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageOps
 
 from case_cover_first_paint import defer_contact_masks, DESKTOP_ICON_MEDIA, FAVICON_ICO, FAVICON_PNG, LOGO, LOGO_IMAGE
@@ -106,65 +104,60 @@ def _unicode_range(codes):
     return ','.join(f'U+{a:x}' + (f'-{b:x}' if a != b else '') for a, b in runs)
 
 
-def _outline(font, name, location=None):
-    glyphs = font.getGlyphSet(location=location)
+def _outline(font, name):
+    glyphs = font.getGlyphSet()
     pen = DecomposingRecordingPen(glyphs)
     glyphs[name].draw(pen)
     return pen.value, glyphs[name].width
 
 
-def _variable_font(output, characters):
-    """Rebuild from this build's static masters; never consume an opaque cache."""
+def _static_fonts(output, characters):
+    """Subset each master directly so the browser need not instantiate variable weights."""
     masters = {weight: TTFont(output / path, recalcTimestamp=False)
                for weight, path in FONT_PATHS.items()}
-    light = masters[300]
-    if any(font.getBestCmap() != light.getBestCmap() or
-           font.getGlyphOrder() != light.getGlyphOrder() for font in masters.values()):
-        raise ValueError('Roboto masters have different coverage or glyph order')
-    designspace = DesignSpaceDocument()
-    axis = AxisDescriptor()
-    axis.name, axis.tag = 'Weight', 'wght'
-    axis.minimum = axis.default = 300
-    axis.maximum = 400
-    designspace.addAxis(axis)
-    for weight, master in masters.items():
-        source = SourceDescriptor()
-        source.name, source.location, source.font = f'Roboto-{weight}', {'Weight': weight}, master
-        designspace.addSource(source)
-    # IUP optimization can alter unrounded endpoints by fractional font units.
-    font, _, _ = varLib.build(designspace, optimize=False)
-    font.recalcTimestamp = False
-    font['head'].created, font['head'].modified = light['head'].created, light['head'].modified
-    for weight, master in masters.items():
-        if any(_outline(master, glyph) != _outline(font, glyph, {'wght': weight})
-               for glyph in master.getGlyphOrder()):
-            raise ValueError('Variable Roboto changed endpoint outlines or advances')
-        instance = instantiateVariableFont(font, {'wght': weight}, inplace=False, optimize=False)
-        if instance['hmtx'].metrics != master['hmtx'].metrics:
-            raise ValueError('Variable Roboto changed endpoint hmtx')
-        for table, fields in [('hhea', ('ascent', 'descent', 'lineGap')),
-                              ('OS/2', ('sTypoAscender', 'sTypoDescender', 'sTypoLineGap',
-                                        'usWinAscent', 'usWinDescent'))]:
-            if any(getattr(instance[table], field) != getattr(master[table], field) for field in fields):
-                raise ValueError('Variable Roboto changed vertical metrics')
-    available = set(light.getBestCmap())
+    available = set(masters[300].getBestCmap())
     critical = characters & available
     if not critical:
         raise ValueError('Empty Zabava critical font coverage')
-    options = subset.Options()
-    options.flavor = 'woff2'
-    # Global masters are already unhinted; never introduce a second hinting policy.
-    options.hinting = False
-    options.layout_features = ['*']
-    worker = subset.Subsetter(options=options)
-    worker.populate(unicodes=critical)
-    worker.subset(font)
-    if set(font.getBestCmap()) != critical or not all(tag in font for tag in ('GSUB', 'GPOS', 'GDEF')):
-        raise ValueError('Critical Roboto lost coverage or layout tables')
-    font.flavor = 'woff2'
-    data = BytesIO()
-    font.save(data)
-    return data.getvalue(), critical, available - critical
+
+    fonts = {}
+    for weight, master in masters.items():
+        if set(master.getBestCmap()) != available or master['OS/2'].usWeightClass != weight:
+            raise ValueError('Unexpected Roboto master coverage or weight')
+        # Leave the original WOFF2 available for complementary characters.
+        font = TTFont(output / FONT_PATHS[weight], recalcTimestamp=False)
+        options = subset.Options()
+        options.hinting = False
+        options.layout_features = ['*']
+        worker = subset.Subsetter(options=options)
+        worker.populate(unicodes=critical)
+        worker.subset(font)
+        font.flavor = 'woff2'
+        data = BytesIO()
+        font.save(data)
+        fonts[weight] = data.getvalue()
+        _verify_subset(master, fonts[weight], critical)
+    return fonts, critical, available - critical
+
+
+def _verify_subset(master, data, critical):
+    """Check the serialized WOFF2, including glyphs renumbered by subsetting."""
+    font = TTFont(BytesIO(data))
+    cmap, original = font.getBestCmap(), master.getBestCmap()
+    if ('fvar' in font or set(cmap) != critical or
+            not all(tag in font for tag in ('GSUB', 'GPOS', 'GDEF'))):
+        raise ValueError('Expected static Roboto with full critical coverage and layout tables')
+    for code, glyph in cmap.items():
+        source = original[code]
+        if (_outline(master, source) != _outline(font, glyph) or
+                master['hmtx'][source] != font['hmtx'][glyph]):
+            raise ValueError('Static Roboto changed outlines or metrics')
+    for table, fields in [('head', ('unitsPerEm',)),
+                          ('hhea', ('ascent', 'descent', 'lineGap')),
+                          ('OS/2', ('usWeightClass', 'sTypoAscender', 'sTypoDescender',
+                                    'sTypoLineGap', 'usWinAscent', 'usWinDescent'))]:
+        if any(getattr(font[table], field) != getattr(master[table], field) for field in fields):
+            raise ValueError('Static Roboto changed weight or vertical metrics')
 
 
 def _data_uri(kind, data):
@@ -242,19 +235,14 @@ def optimize_zabava_en(output):
         return None
     html = page.read_text()
     critical_text = _critical_characters(html, (output / 'analytics-consent.js').read_text())
-    font, critical, remaining = _variable_font(output, critical_text)
+    fonts, critical, remaining = _static_fonts(output, critical_text)
     if not remaining:
         raise ValueError('Expected complementary global Roboto coverage')
     faces = [face for face in re.findall(r'@font-face\{[^{}]*\}', html)
              if re.search(r'font-family:\s*[\'"]?Roboto(?:[\'"]?\s*;)', face)]
     if len(faces) != 2:
         raise ValueError('Expected two original Roboto faces')
-    # Fixed-weight declarations must match each complementary static face.
-    # A 300–400 range can suppress same-family Cyrillic fallback in Chromium;
-    # both declarations intentionally reuse one identical variable payload.
-    inline = ('@font-face{font-family:Roboto;src:url("' + _data_uri('font/woff2', font) +
-              '") format("woff2");font-weight:{weight};font-display:swap;unicode-range:' +
-              _unicode_range(critical) + '}')
+    # Keep the critical and complementary faces paired at each fixed CSS weight.
     weights = set()
     for face in faces:
         weight_match = re.search(r'font-weight:\s*(300|400)\s*;', face)
@@ -265,7 +253,10 @@ def optimize_zabava_en(output):
             raise ValueError('Unexpected original Roboto source')
         weights.add(weight)
         fallback = face[:-1].rstrip(';') + ';unicode-range:' + _unicode_range(remaining) + '}'
-        html = html.replace(face, inline.replace('{weight}', str(weight)) + fallback, 1)
+        inline = ('@font-face{font-family:Roboto;src:url("' + _data_uri('font/woff2', fonts[weight]) +
+                  '") format("woff2");font-weight:' + str(weight) + ';font-display:swap;unicode-range:' +
+                  _unicode_range(critical) + '}')
+        html = html.replace(face, inline + fallback, 1)
     if weights != {300, 400}:
         raise ValueError('Missing Roboto weight')
     # Remove only these fonts' preloads. The complementary faces remain demand-loaded.
@@ -314,7 +305,8 @@ def optimize_zabava_en(output):
     page.write_text(html)
     digest = lambda data: hashlib.sha256(data).hexdigest()
     return {'page': ROUTE, 'html_bytes': len(html.encode()),
-            'font_bytes': len(font), 'font_sha256': digest(font),
+            'font_bytes': sum(map(len, fonts.values())),
+            'font_sha256_by_weight': {str(weight): digest(data) for weight, data in fonts.items()},
             'critical_codepoints': sorted(critical), 'fallback_codepoints': sorted(remaining),
             'font_masters': {str(weight): digest((output / path).read_bytes()) for weight, path in FONT_PATHS.items()},
             'cover_bytes': len(cover), 'cover_sha256': digest(cover),
@@ -370,4 +362,5 @@ def finish_zabava_mobile_assets(output):
     if icons != 1:
         raise ValueError('Zabava EN is missing its original desktop icon')
     html = _combine_adjacent_styles(html)
-    page.write_text(_defer_offscreen_player(defer_contact_masks(prime_case_fonts(html))))
+    html = prime_case_fonts(html, separate_weights=True)
+    page.write_text(_defer_offscreen_player(defer_contact_masks(html)))

@@ -171,9 +171,12 @@ for page in output.rglob('*.html'):
             r'format\("woff2"\);font-weight:(300|400);font-display:swap;unicode-range:[^}]+\}', html)
         assert len(inline_roboto) == 2 and {weight for _, weight in inline_roboto} == {'300', '400'}, (
             str(page) + ': use both exact inline Roboto weights')
-        assert len({source for source, _ in inline_roboto}) == 1, str(page) + ': reuse one inline Roboto payload'
-        assert (len(font_preloads) == 1 and font_preloads[0].attrs.get('href') == inline_roboto[0][0] and
-                'crossorigin' in font_preloads[0].attrs), str(page) + ': preload exactly the inline Roboto bytes'
+        sources = list(dict.fromkeys(source for source, _ in inline_roboto))
+        separate = relative_page == 'en/portfolio/2022/zabava-restaurant-sambir/index.html'
+        assert len(sources) == (2 if separate else 1), str(page) + ': unexpected Roboto payload count'
+        assert [node.attrs.get('href') for node in font_preloads] == sources, str(page) + ': Roboto preload mismatch'
+        assert all('crossorigin' in node.attrs and node.attrs.get('type') == 'font/woff2'
+                   for node in font_preloads), str(page) + ': preload Roboto with CORS'
         for weight in ('light', 'regular'):
             assert re.search(r'/assets/fonts/roboto-' + weight + r'-subset\.woff2\?v=[a-f0-9]+', html), (
                 str(page) + ': preserve the original Roboto coverage outside the inline subset')

@@ -12,8 +12,8 @@ module.exports = async function checkNativeFonts(browser, origin) {
     "print(json.dumps({'routes': [page['route'] for page in pages],",
     "                  'annualInlineRoutes': ['/' + page.removesuffix('index.html') for page in ANNUAL_CATALOG_PROFILES]}))",
   ].join('\n')], { encoding: 'utf8' }));
+  const separateWeightRoute = '/en/portfolio/2022/zabava-restaurant-sambir/';
   const sharedInlinePreloadRoutes = new Set([
-    '/en/portfolio/2022/zabava-restaurant-sambir/',
     '/portfolio/2020/shenc-park-yavoriv/',
     '/portfolio/', '/en/portfolio/2024/',
     '/', '/en/',
@@ -124,6 +124,7 @@ module.exports = async function checkNativeFonts(browser, origin) {
     '/', '/en/',
     '/en/portfolio/',
     ...annualInlineRoutes,
+    separateWeightRoute,
     ...sharedInlinePreloadRoutes,
     '/interior-design/',
     '/en/interior-design/',
@@ -175,12 +176,14 @@ module.exports = async function checkNativeFonts(browser, origin) {
           assert.equal(critical.length, 2);
           assert.deepEqual(critical.map(face => face.weight).sort(), ['300', '400']);
           assert.ok(faces.every(face => face.display === 'swap'));
-          if (sharedInlinePreloadRoutes.has(route)) {
-            assert.equal(result.preloads.length, 1, route + ': exactly one shared inline Roboto preload is required');
-            const [preload] = result.preloads;
-            assert.equal(preload.type, 'font/woff2');
-            assert.equal(preload.crossOrigin, 'anonymous');
-            assert.ok(critical.every(face => face.inline === preload.href), route + ': preload does not match both faces');
+          if (sharedInlinePreloadRoutes.has(route) || route === separateWeightRoute) {
+            const sources = [...new Set(critical.map(face => face.inline))];
+            assert.equal(sources.length, route === separateWeightRoute ? 2 : 1, route + ': Roboto source count');
+            assert.deepEqual(result.preloads.map(preload => preload.href), sources, route + ': Roboto preload mismatch');
+            for (const preload of result.preloads) {
+              assert.equal(preload.type, 'font/woff2');
+              assert.equal(preload.crossOrigin, 'anonymous');
+            }
           } else {
             assert.deepEqual(result.preloads, [], route + ': inline font must not retain an unused preload');
           }

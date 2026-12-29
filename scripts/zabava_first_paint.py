@@ -327,6 +327,20 @@ def optimize_zabava_en(output):
 
 
 
+def _defer_offscreen_player(html):
+    """Skip layout of native media controls until the sized player approaches the viewport."""
+    # The original aspect ratio reserves the full frame even without JS or metadata.
+    # Keep the figure and caption in normal flow, including during anchor navigation.
+    style = ('<style>@media screen and (max-width:700px){'
+             '.case-video>video[loading=lazy]:not(:fullscreen):not(:focus){content-visibility:auto}}'
+             '</style>')
+    if (html.count('</head>') != 1 or style in html or
+            html.count('<figure class="case-video"><video controls playsinline loading="lazy"') != 1 or
+            '.case-video video{display:block;width:100%;height:auto;aspect-ratio:1280/704;' not in html):
+        raise ValueError('Expected one sized, lazy Zabava player with native controls')
+    return html.replace('</head>', style + '</head>', 1)
+
+
 def finish_zabava_mobile_assets(output):
     """Keep the original PNG and start Roboto decoding after the inline cover hint."""
     output = generated_root(output)
@@ -335,4 +349,4 @@ def finish_zabava_mobile_assets(output):
     html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
     if icons != 1:
         raise ValueError('Zabava EN is missing its original desktop icon')
-    page.write_text(defer_contact_masks(prime_case_fonts(html)))
+    page.write_text(_defer_offscreen_player(defer_contact_masks(prime_case_fonts(html))))

@@ -15,6 +15,7 @@ from PIL import Image
 from first_paint import subset_fonts, _critical_payload
 from zabava_first_paint import (ROUTE, COVER, LOGO, FONT_PATHS,
                                _critical_characters, _unicode_range, _defer_offscreen_player,
+                               _combine_adjacent_styles,
                                optimize_zabava_en, transform_critical_payload, _lazy_tools)
 
 CONSENT = Path('concept/analytics-consent.js').read_text()
@@ -43,6 +44,32 @@ def range_codes(text):
         start, end = int(values[0], 16), int(values[-1], 16)
         result.update(range(start, end + 1))
     return result
+
+
+class ZabavaStyleTests(unittest.TestCase):
+    @staticmethod
+    def style(css):
+        digest = hashlib.sha256(css.encode()).hexdigest()[:12]
+        return f'<style data-page-styles="{digest}">{css}</style>'
+
+    def test_preserves_order_and_rehashes_each_run(self):
+        a, b, c = 'p{color:red}', '@media screen{p{color:green}}', 'p{color:blue}'
+        sep = '<script>start()</script>'
+        source = self.style(a) + '\n' + self.style(b) + sep + self.style(c) + self.style(a)
+        html = f'<head>{source}</head><body>{source}</body>'
+        expected = self.style(a + b) + sep + self.style(c + a)
+        result = _combine_adjacent_styles(html)
+        self.assertEqual(result, f'<head>{expected}</head><body>{source}</body>')
+        self.assertEqual(_combine_adjacent_styles(result), result)
+
+    def test_keeps_stylesheet_boundaries(self):
+        block = self.style('p{color:red}')
+        for sep in ('<style media="print">p{color:black}</style>', '<link rel="alternate">',
+                    '<noscript><style>picture{display:none}</style></noscript>',
+                    self.style('@import "print.css";p{color:blue}'),
+                    self.style('@namespace svg url("urn:svg");svg|a{color:red}')):
+            html = f'<head>{block}{sep}{block}</head>'
+            self.assertEqual(_combine_adjacent_styles(html), html)
 
 
 class ZabavaPlayerTests(unittest.TestCase):

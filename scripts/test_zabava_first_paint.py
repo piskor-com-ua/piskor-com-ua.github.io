@@ -15,7 +15,7 @@ from PIL import Image
 from critical_roboto import prime_case_fonts
 from first_paint import subset_fonts, _critical_payload
 from zabava_first_paint import (ROUTE, COVER, LOGO, FONT_PATHS,
-                               _critical_characters, _unicode_range, _defer_offscreen_player,
+                               _critical_characters, _unicode_range, _mobile_rendering,
                                _combine_adjacent_styles,
                                optimize_zabava_en, transform_critical_payload, _lazy_tools)
 
@@ -73,7 +73,7 @@ class ZabavaStyleTests(unittest.TestCase):
             self.assertEqual(_combine_adjacent_styles(html), html)
 
 
-class ZabavaPlayerTests(unittest.TestCase):
+class ZabavaMobileRenderingTests(unittest.TestCase):
     html = ('<head><style>.case-video video{display:block;width:100%;height:auto;'
             'aspect-ratio:1280/704;object-fit:contain}</style></head>'
             '<body><figure class="case-video"><video controls playsinline loading="lazy" '
@@ -81,18 +81,31 @@ class ZabavaPlayerTests(unittest.TestCase):
             '<source src="film.mp4" type="video/mp4"></video>'
             '<figcaption>Lighting</figcaption></figure></body>')
 
-    def test_only_mobile_player_rendering_changes(self):
-        result = _defer_offscreen_player(self.html)
+    def test_player_keeps_native_controls_and_mobile_scope(self):
+        result = _mobile_rendering(self.html)
         self.assertEqual(result.split('</head>')[1], self.html.split('</head>')[1])
         self.assertIn('@media screen and (max-width:700px){.case-video>video[loading=lazy]'
                       ':not(:fullscreen):not(:focus){content-visibility:auto}', result)
 
+    def test_diagonal_arrows_keep_the_story_link_unchanged(self):
+        rule = ('.analytics-consent__copy a,.gallery-grid button::after,.contact-phone,'
+                '.footer-project-links a,.header-call'
+                '{font-family:Roboto,"DejaVu Sans",PiskorArrow,Arial,sans-serif}')
+        result = _mobile_rendering(self.html)
+        self.assertEqual(result.count(rule), 1)
+        styles = re.findall(r'<style>(.*?)</style>', result)
+        self.assertEqual(len(styles), 2)
+        self.assertTrue(styles[-1].startswith('@media screen and (max-width:700px){'))
+        self.assertTrue(styles[-1].endswith(rule + '}'))
+        self.assertNotIn('.text-link', styles[-1])
+        self.assertNotIn('url(', styles[-1])
+
     def test_rejects_changed_or_duplicate_player_contract(self):
-        for html in (_defer_offscreen_player(self.html), self.html.replace(' controls', ''),
+        for html in (_mobile_rendering(self.html), self.html.replace(' controls', ''),
                      self.html.replace('lazy', 'eager'), self.html.replace('1280/704', 'auto'),
                      self.html + self.html.split('</head>')[1]):
             with self.subTest(html=html), self.assertRaisesRegex(ValueError, 'Zabava player'):
-                _defer_offscreen_player(html)
+                _mobile_rendering(html)
 
 
 class ZabavaFirstPaintTests(unittest.TestCase):

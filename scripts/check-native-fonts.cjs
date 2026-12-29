@@ -169,6 +169,20 @@ module.exports = async function checkNativeFonts(browser, origin) {
               crossOrigin: link.crossOrigin })),
         }));
         assert.ok(result.family.includes('Roboto'), route + ': original font family changed');
+        if (route === separateWeightRoute) {
+          const arrows = await page.evaluate(() => {
+            const links = '.analytics-consent__copy a, .contact-phone, .footer-project-links a, .header-call';
+            const diagonal = [...document.querySelectorAll(links)].map(a => getComputedStyle(a).fontFamily);
+            const gallery = [...document.querySelectorAll('.gallery-grid button')].map(button =>
+              getComputedStyle(button, '::after').fontFamily);
+            const down = document.querySelector('.text-link[href="#project-story"] span');
+            return { diagonal, gallery, down: getComputedStyle(down).fontFamily };
+          });
+          const expected = width <= 700 ? 'Roboto, "DejaVu Sans", PiskorArrow, Arial, sans-serif' : result.family;
+          assert.ok(arrows.diagonal.length && arrows.gallery.length, route + ': missing arrow samples');
+          for (const family of [...arrows.diagonal, ...arrows.gallery]) assert.equal(family, expected, route);
+          assert.equal(arrows.down, result.family, route + ': story arrow must inherit the original font order');
+        }
         if (inlineRoutes.has(route)) {
           const faces = result.faces.filter(face => face.family.replace(/["']/g, '') === 'Roboto');
           assert.equal(faces.length, 4, route + ': original complementary faces missing');

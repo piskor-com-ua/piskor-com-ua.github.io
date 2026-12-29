@@ -339,14 +339,20 @@ def _combine_adjacent_styles(html):
     return re.sub(block + r'(?:\s*' + block + ')+', combine, head) + end + rest
 
 
-def _defer_offscreen_player(html):
-    """Skip layout of native media controls until the sized player approaches the viewport."""
+def _mobile_rendering(html):
+    """Keep mobile rendering rules local to this case and its existing media query."""
+    # The diagonal arrow isn't in Roboto. Use the same local faces as the
+    # messengers before checking Arial, which remains a fallback. The story
+    # link uses a different glyph (U+2193) and must keep its original stack.
+    arrow_links = ('.analytics-consent__copy a,.gallery-grid button::after,.contact-phone,'
+                   '.footer-project-links a,.header-call'
+                   '{font-family:Roboto,"DejaVu Sans",PiskorArrow,Arial,sans-serif}')
     # The original aspect ratio reserves the full frame even without JS or metadata.
     # Keep the figure and caption in normal flow, including during anchor navigation.
     style = ('<style>@media screen and (max-width:700px){'
-             '.case-video>video[loading=lazy]:not(:fullscreen):not(:focus){content-visibility:auto}}'
-             '</style>')
-    if (html.count('</head>') != 1 or style in html or
+             '.case-video>video[loading=lazy]:not(:fullscreen):not(:focus){content-visibility:auto}'
+             + arrow_links + '}</style>')
+    if (html.count('</head>') != 1 or arrow_links in html or
             html.count('<figure class="case-video"><video controls playsinline loading="lazy"') != 1 or
             '.case-video video{display:block;width:100%;height:auto;aspect-ratio:1280/704;' not in html):
         raise ValueError('Expected one sized, lazy Zabava player with native controls')
@@ -363,4 +369,4 @@ def finish_zabava_mobile_assets(output):
         raise ValueError('Zabava EN is missing its original desktop icon')
     html = _combine_adjacent_styles(html)
     html = prime_case_fonts(html, separate_weights=True)
-    page.write_text(_defer_offscreen_player(defer_contact_masks(html)))
+    page.write_text(_mobile_rendering(defer_contact_masks(html)))

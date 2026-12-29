@@ -101,7 +101,7 @@ def _selectors(tokens):
     return selectors
 
 
-def _possible(tokens, classes, prune_functional_ancestors=False):
+def _possible(tokens, classes, prune_functional_ancestors=False, prune_numbered_children=False):
     # Default output preserves every functional selector. The reviewed opt-in
     # may only rule out mandatory classes outside known logical functions.
     def uncertain(items):
@@ -110,6 +110,11 @@ def _possible(tokens, classes, prune_functional_ancestors=False):
                     token.type == 'literal' and token.value == '&'):
                 return True
             if token.type == 'function':
+                # A literal position cannot supply a missing outer class. Leave
+                # An+B expressions, "of" lists and malformed arguments alone.
+                if (prune_numbered_children and token.lower_name == 'nth-child'
+                        and re.fullmatch(r'\s*[1-9][0-9]*\s*', tinycss2.serialize(token.arguments))):
+                    continue
                 if (not prune_functional_ancestors or
                         token.lower_name not in {'is', 'where', 'not', 'has'} or
                         uncertain(token.arguments)):
@@ -133,13 +138,14 @@ def _possible(tokens, classes, prune_functional_ancestors=False):
                for name in required)
 
 
-def prune_catalog_css(css, classes, *, prune_functional_ancestors=False):
+def prune_catalog_css(css, classes, *, prune_functional_ancestors=False, prune_numbered_children=False):
     """Preserve source order/declarations; only remove impossible selector arms.
 
     This does not test current visibility or browser state. A class retained in
     any catalog or script keeps all of its hover/focus/pseudo-element rules.
     Optional functional-ancestor pruning tests only outer mandatory classes;
-    function arguments never supply required classes.
+    function arguments never supply required classes. With both flags enabled,
+    the same check also permits a literal positive :nth-child position.
     """
     if classes is None:
         return css
@@ -154,7 +160,7 @@ def prune_catalog_css(css, classes, *, prune_functional_ancestors=False):
                     continue
                 selectors = _selectors(rule.prelude)
                 kept = [tokens for tokens in selectors
-                        if _possible(tokens, classes, prune_functional_ancestors)]
+                        if _possible(tokens, classes, prune_functional_ancestors, prune_numbered_children)]
                 if len(kept) == len(selectors):
                     result.append(tinycss2.serialize([rule]))
                 elif kept:

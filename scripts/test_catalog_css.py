@@ -7,6 +7,19 @@ from first_paint import inline_catalog_styles
 
 
 class CatalogCssTests(unittest.TestCase):
+    def test_numbered_child_pruning_only_uses_mandatory_outer_classes(self):
+        impossible = '.other:nth-child(3) img'
+        keep = ('.current img:nth-child(2)', '.other:nth-child(2n + 1)',
+                '.other:nth-child(2 of .item)', '.other:nth-child(3):unknown(1)',
+                '.current:not(.other:nth-child(2))')
+        css = ','.join([impossible, *keep]) + '{color:red}'
+        self.assertEqual(prune_catalog_css(css, {'current'}, prune_functional_ancestors=True), css)
+        result = prune_catalog_css(css, {'current'}, prune_functional_ancestors=True,
+                                   prune_numbered_children=True)
+        self.assertEqual(result, ','.join(keep) + '{color:red}')
+        self.assertEqual(prune_catalog_css(css, None, prune_functional_ancestors=True,
+                                           prune_numbered_children=True), css)
+
     def test_only_impossible_selector_arms_are_removed_without_cascade_changes(self):
         css = ('/* shared */@font-face{font-family:Roboto;src:url(font.woff2)}'
                ':root{--gap:28px}*{box-sizing:border-box}'

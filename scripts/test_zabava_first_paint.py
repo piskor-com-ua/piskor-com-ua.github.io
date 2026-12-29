@@ -12,6 +12,7 @@ import unittest
 from fontTools.ttLib import TTFont
 from PIL import Image
 
+from critical_roboto import prime_case_fonts
 from first_paint import subset_fonts, _critical_payload
 from zabava_first_paint import (ROUTE, COVER, LOGO, FONT_PATHS,
                                _critical_characters, _unicode_range, _defer_offscreen_player,
@@ -148,22 +149,26 @@ class ZabavaFirstPaintTests(unittest.TestCase):
         self.assertNotIn('href="/assets/fonts/roboto-light-subset.woff2"', result)
         font_uris = re.findall(r'data:font/woff2;base64,([A-Za-z0-9+/=]+)', result)
         self.assertEqual(len(font_uris), 2)
-        self.assertEqual(font_uris[0], font_uris[1])
-        font_uri = font_uris[0]
+        self.assertNotEqual(font_uris[0], font_uris[1])
         inline_faces = [face for face in re.findall(r'@font-face\{[^}]*\}', result) if 'data:font/' in face]
         self.assertEqual([int(re.search(r'font-weight:(300|400);', face)[1]) for face in inline_faces], [300, 400])
-        font = TTFont(BytesIO(base64.b64decode(font_uri)))
         critical = set(report['critical_codepoints'])
         remaining = set(report['fallback_codepoints'])
         global_codes = set(TTFont(self.root / FONT_PATHS[300]).getBestCmap())
-        self.assertEqual(critical, set(font.getBestCmap()))
+        for weight, uri in zip((300, 400), font_uris):
+            data = base64.b64decode(uri, validate=True)
+            self.assertEqual(hashlib.sha256(data).hexdigest(), report['font_sha256_by_weight'][str(weight)])
+            font = TTFont(BytesIO(data))
+            self.assertEqual(font['OS/2'].usWeightClass, weight)
+            self.assertEqual(critical, set(font.getBestCmap()))
+            self.assertTrue({'GSUB', 'GPOS', 'GDEF'}.issubset(font.keys()))
+            self.assertFalse({'fvar', 'HVAR', 'gvar'}.intersection(font.keys()))
         self.assertEqual(global_codes, critical | remaining)
         self.assertFalse(critical & remaining)
         self.assertTrue(set(map(ord, 'ZabavaYourprivacychoices0123456789')).issubset(critical))
         self.assertNotIn(ord('Ω'), critical)
         self.assertIn(ord(':'), critical)  # Native video controls display 0:00.
         self.assertIn(ord('Ї'), remaining)
-        self.assertTrue({'GSUB', 'GPOS', 'GDEF', 'gvar', 'HVAR'}.issubset(font.keys()))
         ranges = re.findall(r'unicode-range:([^}]+)', result)
         self.assertEqual([range_codes(value) for value in ranges], [critical, remaining, critical, remaining])
         candidates = re.findall(r'data:image/avif;base64,([A-Za-z0-9+/=]+) 704w', result)
@@ -276,6 +281,30 @@ const data = JSON.parse(process.argv[1]), body = process.argv[2];
         with self.assertRaisesRegex(ValueError, 'Unreviewed'):
             transform_critical_payload(self.root, payload)
 
+
+    def test_only_scoped_profile_preloads_two_static_weights(self):
+        html = ('<head><link data-case-cover-preload><style>' + ''.join(
+            f'@font-face{{font-family:Roboto;src:url("data:font/woff2;base64,{weight}=") '
+            f'format("woff2");font-weight:{weight};}}' for weight in (300, 400)
+        ) + '</style></head>')
+        with self.assertRaises(ValueError):
+            prime_case_fonts(html)
+        primed = prime_case_fonts(html, separate_weights=True)
+        self.assertEqual(re.findall(r'as="font"[^>]*href="([^"]+)"', primed),
+                         ['data:font/woff2;base64,300=', 'data:font/woff2;base64,400='])
+        self.assertLess(primed.index('data-case-cover-preload'), primed.index('as="font"'))
+        self.assertLess(primed.rindex('as="font"'), primed.index('@font-face'))
+        with self.assertRaises(ValueError):
+            prime_case_fonts(primed, separate_weights=True)
+        with self.assertRaises(ValueError):
+            prime_case_fonts(html.replace('400=', '300='), separate_weights=True)
+
+    def test_swapped_masters_fail_before_writing_html(self):
+        shutil.copyfile(self.root / FONT_PATHS[300], self.root / FONT_PATHS[400])
+        before = snapshot(self.root)
+        with self.assertRaisesRegex(ValueError, 'weight'):
+            optimize_zabava_en(self.root)
+        self.assertEqual(before, snapshot(self.root))
 
     def test_unknown_consent_fails_before_any_output_write(self):
         (self.root / 'analytics-consent.js').write_text('const copy = chooseCopy();')

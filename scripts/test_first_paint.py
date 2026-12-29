@@ -421,6 +421,40 @@ class FirstPaintTests(unittest.TestCase):
         self.assertIn(':is(.future,a){color:inherit}', result)
         self.assertNotIn('.other-case', result)
 
+    def test_zabava_style_scope_ignores_data_and_read_only_tool_descriptions(self):
+        # "systems" occurs in the agent tool description but is a homepage class.
+        tools = Path('concept/agent-tools.js').read_text()
+        self.assertIn('systems', tools.split())
+        css = ('.systems{color:red}.portfolio{color:green}'
+               '.irrelevant figure:nth-child(2) img{object-position:center}'
+               '.project-page figure:nth-child(2) img{object-position:top}')
+        (self.root / 'shared.css').write_text(css)
+        scripts = '<script type="application/ld+json">{"name":"portfolio"}</script>'
+        for name in ('agent-tools.js', 'portfolio.js', 'url-compat.js'):
+            data = (Path('concept') / name).read_bytes()
+            (self.root / name).write_bytes(data)
+            scripts += f'<script src="/{name}?v={hashlib.sha256(data).hexdigest()[:12]}" defer></script>'
+        for inline in (False, True):
+            with self.subTest(inline=inline):
+                page = self.scoped_case(scripts)
+                if inline:
+                    inline_page_critical_scripts(self.root)
+                inline_page_styles(self.root)
+                self.assertNotIn('.systems{', page.read_text())
+                self.assertNotIn('.portfolio{', page.read_text())
+                self.assertNotIn('.irrelevant ', page.read_text())
+                self.assertIn('.project-page figure:nth-child(2)', page.read_text())
+                self.assertIn('{"name":"portfolio"}', page.read_text())
+
+        page = self.scoped_case(scripts)
+        page.write_text(page.read_text().replace('<main ', '<main class="portfolio systems" '))
+        inline_page_styles(self.root)
+        self.assertIn('.systems{color:red}.portfolio{color:green}', page.read_text())
+
+        other = self.scoped_case(scripts, route='portfolio/2020/shenc-park-yavoriv/index.html')
+        inline_page_styles(self.root)
+        self.assertIn(css, other.read_text())
+
     def test_reviewed_navigation_allows_scoping_only_for_exact_script(self):
         (self.root / 'shared.css').write_text('.project-page{color:red}.future-state{color:blue}')
         navigation = Path('concept/_includes/navigation.html').read_text()

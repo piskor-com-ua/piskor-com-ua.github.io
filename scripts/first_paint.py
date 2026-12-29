@@ -12,7 +12,7 @@ from interior_consent import (COMMERCIAL_INTERIOR_PAGES, HERO_CONSENT_SLOT, HERO
                               INTERIOR_LANDING_PAGES, interior_consent)
 from private_house_first_paint import ROUTES as HOUSE_LANDING_PAGES
 from case_minification import REVIEWED_CASES
-from catalog_css import catalog_classes, prune_catalog_css
+from catalog_css import WORDS, catalog_classes, prune_catalog_css
 
 
 FONT_NAMES = ('roboto-light', 'roboto-regular')
@@ -39,9 +39,10 @@ SCOPED_ANNUAL_CATALOGS = frozenset({
     'portfolio/2025/index.html',
     'portfolio/2026/index.html',
 })
+ZABAVA_EN = 'en/portfolio/2022/zabava-restaurant-sambir/index.html'
 EARLY_CASE_CONSENT = frozenset({
     'en/portfolio/2022/shingle-house-pidriasne/index.html',
-    'en/portfolio/2022/zabava-restaurant-sambir/index.html',
+    ZABAVA_EN,
 })
 # The performance-maintenance contract approves the 39-route mobile target
 # cohort as a bounded optimization scope. Catalogs and legacy redirect aliases
@@ -63,7 +64,7 @@ PAGE_STYLE_SCOPES = REVIEWED_CASES | frozenset({
     'portfolio/2020/shenc-park-yavoriv/index.html',
     'portfolio/2026/roksoliany-apartment/index.html',
     'portfolio/2026/gloss-nail-bar-lviv/index.html',
-    'en/portfolio/2022/zabava-restaurant-sambir/index.html',
+    ZABAVA_EN,
     'en/portfolio/2026/gloss-nail-bar-lviv/index.html',
     'engineering-automation/index.html',
     'en/engineering-automation/index.html',
@@ -102,6 +103,12 @@ def _scoped_style_classes(output, page):
     """
     from html.parser import HTMLParser
 
+    # Keep real markup and the vocabulary of every DOM-writing controller.
+    # JSON-LD, navigation and the reviewed read-only tools do not add classes.
+    # The word "systems" in a tool description otherwise pulls in home panel CSS.
+    narrow = page.relative_to(output).as_posix() == ZABAVA_EN
+    tokens = set()
+
     class Scripts(HTMLParser):
         def __init__(self):
             super().__init__()
@@ -109,6 +116,8 @@ def _scoped_style_classes(output, page):
             self.current = None
 
         def handle_starttag(self, tag, attrs):
+            if narrow:
+                tokens.update((dict(attrs).get('class') or '').split())
             if tag == 'script':
                 self.current = (dict(attrs), [])
 
@@ -136,8 +145,11 @@ def _scoped_style_classes(output, page):
             if (url.scheme or url.netloc or url.path not in
                     {'/' + name for name in allowed_controllers}):
                 return None
-            if not _reviewed_style_controller(output, url.path.lstrip('/')):
+            name = url.path.lstrip('/')
+            if not _reviewed_style_controller(output, name):
                 return None
+            if narrow and name != 'agent-tools.js':
+                tokens.update(WORDS.findall((output / name).read_text()))
             continue
         if attrs.get('type', '').lower() in {'application/json', 'application/ld+json'}:
             continue
@@ -169,7 +181,11 @@ def _scoped_style_classes(output, page):
                         + '\n}, { once: true });')
         if expected is None or body.strip() != expected.strip():
             return None
-    return catalog_classes(output, [page])
+        if narrow and name != 'agent-tools.js':
+            tokens.update(WORDS.findall(body))
+    # Retain the general safety checks for escaped words and dynamic classes.
+    classes = catalog_classes(output, [page])
+    return tokens if narrow and classes is not None else classes
 
 
 def generated_root(output):
@@ -378,7 +394,8 @@ def inline_page_styles(output):
             key = (scope, target)
             if key not in cache:
                 css = prune_catalog_css(target.read_text(), classes,
-                                        prune_functional_ancestors=page in scoped_classes)
+                                        prune_functional_ancestors=page in scoped_classes,
+                                        prune_numbered_children=page.relative_to(output).as_posix() == ZABAVA_EN)
                 def absolute_url(found):
                     quote, resource = found[1], found[2]
                     return 'url(' + quote + urljoin(parsed.path, resource) + quote + ')'

@@ -327,6 +327,26 @@ def optimize_zabava_en(output):
 
 
 
+def _combine_adjacent_styles(html):
+    """Reduce stylesheet setup without moving rules across other head elements."""
+    head, end, rest = html.partition('</head>')
+    if not end:
+        raise ValueError('Expected a closed Zabava head')
+    block = r'<style data-page-styles="[0-9a-f]{12}">[^<]*</style>'
+
+    def combine(match):
+        parts = re.findall(r'>([^<]*)</style>', match[0])
+        # These at-rules depend on being at the start of a stylesheet or on its scope.
+        if any(re.search(r'@(charset|import|namespace)\b', css, re.I) or
+               not css.rstrip().endswith('}') for css in parts):
+            return match[0]
+        css = ''.join(parts)
+        digest = hashlib.sha256(css.encode()).hexdigest()[:12]
+        return f'<style data-page-styles="{digest}">{css}</style>'
+
+    return re.sub(block + r'(?:\s*' + block + ')+', combine, head) + end + rest
+
+
 def _defer_offscreen_player(html):
     """Skip layout of native media controls until the sized player approaches the viewport."""
     # The original aspect ratio reserves the full frame even without JS or metadata.
@@ -349,4 +369,5 @@ def finish_zabava_mobile_assets(output):
     html, icons = FAVICON_ICO.subn(lambda tag: f'{tag[1]} media="{DESKTOP_ICON_MEDIA}">', html)
     if icons != 1:
         raise ValueError('Zabava EN is missing its original desktop icon')
+    html = _combine_adjacent_styles(html)
     page.write_text(_defer_offscreen_player(defer_contact_masks(prime_case_fonts(html))))

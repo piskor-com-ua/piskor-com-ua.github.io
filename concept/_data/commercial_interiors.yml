@@ -250,6 +250,8 @@ en:
   related_title: More projects and related services
   related_intro: Explore a bakery shop, another restaurant or the full PISKOR portfolio. For a property that needs lighting controls or coordination across building systems, see our engineering automation service.
   related:
+    - route: /portfolio/2021/vasha-terasa-showroom/#team-workspace-greenery
+      label: Team office at the Vasha Terasa showroom
     - route: /portfolio/2020/zhyvyi-khlib-bakery-lviv/
       label: Zhyvyi Khlib bakery shop
     - route: /portfolio/2022/zabava-restaurant-sambir/

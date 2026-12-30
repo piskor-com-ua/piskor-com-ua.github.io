@@ -299,8 +299,14 @@
       ]
     },
     "projects": {
-      "title": "Two apartment projects in Lviv",
+      "title": "Apartment designs in Lviv",
       "items": [
+        {
+          "title": "A glass partition in a 37 m² flat",
+          "text": "The kitchen, dining table and sofa sit beside two windows. A glass partition separates the bedroom while letting daylight reach it from the living area.",
+          "label": "Explore the compact loft",
+          "url": "/en/portfolio/2020/green-accent-loft-apartment/"
+        },
         {
           "title": "A 98 m² apartment with a home office",
           "text": "We placed the study and bedroom away from the kitchen, dining and living areas to give the owners a quiet place to work. A dressing room and fitted cabinets provide storage.",
@@ -312,6 +318,12 @@
           "text": "The open staircase frames the dining area and connects the two floors. In one of the bedrooms, lighting in the alcove and along the shelves gives the room a softer evening glow.",
           "label": "Explore the loft interior",
           "url": "/en/portfolio/2021/two-level-loft-lviv/"
+        },
+        {
+          "title": "A library in a 164 m² apartment",
+          "text": "In this two-bedroom apartment, a separate room doubles as a study and library. The desk sits in the centre of the room, with dedicated lighting along the bookshelves.",
+          "label": "View the apartment on Gogol Street",
+          "url": "/en/portfolio/2025/gogolya-apartment/"
         }
       ]
     },

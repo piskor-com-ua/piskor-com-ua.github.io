@@ -22,7 +22,7 @@
 {% endfor %}</div>
 <aside class="scenario-note"><div><p class="eyebrow">{% if en %}Automation in use{% else %}Сценарій автоматизації{% endif %}</p><h3>{{ chapter.scenario }}</h3></div><p>{{ chapter.automation }}</p></aside>
 </section>{% endfor %}</div>
-<section class="case-outcome" id="design-result"><p class="eyebrow">{% if en %}The result{% else %}Результат{% endif %}</p><h2>{{ story.outcome_title }}</h2><p>{{ story.outcome }}</p></section>
+<section class="case-outcome" id="design-result"><p class="eyebrow">{% if en %}The result{% else %}Результат{% endif %}</p><h2>{{ story.outcome_title }}</h2><p>{{ story.outcome }}{% include project-links.html %}</p></section>
 <section class="project-faq" id="smart-home-systems" aria-labelledby="smart-home-heading">
 <h2 id="smart-home-heading">{% if en %}About this project{% else %}Про цей проєкт{% endif %}</h2>
 {% if en %}

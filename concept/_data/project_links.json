@@ -1,0 +1,368 @@
+{
+  "services": {
+    "apartments": {
+      "path": "interior-design/#lviv-projects",
+      "uk": "Порівняти інші проєкти квартир у Львові",
+      "en": "Compare apartment designs in Lviv"
+    },
+    "home": {
+      "path": "interior-design/#residential-design-decisions",
+      "uk": "Планування й освітлення житла",
+      "en": "Home layouts and lighting"
+    },
+    "loft": {
+      "path": "interior-design/#design-scope",
+      "uk": "Що входить у дизайн-проєкт квартири",
+      "en": "What’s included in an apartment design"
+    },
+    "architecture": {
+      "path": "private-house-architecture/#projects",
+      "uk": "Порівняти проєкти приватних будинків",
+      "en": "Compare private house designs"
+    },
+    "commercial": {
+      "path": "commercial-interiors/#projects",
+      "uk": "Інші комерційні інтер’єри",
+      "en": "Explore more commercial interiors"
+    },
+    "business": {
+      "path": "commercial-interiors/#business-types",
+      "uk": "Дизайн офісів і шоурумів",
+      "en": "Office and showroom design"
+    },
+    "scope": {
+      "path": "commercial-interiors/#design-scope",
+      "uk": "Що входить у проєкт комерційного інтер’єру",
+      "en": "What a commercial design project includes"
+    }
+  },
+  "projects": {
+    "vienna-classic-apartment": {
+      "uk": "Класичний інтер’єр у Відні, 159 м²",
+      "en": "Classic Vienna apartment, 159 m²",
+      "peers": [
+        "gogolya-apartment"
+      ]
+    },
+    "roksoliany-apartment": {
+      "uk": "Світла кухня на Роксоляни",
+      "en": "A light kitchen on Roksoliany Street",
+      "peers": [
+        "stavova-apartment"
+      ],
+      "service": "apartments"
+    },
+    "gloss-nail-bar-lviv": {
+      "service": "scope"
+    },
+    "briukhovychi-house": {
+      "uk": "Дім із wellness-зоною у Брюховичах",
+      "en": "A home with a wellness area in Briukhovychi",
+      "peers": [
+        "vesteros-house",
+        "turquoise-home-briukhovychi"
+      ],
+      "service": "home"
+    },
+    "zamartynivska-apartment": {
+      "uk": "Світла квартира на Замарстинівській, 74 м²",
+      "en": "A light-filled 74 m² flat on Zamartynivska",
+      "peers": [
+        "zamartynivska-40-apartment"
+      ],
+      "service": "apartments"
+    },
+    "vesteros-house": {
+      "uk": "Wellness-рівень у будинку в Грушеві",
+      "en": "A wellness floor in Hrushiv",
+      "peers": [
+        "briukhovychi-house"
+      ],
+      "service": "home"
+    },
+    "neoclassic-apartment": {
+      "uk": "Світла класика у Львові, 96 м²",
+      "en": "Classic interiors in Lviv, 96 m²",
+      "peers": [
+        "light-classic-apartment-briukhovychi"
+      ],
+      "service": "apartments"
+    },
+    "lviv-apartment": {
+      "uk": "Квартира з кабінетом, 98 м²",
+      "en": "A 98 m² flat with a study",
+      "peers": [
+        "avalon-holiday-apartment"
+      ]
+    },
+    "gogolya-apartment": {
+      "uk": "Квартира з бібліотекою на Гоголя, 164 м²",
+      "en": "A 164 m² flat with a library on Gogol Street",
+      "peers": [
+        "vienna-classic-apartment"
+      ],
+      "service": "apartments"
+    },
+    "franka-apartment": {
+      "uk": "Синя кухня на Франка",
+      "en": "A blue kitchen on Franka Street",
+      "peers": [
+        "aurum-blue-apartment-lviv"
+      ],
+      "service": "apartments"
+    },
+    "continental-apartment": {
+      "uk": "Дерево й теракота в «Континенталі»",
+      "en": "Wood and terracotta at Continental",
+      "peers": [
+        "apartment-shevchenka-lviv"
+      ],
+      "service": "apartments"
+    },
+    "stavova-apartment": {
+      "uk": "Кухня та їдальня на Ставовій, 77 м²",
+      "en": "Kitchen and dining area on Stavova, 77 m²",
+      "peers": [
+        "roksoliany-apartment"
+      ],
+      "service": "apartments"
+    },
+    "rosa-store": {
+      "uk": "Торгові острови в магазині ROSA",
+      "en": "Display islands at ROSA",
+      "peers": [
+        "markosoli-store"
+      ],
+      "service": "commercial"
+    },
+    "markosoli-vault-store": {
+      "service": "commercial"
+    },
+    "markosoli-store": {
+      "uk": "Вітрини магазину MarkoSoli, 27 м²",
+      "en": "Window displays at MarkoSoli, 27 m²",
+      "peers": [
+        "rosa-store"
+      ],
+      "service": "commercial"
+    },
+    "fitme-fitness-club": {
+      "service": "scope"
+    },
+    "domazhyr-house": {
+      "service": "architecture"
+    },
+    "zamartynivska-40-apartment": {
+      "uk": "Квартира на Замарстинівській, 78 м²",
+      "en": "A 78 m² flat on Zamartynivska",
+      "peers": [
+        "zamartynivska-apartment"
+      ],
+      "service": "apartments"
+    },
+    "two-storey-house-briukhovychi": {
+      "service": "home"
+    },
+    "troyanda-zhytomyr": {
+      "uk": "«Троянда» у Житомирі, 290 м²",
+      "en": "Troyanda in Zhytomyr, 290 m²",
+      "peers": [
+        "troyanda"
+      ],
+      "service": "commercial"
+    },
+    "troyanda": {
+      "uk": "«Троянда» у Вінниці, 62 м²",
+      "en": "Troyanda in Vinnytsia, 62 m²",
+      "peers": [
+        "troyanda-zhytomyr",
+        "dolce-flower-lviv"
+      ],
+      "service": "commercial"
+    },
+    "nevelychuka": {
+      "uk": "Дім із мансардою у Брюховичах",
+      "en": "A house with an attic in Briukhovychi",
+      "peers": [
+        "family-house-solonka"
+      ],
+      "service": "home"
+    },
+    "coffee-power-lviv": {
+      "uk": "Кав’ярня у Львові, 42 м²",
+      "en": "Coffee Power café, 42 m²",
+      "peers": [
+        "zhyvyi-khlib-bakery-lviv"
+      ],
+      "service": "commercial"
+    },
+    "avalon-holiday-apartment": {
+      "uk": "Кабінет в Avalon Holiday, 71 м²",
+      "en": "A study at Avalon Holiday, 71 m²",
+      "peers": [
+        "lviv-apartment"
+      ],
+      "service": "apartments"
+    },
+    "avalon-flex-apartment": {
+      "uk": "Дитяча кімната в Avalon Flex",
+      "en": "A child’s room at Avalon Flex",
+      "peers": [
+        "bortnianskoho-apartment"
+      ],
+      "service": "apartments"
+    },
+    "apartment-shevchenka-lviv": {
+      "uk": "Вбудовані шафи на Шевченка, 72 м²",
+      "en": "Built-in storage on Shevchenka, 72 m²",
+      "peers": [
+        "continental-apartment"
+      ],
+      "service": "apartments"
+    },
+    "zabava-restaurant-sambir": {
+      "uk": "Зали й бар ресторану «Забава»",
+      "en": "Dining rooms and bar at Zabava",
+      "peers": [
+        "marko-luxe-restaurant-lviv"
+      ],
+      "service": "commercial"
+    },
+    "shingle-house-pidriasne": {
+      "uk": "Садові дворики в Підрясному",
+      "en": "Garden courtyards in Pidriasne",
+      "peers": [
+        "pine-house-soluky"
+      ],
+      "service": "architecture"
+    },
+    "vasha-terasa-showroom": {
+      "service": "business"
+    },
+    "turquoise-home-briukhovychi": {
+      "uk": "Бірюзові акценти в домі у Брюховичах",
+      "en": "Turquoise accents in a Briukhovychi home",
+      "peers": [
+        "briukhovychi-house"
+      ],
+      "service": "home"
+    },
+    "pine-house-soluky": {
+      "uk": "Крита тераса будинку в Солуках",
+      "en": "A covered terrace in Soluky",
+      "peers": [
+        "shingle-house-pidriasne"
+      ],
+      "service": "architecture"
+    },
+    "marko-luxe-restaurant-lviv": {
+      "uk": "Ресторан Marko Luxe у Львові",
+      "en": "Marko Luxe restaurant in Lviv",
+      "peers": [
+        "zabava-restaurant-sambir"
+      ],
+      "service": "commercial"
+    },
+    "light-classic-apartment-briukhovychi": {
+      "uk": "Неокласика у Брюховичах, 141 м²",
+      "en": "A neoclassical flat in Briukhovychi, 141 m²",
+      "peers": [
+        "neoclassic-apartment"
+      ],
+      "service": "home"
+    },
+    "davydiv-house": {
+      "service": "home"
+    },
+    "berloha-lounge-bar-lviv": {
+      "service": "commercial"
+    },
+    "bedroom-lighting-automation": {
+      "uk": "Дворівневий лофт у Львові",
+      "en": "A two-level loft in Lviv",
+      "peers": [
+        "green-accent-loft-apartment"
+      ],
+      "service": "loft"
+    },
+    "aurum-blue-apartment-lviv": {
+      "uk": "Синя кухня у квартирі Aurum",
+      "en": "A blue kitchen at Aurum",
+      "peers": [
+        "franka-apartment"
+      ],
+      "service": "apartments"
+    },
+    "zhyvyi-khlib-bakery-lviv": {
+      "uk": "Крамниця «Живий хліб», 25 м²",
+      "en": "Zhyvyi Khlib bakery shop, 25 m²",
+      "peers": [
+        "coffee-power-lviv"
+      ],
+      "service": "commercial"
+    },
+    "urban-loft-odesa": {
+      "uk": "Лофт зі скляною спальнею в Одесі, 47 м²",
+      "en": "A glass-walled bedroom in Odesa, 47 m²",
+      "peers": [
+        "green-accent-loft-apartment"
+      ],
+      "service": "home"
+    },
+    "sholts-restaurant-drohobych": {
+      "uk": "Цегляні склепіння ресторану в Дрогобичі",
+      "en": "Brick vaults in a Drohobych restaurant",
+      "peers": [
+        "shenc-park-yavoriv"
+      ],
+      "service": "commercial"
+    },
+    "shenc-park-yavoriv": {
+      "uk": "Арки в ресторані Shenc Park",
+      "en": "Arches at Shenc Park restaurant",
+      "peers": [
+        "sholts-restaurant-drohobych"
+      ],
+      "service": "commercial"
+    },
+    "meduza-lounge-lviv": {
+      "service": "commercial"
+    },
+    "green-accent-loft-apartment": {
+      "uk": "Компактний лофт у Львові, 37 м²",
+      "en": "A compact loft in Lviv, 37 m²",
+      "peers": [
+        "urban-loft-odesa",
+        "bedroom-lighting-automation"
+      ],
+      "service": "apartments"
+    },
+    "family-house-solonka": {
+      "uk": "Мансарда сімейного дому в Солонці",
+      "en": "The attic of a family home in Solonka",
+      "peers": [
+        "nevelychuka"
+      ],
+      "service": "home"
+    },
+    "dolce-flower-lviv": {
+      "uk": "Квіткова крамниця Dolce Flower у Львові",
+      "en": "Dolce Flower shop in Lviv",
+      "peers": [
+        "troyanda"
+      ],
+      "service": "commercial"
+    },
+    "bortnianskoho-apartment": {
+      "uk": "Сімейна квартира на Бортнянського",
+      "en": "A family flat on Bortnianskoho Street",
+      "peers": [
+        "avalon-flex-apartment"
+      ],
+      "service": "apartments"
+    },
+    "bartativ-house-reconstruction": {
+      "service": "architecture"
+    }
+  }
+}

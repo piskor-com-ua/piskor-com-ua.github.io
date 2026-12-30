@@ -25,6 +25,7 @@ MCP_IMPORT = b"import {handleMcp} from './mcp-server.mjs';\n"
 # Reserve 31 KiB for the EN 2024 catalog (23,000 Brotli bytes in base64 plus metadata).
 MAX_BUNDLE_BYTES = 5325 * 1024
 MAX_GZIP_BYTES = 2880 * 1024
+MARKDOWN_PREFIX = 'https://piskor.com.ua/'
 HTML_ROUTE = '/en/portfolio/2022/zabava-restaurant-sambir/'
 ENGINEERING_HTML_ROUTE = '/engineering-automation/'
 ENGINEERING_FIRST_FRAME = re.compile(
@@ -158,7 +159,10 @@ def build(site, out, revision):
         if text.encode('utf-8') != body:
             raise ValueError('Markdown UTF8 bytes must round-trip exactly')
         pages[route] = {'markdown': markdown}
-        documents[markdown] = {'body': text, 'bytes': len(body), 'sha256': sha(body), 'language': language}
+        # Keep the repeated site prefix once in the bundle. Hash and serve the
+        # original UTF-8 bytes, including absolute links and trailing newlines.
+        documents[markdown] = {'parts': text.split(MARKDOWN_PREFIX), 'bytes': len(body),
+                               'sha256': sha(body), 'language': language}
         files[markdown] = {'bytes': len(body), 'sha256': sha(body)}
     if not pages or set(pages) - {'/404.html?lang=en'} != expected_html_routes:
         raise ValueError('Inventory must cover every generated HTML document exactly')
@@ -183,7 +187,7 @@ def build(site, out, revision):
     html = {route: html_representation(site, route, language, budget, revision)
             for route, (language, budget) in html_profiles.items() if route in pages}
     data = {'revision': revision, 'pages': pages, 'documents': documents, 'mcp': mcp, 'html': html,
-            'scopedHtml': scoped_html}
+            'scopedHtml': scoped_html, 'markdownPrefix': MARKDOWN_PREFIX}
     handler, mcp_handler = HANDLER.read_bytes(), MCP_HANDLER.read_bytes()
     # Exact, checked composition keeps the deployed module self-contained without a
     # bundler or runtime dependency. Fail closed if either module gains an import.

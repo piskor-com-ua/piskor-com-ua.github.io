@@ -273,7 +273,8 @@ export async function handle(request, env, context, data, dependencies = {}) {
       'Link': DISCOVERY,
       'X-Piskor-Markdown-Version': data.revision,
     });
-    const response = await publicDocumentResponse(request, env, {path: markdown, body: document.body},
+    const body = document.parts ? document.parts.join(data.markdownPrefix) : document.body;
+    const response = await publicDocumentResponse(request, env, {path: markdown, body},
       headers, documentCache);
     // The diagnostic belongs to the client response, never the stored copy.
     if (PORTFOLIO_CATALOGS.has(url.pathname)) {

@@ -82,6 +82,28 @@ for route, lang in routes.items():
 for old in ['lviv-apartment.html', 'lviv-apartment-en.html']:
     assert not (Path('_site') / old).exists(), old
 project_names = {p['url']: p['name'] for p in json.loads(Path('_site/project-catalog.json').read_text())['projects']}
+# Related work is rendered by several templates. Check the actual links in both languages.
+project_links = {}
+for route in project_names:
+    page = Document((Path('_site') / route.lstrip('/') / 'index.html').read_text())
+    outcome, = page.root.find(lambda node: node.has_class('case-outcome'))
+    targets = set()
+    for link in outcome.find(lambda node: node.tag == 'a'):
+        href = link.attrs.get('href', '')
+        target = urlsplit(href)
+        assert link.text() and href.startswith('/') and not target.netloc, (route, href)
+        assert target.path in routes and routes[target.path] == routes[route], (route, href)
+        assert target.path != route and href not in targets, (route, href)
+        if target.fragment:
+            destination = Page((Path('_site') / target.path.lstrip('/') / 'index.html').read_text())
+            assert sum(a.get('id') == target.fragment for _, a in destination.tags) == 1, (route, href)
+        targets.add(href)
+    project_links[route] = targets
+for route, targets in project_links.items():
+    if routes[route] == 'uk':
+        assert {'/en' + href for href in targets} == project_links['/en' + route], route
+    for other in targets & project_names.keys():
+        assert route in project_links[other], (route, other)
 for path in Path('_site').rglob('*.html'):
     text = path.read_text()
     parsed = Page(text)

@@ -22,7 +22,6 @@ function fixture(mode = 'observer', readyState = 'complete') {
   picture.querySelector = () => image;
   picture.querySelectorAll = () => [responsive, image].filter(node => node.hasAttribute('data-zabava-srcset'));
   picture.closest = () => button;
-  image.closest = () => picture;
   let notify, config, ready;
   const window = {};
   if (mode !== 'missing') window.IntersectionObserver = class {
@@ -35,7 +34,7 @@ function fixture(mode = 'observer', readyState = 'complete') {
     addEventListener(event, callback, options) {assert.equal(event, 'DOMContentLoaded'); assert.equal(options.once, true); ready = callback;}};
   vm.runInNewContext(source, {window, document, IntersectionObserver: window.IntersectionObserver});
   return {writes, image, picture, handlers, observed, removed, get config() {return config;},
-    notify(value) {notify([{target: image, isIntersecting: value}]);}, ready() {ready();}};
+    notify(value) {notify([{target: observed[0], isIntersecting: value}]);}, ready() {ready();}};
 }
 
 test('offscreen pictures perform no fetch-triggering writes until normal near-viewport intersection', () => {
@@ -43,13 +42,13 @@ test('offscreen pictures perform no fetch-triggering writes until normal near-vi
   assert.equal(page.writes.length, 0);
   assert.equal(page.config.rootMargin, '750px 0px');
   assert.equal(page.config.threshold, 0);
-  assert.equal(page.observed[0], page.image);
+  assert.equal(page.observed[0], page.picture);
   page.notify(false);
   assert.equal(page.writes.length, 0);
   page.notify(true);
   assert.deepEqual(page.writes.map(row => row.slice(0, 2)), [['source', 'srcset'], ['image', 'srcset'], ['image', 'src']]);
   assert.equal(page.image.getAttribute('alt'), 'Dining room');
-  assert.equal(page.removed[0], page.image);
+  assert.equal(page.removed[0], page.picture);
   page.notify(true);
   assert.equal(page.writes.length, 3);
 });
@@ -61,6 +60,9 @@ test('focus and capture-phase click activate without depending on observer or ga
     page.handlers[event].callback();
     assert.equal(page.image.getAttribute('src'), '/original.webp');
     assert.equal(page.writes[0][0], 'source');
+    assert.deepEqual(page.removed, [page.picture]);
+    page.notify(true);
+    assert.equal(page.writes.length, 3);
   }
 });
 

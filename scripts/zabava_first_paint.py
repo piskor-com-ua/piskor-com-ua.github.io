@@ -349,8 +349,12 @@ def _mobile_rendering(html):
                    '{font-family:Roboto,"DejaVu Sans",PiskorArrow,Arial,sans-serif}')
     # The original aspect ratio reserves the full frame even without JS or metadata.
     # Keep the figure and caption in normal flow, including during anchor navigation.
-    style = ('<style>@media screen and (max-width:700px){'
+    # Contain only the pending mobile picture at its exact ratio. Skipping the
+    # whole subtree with content-visibility would hide its image from Chrome AX.
+    style = ('<style>picture[data-zabava-gallery]{display:block}'
+             '@media screen and (max-width:700px){'
              '.case-video>video[loading=lazy]:not(:fullscreen):not(:focus){content-visibility:auto}'
+             '.case-images picture[data-zabava-gallery]{width:100%;aspect-ratio:4/3;contain:strict}'
              + arrow_links + '}</style>')
     if (html.count('</head>') != 1 or arrow_links in html or
             html.count('<figure class="case-video"><video controls playsinline loading="lazy"') != 1 or

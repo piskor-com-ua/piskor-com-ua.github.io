@@ -372,6 +372,70 @@ test('engineering Brotli 11 stores only public binary bytes in a separate month 
 });
 
 const deliveryProfiles = JSON.parse(fs.readFileSync(new URL('../cloudflare/markosoli-html-delivery.json', import.meta.url))).profiles;
+function scopedGet(route, cache, context, extra = {}) {
+  const profile = deliveryProfiles[route];
+  const env = {...edgeEnv, SCOPED_HTML_ENABLED: profile.enableVar};
+  const request = new Request(origin + route, {headers: {
+    'Accept-Encoding': 'br', 'X-Piskor-Markosoli-Accept-Encoding': 'false:br', ...extra,
+  }});
+  Object.defineProperty(request, 'cf', {value: {clientAcceptEncoding: 'br'}});
+  const source = {...data, scopedHtml: {[route]: profile},
+    html: {[route]: {...htmlItem, quality: 11, language: profile.language}}};
+  return handle(request, env, context, source, {cache, fetch: () => new Response('origin')});
+}
+
+test('Zabava serves exact cold bytes before storage completes, then verifies a genuine cache HIT', async () => {
+  const cache = new PublicDocumentCache();
+  let finish;
+  const pending = new Promise(resolve => {finish = resolve;});
+  const put = cache.put.bind(cache);
+  cache.put = async (...args) => {await pending; await put(...args);};
+  const jobs = [];
+  const ctx = {waitUntil(promise) {jobs.push(promise);}};
+  const request = scopedGet(htmlRoute, cache, ctx);
+  try {
+    const cold = await Promise.race([request, new Promise(resolve => setImmediate(() => resolve(null)))]);
+    assert.ok(cold, 'the response must not wait for cache.put');
+    assert.equal(cold.headers.get('X-Piskor-Edge-Cache'), 'MISS');
+    assert.equal(cold.headers.get('X-Piskor-Edge-TTL'), String(PUBLIC_EDGE_TTL));
+    assert.deepEqual(Buffer.from(await cold.arrayBuffer()), compressedHtml);
+    assert.equal(jobs.length, 1);
+    assert.equal(cache.entries.size, 0);
+  } finally {
+    finish();
+  }
+  await Promise.all(jobs);
+  assert.equal(cache.entries.size, 1);
+  assert.match([...cache.entries.values()][0].headers.get('Cache-Control'), /max-age=2678400/);
+  const warm = await scopedGet(htmlRoute, cache, ctx);
+  assert.equal(warm.headers.get('X-Piskor-Edge-Cache'), 'HIT');
+  assert.deepEqual(Buffer.from(await warm.arrayBuffer()), compressedHtml);
+  assert.equal(cache.writes, 1);
+  assert.equal(jobs.length, 1);
+});
+
+test('Zabava background fills do not mask storage faults or affect repairs and other routes', async () => {
+  const jobs = [];
+  const context = {waitUntil(job) {jobs.push(job);}};
+  const cache = new PublicDocumentCache();
+  cache.put = async () => {throw new Error('store unavailable');};
+  const cold = await scopedGet(htmlRoute, cache, context);
+  await assert.rejects(jobs[0], /store unavailable/);
+  assert.deepEqual(Buffer.from(await cold.arrayBuffer()), compressedHtml);
+  assert.equal(cold.headers.get('X-Piskor-Edge-Cache'), 'MISS');
+  assert.equal(cache.entries.size, 0);
+  assert.equal((await scopedGet(htmlRoute, cache, {})).headers.get('X-Piskor-Edge-Cache'), 'ERROR');
+  assert.equal((await scopedGet('/en/portfolio/2024/', cache, context)).headers.get('X-Piskor-Edge-Cache'), 'ERROR');
+  const repair = new PublicDocumentCache();
+  repair.match = async () => new Response('bad copy');
+  assert.equal((await scopedGet(htmlRoute, repair, context)).headers.get('X-Piskor-Edge-Cache'), 'REPAIRED');
+  assert.equal(repair.writes, 1);
+  for (const extra of [{Authorization: ''}, {Range: 'bytes=1-8'}]) {
+    assert.equal(await (await scopedGet(htmlRoute, cache, context, extra)).text(), 'origin');
+  }
+  assert.equal(jobs.length, 1);
+});
+
 test('Scoped profiles use one default-off binding and fit the Worker limits', () => {
   const {vars} = JSON.parse(fs.readFileSync(new URL('../cloudflare/wrangler.jsonc', import.meta.url)));
   assert.equal(vars.SCOPED_HTML_ENABLED, '');

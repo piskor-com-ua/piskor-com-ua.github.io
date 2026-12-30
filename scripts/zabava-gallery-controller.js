@@ -12,7 +12,7 @@
       image.setAttribute('src', image.getAttribute('data-zabava-src'));
       image.removeAttribute('data-zabava-src');
       picture.removeAttribute('data-zabava-gallery');
-      observer?.unobserve(image);
+      observer?.unobserve(picture);
     }
     for (const picture of pictures) {
       const target = picture.closest('[data-gallery]') || picture;
@@ -25,9 +25,10 @@
     }
     try {
       observer = new IntersectionObserver(entries => {
-        for (const entry of entries) if (entry.isIntersecting) activate(entry.target.closest('picture'));
+        for (const entry of entries) if (entry.isIntersecting) activate(entry.target);
       }, {rootMargin: '750px 0px', threshold: 0});
-      for (const picture of pictures) observer.observe(picture.querySelector('img'));
+      // Track the reserved box itself while its responsive sources are pending.
+      for (const picture of pictures) observer.observe(picture);
     } catch {
       observer?.disconnect();
       pictures.forEach(activate);

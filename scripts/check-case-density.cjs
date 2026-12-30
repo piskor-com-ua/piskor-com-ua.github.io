@@ -87,11 +87,37 @@ print(json.dumps(result))
         // Exercise the real near-viewport loader before measuring its pictures.
         // A decoded inline placeholder is not evidence for the final srcset.
         const pending = page.locator('picture[data-zabava-gallery]');
+        const gallerySizes = () => page.locator('.case-images figure').evaluateAll(figures =>
+          figures.map(figure => figure.getBoundingClientRect().height));
+        const initial = width <= 700 && await pending.count() ? await gallerySizes() : null;
+        if (initial) {
+          // Before scrolling, the gallery's text alternatives must already be
+          // present in the browser's accessibility tree, including offscreen photos.
+          const names = await pending.locator('img').evaluateAll(images => images.map(img => img.alt));
+          const session = await context.newCDPSession(page);
+          try {
+            const { nodes } = await session.send('Accessibility.getFullAXTree');
+            const labels = new Set(nodes.filter(node => !node.ignored && node.role.value === 'image')
+              .map(node => node.name?.value));
+            if (!names.length || names.some(name => !name || !labels.has(name))) {
+              throw new Error(`Missing pending gallery image name at ${width}px on ${route}`);
+            }
+          } finally {
+            await session.detach();
+          }
+        }
         while (await pending.count()) {
           const before = await pending.count();
-          await pending.first().locator('img').scrollIntoViewIfNeeded();
+          await pending.first().scrollIntoViewIfNeeded();
           await page.waitForFunction(count =>
             document.querySelectorAll('picture[data-zabava-gallery]').length < count, before);
+        }
+        if (initial) {
+          const sizes = await gallerySizes();
+          if (!initial.length || initial.length !== sizes.length ||
+              sizes.some((value, i) => Math.abs(value - initial[i]) > 1 / 64)) {
+            throw new Error(`Gallery geometry changed after activation at ${width}px on ${route}`);
+          }
         }
         if (['/portfolio/', '/en/portfolio/'].includes(route)) {
           const packed = '[data-portfolio-pictures] picture[data-piskor-deferred-media]';

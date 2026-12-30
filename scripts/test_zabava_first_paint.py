@@ -87,6 +87,16 @@ class ZabavaMobileRenderingTests(unittest.TestCase):
         self.assertIn('@media screen and (max-width:700px){.case-video>video[loading=lazy]'
                       ':not(:fullscreen):not(:focus){content-visibility:auto}', result)
 
+    def test_only_pending_gallery_pictures_reserve_the_mobile_frame(self):
+        result = _mobile_rendering(self.html)
+        styles = re.findall(r'<style>(.*?)</style>', result)
+        self.assertTrue(styles[-1].startswith('picture[data-zabava-gallery]{display:block}'
+                                              '@media screen and (max-width:700px){'))
+        self.assertIn('.case-images picture[data-zabava-gallery]'
+                      '{width:100%;aspect-ratio:4/3;contain:strict}', styles[-1])
+        self.assertEqual(styles[-1].count('content-visibility:auto'), 1)
+        self.assertNotIn('.project-cover', styles[-1])
+
     def test_diagonal_arrows_keep_the_story_link_unchanged(self):
         rule = ('.analytics-consent__copy a,.gallery-grid button::after,.contact-phone,'
                 '.footer-project-links a,.header-call'
@@ -95,7 +105,7 @@ class ZabavaMobileRenderingTests(unittest.TestCase):
         self.assertEqual(result.count(rule), 1)
         styles = re.findall(r'<style>(.*?)</style>', result)
         self.assertEqual(len(styles), 2)
-        self.assertTrue(styles[-1].startswith('@media screen and (max-width:700px){'))
+        self.assertEqual(styles[-1].count('@media screen and (max-width:700px){'), 1)
         self.assertTrue(styles[-1].endswith(rule + '}'))
         self.assertNotIn('.text-link', styles[-1])
         self.assertNotIn('url(', styles[-1])

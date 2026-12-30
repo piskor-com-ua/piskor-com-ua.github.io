@@ -1,0 +1,17 @@
+{%- assign links = site.data.project_links.projects[page.project_id] -%}
+{%- assign language_projects = site.projects | where: 'lang', page.lang -%}
+{%- if page.related_project -%}
+  {%- assign related = language_projects | where: 'project_id', page.related_project | first -%}
+  <br><a class="text-link" href="{{ related.url | escape }}">{{ page.related_label | escape }} <span aria-hidden="true">↗</span></a>
+{%- endif -%}
+{%- for id in links.peers -%}
+  {%- assign peer = language_projects | where: 'project_id', id | first -%}
+  {%- assign label = site.data.project_links.projects[id][page.lang] -%}
+  <br><a class="text-link" href="{{ peer.url | escape }}">{{ label | escape }} <span aria-hidden="true">↗</span></a>
+{%- endfor -%}
+{%- if links.service -%}
+  {%- assign service = site.data.project_links.services[links.service] -%}
+  <br><a class="text-link" href="/{% if page.lang == 'en' %}en/{% endif %}{{ service.path | escape }}">{{ service[page.lang] | escape }} <span aria-hidden="true">↗</span></a>
+{%- elsif page.residential_service_link -%}
+  <br><a class="text-link" href="{{ home }}interior-design/">{{ page.residential_service_link | escape }} <span aria-hidden="true">↗</span></a>
+{%- endif -%}

@@ -109,3 +109,10 @@ Content-Type зберігає справжню медіатипізацію з �
 При регресії вимкнути/прибрати тільки новий Worker route за збереженим ID, повернути три початкові rewrite expressions/status, прибрати diagnostic variable. No-script assets route сам не виконує код. Перечитати стан у UI й звірити HTML/MD/HEAD/404, кеші, policy, дизайн і agent tools. Не чіпати DNSSEC, origin, безпеку, аналітику, indexing або TTL сторонніх ресурсів.
 
 Первинні джерела: [Routes і matching](https://developers.cloudflare.com/workers/configuration/routing/routes/), [limits і quota fail-open](https://developers.cloudflare.com/workers/platform/limits/), [passThroughOnException](https://developers.cloudflare.com/workers/runtime-apis/context/), [актуальний ліміт bundle](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/), [Worker logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/).
+
+
+## Запис першої копії HTML для Zabava EN
+
+Лише для публічного GET `/en/portfolio/2022/zabava-restaurant-sambir/` із погодженим Brotli та порожнім Cache API повертати перевірений HTML із поточної збірки, передаючи запис копії в [`ctx.waitUntil`](https://developers.cloudflare.com/workers/examples/cache-api/). Зберігати окремий ключ із хешем, 31-денний TTL та перевалідацію браузером. Відповідь `MISS` означає, що на момент читання копії не було. Успіх запису підтверджувати наступним `HIT` із перевіркою версії, MIME та байтів. Паралельний запит до завершення запису може дати ще один `MISS`.
+
+За відсутності `waitUntil` або під час відновлення пошкодженої копії очікувати завершення запису. Зберігати чинні винятки для приватних запитів, умовні відповіді, обробку Markdown і решту маршрутів. Перевіряти недоступність сховища, повторний запит і помилки відкладеного запису тестами Worker.

@@ -87,7 +87,7 @@ function explicitlyAcceptsBrotli(value) {
   return Boolean(match) && (match[1] === undefined || Number(match[1]) > 0);
 }
 
-async function cachedEncodedHtml(body, item, etag, headers, cache, cachePath) {
+async function cachedEncodedHtml(body, item, etag, headers, cache, cachePath, fillContext) {
   if (!cache || typeof cache.match !== 'function' || typeof cache.put !== 'function') {
     headers.set('X-Piskor-Edge-Cache', 'UNAVAILABLE');
     return body;
@@ -113,10 +113,17 @@ async function cachedEncodedHtml(body, item, etag, headers, cache, cachePath) {
     if (state !== 'HIT') {
       // Store the exact Brotli bytes as binary. Rebuild negotiated HTML headers
       // for the current release on each response, including when Cache API hits.
-      await cache.put(key, new Response(body, {headers: {
+      const write = cache.put(key, new Response(body, {headers: {
         'Content-Type': 'application/octet-stream', 'ETag': etag,
         'Cache-Control': `public, max-age=${PUBLIC_EDGE_TTL}, no-transform`,
       }}));
+      // The versioned bytes are already in this Worker. A cold lookup is a MISS,
+      // even if persistence fails. Never declare a HIT until the next verified read.
+      if (state === 'MISS' && typeof fillContext?.waitUntil === 'function') {
+        fillContext.waitUntil(write);
+      } else {
+        await write;
+      }
     }
     headers.set('X-Piskor-Edge-Cache', state);
     headers.set('X-Piskor-Edge-TTL', String(PUBLIC_EDGE_TTL));
@@ -126,7 +133,7 @@ async function cachedEncodedHtml(body, item, etag, headers, cache, cachePath) {
   return body;
 }
 
-async function precompressedHtml(request, data, env, cache) {
+async function precompressedHtml(request, data, env, cache, context) {
   const url = new URL(request.url);
   if (url.origin !== 'https://piskor.com.ua' || url.search || !['GET', 'HEAD'].includes(request.method) ||
       request.headers.get('Accept') === 'text/markdown') return null;
@@ -190,7 +197,10 @@ async function precompressedHtml(request, data, env, cache) {
       if (body.byteLength !== item.encodedBytes) return null;
       decodedHtml.set(item, body);
     }
-    if (cachePath) body = await cachedEncodedHtml(body, item, etag, headers, cache, cachePath);
+    if (cachePath) {
+      const fillContext = url.pathname === HTML_ROUTE ? context : undefined;
+      body = await cachedEncodedHtml(body, item, etag, headers, cache, cachePath, fillContext);
+    }
   }
   // Cloudflare requires manual for already encoded bytes. No Content-Length:
   // Workers derives the actual transmitted size from this fixed Uint8Array.
@@ -272,7 +282,7 @@ export async function handle(request, env, context, data, dependencies = {}) {
     }
     return response;
   }
-  const html = await precompressedHtml(request, data, env, documentCache);
+  const html = await precompressedHtml(request, data, env, documentCache, context);
   if (html) return html;
   let originRequest = request;
   if (url.origin === 'https://piskor.com.ua' && data.scopedHtml?.[url.pathname] &&
